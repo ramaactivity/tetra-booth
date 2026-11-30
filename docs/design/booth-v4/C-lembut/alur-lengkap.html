@@ -11,12 +11,21 @@
   font-weight: 200 800;
   font-display: block;
 }
+/*
+  Sistem C "Lembut"
+  - Skala huruf: 24 / 32 / 40 / 56 / 84 / 128 / 176 (+148 angka cincin). Display 600, isi 400, label 500.
+  - Radius: 999 untuk semua yang bisa disentuh, 40 untuk permukaan.
+  - Kerangka layar kertas: jalan keluar (Batal/Kembali) kiri atas kolom isi; tombol utama kanan bawah, tepi bawah y=1008;
+    panel menempel ke margin 40 px.
+  - Lencana hitung mundur ada di tombol yang terjadi kalau waktu habis.
+*/
 :root {
   --canvas: #F2F3EF;
   --surface: #FCFCFA;
   --ink: #23272B;
   --ink-2: #5A6166;
   --line: #E1E4DE;
+  --press: #EEF0EB;
   --mint: #D9E8DF;
   --mint-2: #C3DACB;
   --mint-deep: #3C705B;
@@ -32,25 +41,42 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #D9DCD5; }
-body {
-  font-family: "Jakarta", system-ui, sans-serif; color: var(--ink);
-  -webkit-font-smoothing: antialiased;
-  padding: 48px; display: grid; gap: 24px; justify-content: center;
-}
-.caption { font-size: 18px; font-weight: 500; color: #4B5257; padding-top: 24px; }
+body { font-family: "Jakarta", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; padding: 48px; display: grid; gap: 24px; justify-content: center; }
+.caption { font-size: 18px; font-weight: 500; color: #4B5257; padding-top: 24px; max-width: 1920px; line-height: 1.5; }
 .board { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--canvas); font-variant-numeric: tabular-nums; }
 svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
+/* tipografi */
+.t176 { font-size: 176px; line-height: .94; font-weight: 600; letter-spacing: -0.045em; }
+.t128 { font-size: 128px; line-height: .98; font-weight: 600; letter-spacing: -0.045em; }
+.t84 { font-size: 84px; line-height: 1.02; font-weight: 600; letter-spacing: -0.035em; }
+.t56 { font-size: 56px; line-height: 1.08; font-weight: 600; letter-spacing: -0.025em; }
+.t40 { font-size: 40px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; }
+.b32 { font-size: 32px; line-height: 1.4; font-weight: 400; color: var(--ink-2); }
+.b24 { font-size: 24px; line-height: 1.45; font-weight: 400; color: var(--ink-2); }
+.l32 { font-size: 32px; line-height: 1.2; font-weight: 500; }
+.l24 { font-size: 24px; line-height: 1.3; font-weight: 500; }
+
 /* tombol */
-.btn { display: inline-flex; align-items: center; gap: 20px; border: 0; border-radius: 999px; font: inherit; cursor: pointer; white-space: nowrap; transition: transform 160ms var(--ease-out); }
+.btn { display: inline-flex; align-items: center; gap: 20px; border: 0; border-radius: 999px; font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; transition: transform 160ms var(--ease-out); }
 .btn:active { transform: scale(.97); }
-.btn-primary { background: var(--ink); color: #F6F7F3; height: 120px; padding: 0 20px 0 56px; font-size: 40px; font-weight: 600; letter-spacing: -0.015em; }
-.btn-primary .knob { width: 84px; height: 84px; border-radius: 999px; background: var(--mint); color: var(--ink); display: grid; place-items: center; font-size: 34px; font-weight: 600; }
-.btn-primary .knob svg.i { font-size: 36px; }
-.btn-quiet { background: var(--surface); color: var(--ink); height: 76px; padding: 0 32px 0 26px; font-size: 26px; font-weight: 600; box-shadow: var(--shadow-soft); gap: 14px; }
-.btn-quiet svg.i { font-size: 28px; }
-.btn-quiet.lg { height: 120px; padding: 0 48px; font-size: 34px; }
-.btn-quiet[disabled] { background: transparent; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink-2); }
+.btn-primary { background: var(--ink); color: #F6F7F3; height: 120px; padding: 0 56px; font-size: 40px; letter-spacing: -0.01em; }
+.btn-primary:has(.knob) { padding-right: 18px; }
+.btn-primary svg.i { font-size: 36px; }
+.btn-sec { background: var(--surface); color: var(--ink); height: 96px; padding: 0 40px; font-size: 32px; box-shadow: inset 0 0 0 2px var(--line); gap: 14px; }
+.btn-sec:has(.knob) { padding-right: 14px; }
+.btn-sec svg.i { font-size: 32px; }
+.btn-sec.sm { height: 72px; padding: 0 30px 0 24px; font-size: 24px; }
+.btn-sec.sm svg.i { font-size: 26px; }
+.btn-live { background: var(--surface); color: var(--ink); height: 80px; padding: 0 36px 0 28px; font-size: 32px; box-shadow: var(--shadow-over); gap: 14px; }
+.btn-live svg.i { font-size: 32px; }
+/* lencana hitung mundur: angka + busur tipis yang menyusut */
+.knob { position: relative; width: 84px; height: 84px; border-radius: 999px; background: var(--mint); color: var(--ink); display: grid; place-items: center; font-size: 32px; font-weight: 500; flex: none; }
+.btn-sec .knob { width: 68px; height: 68px; font-size: 24px; background: var(--press); }
+.knob svg.i { font-size: 34px; }
+.drain { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); transform: rotate(-90deg); }
+.drain circle { fill: none; stroke: var(--mint-deep); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 103.7; stroke-dashoffset: var(--off, 26); }
+.btn-sec .drain circle { stroke: var(--ink-2); }
 
 .tri { display: flex; gap: 8px; }
 .tri span { height: 6px; border-radius: 999px; }
@@ -58,105 +84,111 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .tri span:nth-child(2) { width: 28px; background: var(--butter); }
 .tri span:nth-child(3) { width: 16px; background: var(--peach); }
 
-.title { font-size: 84px; line-height: 1; font-weight: 600; letter-spacing: -0.045em; }
-.sub { margin-top: 20px; font-size: 30px; line-height: 1.4; color: var(--ink-2); }
-.stage { position: absolute; left: 40px; top: 40px; bottom: 40px; width: 640px; border-radius: 48px; background: var(--mint); display: grid; place-items: center; }
-.col { position: absolute; left: 780px; right: 130px; top: 56px; bottom: 72px; display: flex; flex-direction: column; }
-.col > .btn-quiet:first-child { align-self: flex-start; }
-.col .title { margin-top: 64px; }
-.col .end { margin-top: auto; display: flex; justify-content: flex-end; align-items: center; gap: 24px; }
+/* kerangka layar kertas */
+.esc { position: absolute; top: 56px; }
+.primary-slot { position: absolute; right: 40px; bottom: 72px; display: flex; align-items: center; gap: 20px; }
+.stage { position: absolute; left: 40px; top: 40px; bottom: 40px; width: 600px; border-radius: 40px; background: var(--mint); display: grid; place-items: center; }
+.col { position: absolute; left: 720px; right: 40px; top: 56px; }
+.col .esc { position: static; }
+.col .t84 { margin-top: 56px; }
+.col .b32 { margin-top: 16px; }
 
-/* live view penuh */
+/* live view penuh + panduan area cetak */
 .fb { background: #2a2530; }
 .fb > img.live { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; transform: scaleX(-1); display: block; }
+.guide::before, .guide::after { content: ""; position: absolute; top: 0; bottom: 0; width: 247px; background: rgb(35 39 43 / .4); }
+.guide::before { left: 0; }
+.fb > :not(img) { z-index: 2; } .guide::after { right: 0; }
 .solid { position: absolute; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-over); }
-.fb .btn-quiet { box-shadow: var(--shadow-over); }
-.pill { display: inline-flex; align-items: center; gap: 16px; height: 64px; padding: 0 26px; border-radius: 999px; font-size: 24px; font-weight: 600; white-space: nowrap; }
-.pill svg.i { font-size: 26px; }
-.segs { display: inline-flex; gap: 5px; }
-.segs i { width: 24px; height: 8px; border-radius: 99px; background: var(--line); }
+.pill { display: inline-flex; align-items: center; gap: 16px; height: 72px; padding: 0 32px 0 28px; border-radius: 999px; font-size: 32px; font-weight: 500; white-space: nowrap; }
+.pill svg.i { font-size: 32px; }
+.segs { display: inline-flex; gap: 6px; }
+.segs i { width: 26px; height: 9px; border-radius: 99px; background: var(--line); }
 .segs i.done { background: var(--mint-2); }
 .segs i.on { background: var(--mint-deep); }
 .ring { position: absolute; left: 50%; top: 22px; width: 216px; height: 216px; transform: translateX(-50%); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: grid; place-items: center; }
 .ring svg.r { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring .track { stroke: var(--line); }
-.ring .arc { stroke: var(--mint-deep); stroke-linecap: round; stroke-dasharray: 628; stroke-dashoffset: 90; }
+.ring .arc { stroke: var(--mint-deep); stroke-linecap: round; stroke-dasharray: 597; stroke-dashoffset: 80; }
 .ring .digit { font-size: 148px; font-weight: 600; line-height: 1; letter-spacing: -0.05em; margin-top: -10px; position: relative; }
 .ring .ok { font-size: 96px; color: var(--mint-deep); stroke-width: 2.4; }
-.p-left { right: calc(50% + 132px); top: 98px; }
-.p-right { left: calc(50% + 132px); top: 98px; }
+.p-left { right: calc(50% + 132px); top: 94px; }
+.p-right { left: calc(50% + 132px); top: 94px; }
 .ctl { position: absolute; right: 40px; bottom: 40px; display: flex; gap: 16px; }
 @media (prefers-reduced-motion: no-preference) {
   .ring .arc { animation: tick 1s linear infinite; }
-  @keyframes tick { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 628; } }
+  @keyframes tick { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 597; } }
+  .att-cta .knob { animation: breathe 2.8s var(--ease-out) infinite; }
+  @keyframes breathe { 0%, 100% { box-shadow: 0 0 0 0 rgb(217 232 223 / 0); } 40% { box-shadow: 0 0 0 14px rgb(217 232 223 / .35); } }
 }
 
-/* strip 2x6 (600x1800) dan kartu besar 4x6 (600x900) */
+/* cetakan: strip 2x6 (600x1800 px = 300 dpi) dan kartu 4x6 (dipakai pada 1/2 skala, 600x900) */
 .strip { width: 600px; height: 1800px; background: var(--paper); padding: 36px 36px 0; display: flex; flex-direction: column; border-radius: 6px; box-shadow: var(--shadow-float); }
-.ph { border-radius: 14px; background-image: var(--src); background-color: #ddd; }
-.strip .ph { height: 372px; }
+.ph { background-repeat: no-repeat; border-radius: 14px; background-image: var(--src); background-color: #ddd; }
+.strip .ph { height: 400px; flex: none; }
 .strip .ph + .ph { margin-top: 22px; }
 .ph1 { background-size: cover; background-position: 50% 30%; }
 .ph2 { background-size: 150% auto; background-position: 6% 22%; }
 .ph3 { background-size: 150% auto; background-position: 96% 22%; }
-.strip-foot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; padding-bottom: 120px; }
-.strip-name { font-size: 66px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
-.strip-date { margin-top: 18px; font-size: 24px; font-weight: 500; color: var(--ink-2); letter-spacing: .02em; }
-.strip-foot .tri { margin-top: 30px; }
-.strip-qr { position: absolute; bottom: 44px; display: flex; align-items: center; gap: 18px; font-size: 20px; color: var(--ink-2); font-weight: 500; text-align: left; }
-.strip-qr svg { width: 92px; height: 92px; }
+.ph4 { background-size: 140% auto; background-position: 50% 20%; }
+.strip-foot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.strip-name { font-size: 64px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
+.strip-date { margin-top: 18px; font-size: 30px; font-weight: 500; color: var(--ink-2); }
+.strip-foot .tri { margin-top: 28px; }
+.strip-qr { margin-top: 48px; display: flex; align-items: center; gap: 18px; font-size: 30px; color: var(--ink-2); font-weight: 500; }
+.strip-qr svg { width: 104px; height: 104px; }
 .card4 { width: 600px; height: 900px; background: var(--paper); padding: 28px 28px 0; display: flex; flex-direction: column; border-radius: 6px; box-shadow: var(--shadow-float); }
-.card4 .ph { height: 352px; background-size: cover; }
+.card4 .ph { height: 352px; background-size: cover; flex: none; }
 .card4 .ph + .ph { margin-top: 16px; background-size: 135% auto; background-position: 30% 20%; }
+.card4.q .frames { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card4.q .ph { height: 330px; margin: 0; background-size: cover; }
+.card4.q .ph2, .quad .ph2 { background-position: 12% 25%; }
+.card4.q .ph3, .quad .ph3 { background-position: 88% 25%; }
+.card4.q .ph4, .quad .ph4 { background-position: 62% 25%; }
 .card4-foot { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
 .card4-foot .strip-name { font-size: 44px; }
-.card4-foot .strip-date { margin-top: 10px; font-size: 18px; }
+.card4-foot .strip-date { margin-top: 10px; font-size: 20px; }
 .card4-foot svg { width: 76px; height: 76px; }
 
-/* 01 / 11 layar awal */
-.att-text { position: absolute; left: 150px; top: 0; bottom: 0; width: 780px; display: flex; flex-direction: column; justify-content: center; }
-.att-name { font-size: 176px; line-height: .94; font-weight: 600; letter-spacing: -0.045em; }
-.att-date { margin-top: 44px; font-size: 36px; font-weight: 500; color: var(--ink-2); }
-.att-text .tri { margin-top: 36px; }
+/* 01 / 11 / 13 layar awal */
+.att-text { position: absolute; left: 150px; top: 0; bottom: 0; width: 820px; display: flex; flex-direction: column; justify-content: center; }
+.att-date { margin-top: 44px; }
+.att-text .tri { margin-top: 40px; }
 .att-cta { margin-top: 96px; align-self: flex-start; }
-.att-photo { position: absolute; right: 40px; top: 40px; bottom: 40px; width: 860px; border-radius: 44px; overflow: hidden; box-shadow: var(--shadow-soft); }
-.att-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 47% 30%; display: block; transform: scale(1.04); }
+.att-photo { position: absolute; right: 40px; top: 40px; bottom: 40px; width: 860px; border-radius: 40px; overflow: hidden; box-shadow: var(--shadow-soft); }
+.att-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 41% 26%; display: block; }
+.long .att-name { font-size: 104px; line-height: 1; letter-spacing: -0.04em; text-wrap: balance; }
 
 /* 02 pilih desain */
-.pd-back { position: absolute; left: 150px; top: 56px; }
-.pd-head { position: absolute; left: 150px; top: 176px; }
-.pd-grid { position: absolute; left: 150px; right: 150px; top: 360px; bottom: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-.pd-opt { border-radius: 44px; background: var(--surface); box-shadow: var(--shadow-soft); display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 16px; }
-.pd-stage { border-radius: 32px; background: var(--mint); display: grid; place-items: center; }
+.pd-head { position: absolute; left: 88px; top: 176px; }
+.pd-head .b32 { margin-top: 16px; }
+.pd-grid { position: absolute; left: 40px; right: 40px; top: 360px; bottom: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.pd-opt { border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 16px; gap: 0; white-space: normal; text-align: left; }
+.pd-stage { border-radius: 28px; background: var(--mint); display: flex; align-items: center; justify-content: center; gap: 18px; padding: 48px; }
 .pd-opt + .pd-opt .pd-stage { background: var(--peach-soft); }
-.pd-stage .strip { zoom: .25; }
-.pd-stage .card4 { zoom: .5; }
-.pd-foot { display: flex; align-items: center; justify-content: space-between; padding: 24px 12px 8px 28px; }
-.pd-name { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; }
-.pd-meta { margin-top: 6px; font-size: 24px; color: var(--ink-2); }
+.pd-stage .strip { zoom: .22; }
+.pd-stage .card4 { zoom: .44; }
+.pd-foot { display: flex; align-items: center; justify-content: space-between; padding: 22px 8px 6px 32px; }
+.pd-foot .b24 { margin-top: 4px; }
 .go { width: 92px; height: 92px; border-radius: 999px; background: var(--ink); color: #F6F7F3; display: grid; place-items: center; font-size: 40px; }
 
 /* 03 ngaca */
-.ng-bar { left: 40px; bottom: 40px; width: 1180px; height: 160px; border-radius: 999px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px 0 64px; }
-.ng-title { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
-.ng-sub { margin-top: 8px; font-size: 24px; color: var(--ink-2); font-weight: 500; display: flex; align-items: center; gap: 10px; }
-.ng-sub svg.i { font-size: 26px; color: var(--ink); }
-.ng-bar .btn-primary { padding-left: 64px; }
-.ng-batal { right: 40px; bottom: 82px; }
+.ng-bar { left: 40px; bottom: 40px; height: 160px; border-radius: 999px; display: flex; align-items: center; gap: 72px; padding: 0 20px 0 60px; }
+.ng-sub { margin-top: 6px; display: flex; align-items: center; gap: 12px; color: var(--ink-2); }
+.ng-sub svg.i { font-size: 32px; color: var(--ink); }
+.ng-batal { position: absolute; right: 40px; bottom: 80px; }
 
 /* 05 cekrek + jeda */
-.flash { position: absolute; inset: 0; background: rgb(252 252 250 / .5); }
-.pose { left: 40px; bottom: 40px; border-radius: 36px; padding: 26px 40px 30px; }
-.pose small { display: block; font-size: 24px; font-weight: 500; color: var(--ink-2); }
-.pose b { display: block; margin-top: 4px; font-size: 52px; font-weight: 600; letter-spacing: -0.03em; }
+.still { position: absolute; right: 290px; top: 230px; width: 640px; height: 485px; border-radius: 40px; background: url("../../mingle/foto/kebaya.jpg") 50% 25% / cover; box-shadow: var(--shadow-over); outline: 8px solid var(--surface); }
+.pose { left: 40px; bottom: 40px; border-radius: 40px; padding: 26px 44px 30px; }
+.pose .b32 { display: block; }
+.pose .t56 { display: block; margin-top: 2px; }
 
 /* 06 momen strip */
 .sm-text { position: absolute; left: 150px; top: 0; bottom: 0; width: 880px; display: flex; flex-direction: column; justify-content: center; }
-.sm-title { font-size: 128px; line-height: .98; font-weight: 600; letter-spacing: -0.045em; }
-.sm-text .sub { margin-top: 40px; font-size: 34px; max-width: 680px; }
-.sm-text .btn { margin-top: 88px; align-self: flex-start; }
-.sm-stage { position: absolute; right: 40px; top: 40px; bottom: 40px; width: 760px; border-radius: 48px; background: var(--mint); display: grid; place-items: center; }
-.sm-stage .strip { zoom: .505; }
+.sm-text .b32 { margin-top: 40px; }
+.sm-stage { position: absolute; right: 40px; top: 40px; bottom: 40px; width: 760px; border-radius: 40px; background: var(--mint); display: grid; place-items: center; }
+.sm-stage .strip { zoom: .51; }
 @media (prefers-reduced-motion: no-preference) {
   .sm-stage .strip { animation: rise 1200ms var(--ease-out) both; }
   .sm-stage .ph { animation: develop 900ms var(--ease-out) both; }
@@ -165,90 +197,77 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   @keyframes develop { from { opacity: .15; filter: saturate(.2) brightness(1.25); } to { opacity: 1; filter: none; } }
 }
 
-/* 07 cek foto */
+/* 07 / 14 cek foto */
 .stage .strip { zoom: .5; }
-.shots { margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
-.shot { display: grid; gap: 14px; justify-items: start; }
-.shot .ph { width: 100%; aspect-ratio: 3 / 2; border-radius: 20px; }
-.shot .btn-quiet { height: 64px; font-size: 24px; padding: 0 26px 0 20px; }
-.label { margin-top: 48px; font-size: 26px; font-weight: 600; }
-.chips { margin-top: 16px; display: flex; gap: 16px; }
-.chip { height: 80px; padding: 0 30px 0 12px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); display: inline-flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; }
+.stage .card4 { zoom: .92; }
+.shots { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 360px); gap: 40px; }
+.shot { display: grid; gap: 16px; justify-items: start; }
+.shot .ph { width: 360px; height: 273px; border-radius: 24px; }
+.redone { height: 72px; display: inline-flex; align-items: center; gap: 10px; color: var(--ink-2); }
+.redone svg.i { font-size: 26px; color: var(--mint-deep); }
+.chips { position: absolute; left: 720px; bottom: 92px; display: flex; gap: 16px; }
+.chip { height: 80px; padding: 0 30px 0 12px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); display: inline-flex; align-items: center; gap: 14px; }
 .chip .sw { width: 56px; height: 56px; border-radius: 999px; background-image: var(--src); background-size: cover; background-position: 50% 30%; }
 .chip.on { background: var(--mint); box-shadow: inset 0 0 0 3px var(--mint-deep); }
 .chip.on svg.i { color: var(--mint-deep); font-size: 26px; margin-left: -4px; }
-.bw .ph, .sw.bw { filter: grayscale(1) contrast(1.05); }
-.warm .ph, .sw.warm { filter: sepia(.28) saturate(1.1); }
+.sw.bw { filter: grayscale(1) contrast(1.05); }
+.sw.warm { filter: sepia(.28) saturate(1.1); }
+.quad { margin-top: 40px; display: grid; grid-template-columns: repeat(2, 236px); gap: 20px; }
+.quad .q { position: relative; }
+.quad .ph { width: 236px; height: 295px; border-radius: 24px; background-size: cover; }
+.quad .q .btn-live { position: absolute; left: 12px; bottom: 12px; height: 64px; font-size: 24px; padding: 0 22px 0 18px; }
+.quad .q .btn-live svg.i { font-size: 24px; }
+.chips.v { left: 1290px; right: auto; bottom: auto; top: 372px; flex-direction: column; align-items: flex-start; }
 
 /* 08 pilih cetak */
-.pair { position: relative; width: 340px; height: 880px; }
-.pair .strip { zoom: .46; position: absolute; }
-.pair .strip:first-child { left: 0; top: 0; }
-.pair .strip:last-child { left: 150px; top: 120px; }
-.stepper { margin-top: 56px; align-self: flex-start; height: 128px; padding: 0 20px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); display: flex; align-items: center; gap: 36px; }
-.stepper .s { width: 88px; height: 88px; border-radius: 999px; display: grid; place-items: center; font-size: 40px; background: #EEF0EB; }
-.stepper .s.plus { background: var(--mint); }
-.stepper .n { font-size: 76px; font-weight: 600; letter-spacing: -0.04em; min-width: 60px; text-align: center; }
-.note { margin-top: 40px; display: flex; gap: 16px; font-size: 26px; line-height: 1.45; color: var(--ink-2); max-width: 760px; }
-.note svg.i { font-size: 32px; color: var(--ink); margin-top: 3px; }
+.pair { display: flex; gap: 24px; }
+.pair .strip { zoom: .44; }
+.stepper { margin-top: 56px; display: inline-flex; height: 128px; padding: 0 20px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); align-items: center; gap: 36px; }
+.stepper .s { width: 88px; height: 88px; border-radius: 999px; display: grid; place-items: center; font-size: 40px; background: var(--press); }
+.stepper .n { font-size: 84px; font-weight: 600; letter-spacing: -0.035em; min-width: 64px; text-align: center; }
+.note { margin-top: 40px; }
 
-/* 09 akhir: kartu pulang */
-.kp-photo { position: absolute; left: 40px; top: 40px; width: 1120px; height: 800px; border-radius: 44px; overflow: hidden; box-shadow: var(--shadow-soft); }
-.kp-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
-.kp-cap { position: absolute; left: 112px; top: 884px; }
-.kp-cap .t { font-size: 60px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
-.kp-cap .d { margin-top: 14px; font-size: 26px; color: var(--ink-2); font-weight: 500; }
-.kp-side { position: absolute; left: 1200px; right: 40px; top: 40px; bottom: 40px; display: flex; flex-direction: column; gap: 20px; }
-.qr-box { border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); padding: 40px 40px 36px; display: grid; justify-items: center; gap: 22px; }
-.qr-box p { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
-.qr-box svg { width: 300px; height: 300px; }
-.st-box { border-radius: 40px; background: var(--mint); padding: 30px 36px; display: grid; gap: 24px; }
+/* 09 / 10 kartu pulang */
+.kp-card { position: absolute; left: 40px; top: 40px; bottom: 40px; width: 1120px; border-radius: 40px; overflow: hidden; background: var(--paper); box-shadow: var(--shadow-soft); display: grid; grid-template-rows: minmax(0, 1fr) 120px; }
+.kp-card img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
+.kp-band { display: flex; align-items: center; justify-content: space-between; padding: 0 48px; }
+.kp-side { position: absolute; left: 1200px; right: 40px; top: 40px; bottom: 72px; display: flex; flex-direction: column; gap: 24px; }
+.qr-box { flex: 1; border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.qr-box svg { width: 340px; height: 340px; }
+.st-box { border-radius: 40px; background: var(--mint); padding: 32px 36px; display: grid; gap: 24px; }
+.st-box.peach { background: var(--peach-soft); gap: 0; }
 .row { display: flex; align-items: center; gap: 20px; }
-.row .ic { width: 72px; height: 72px; border-radius: 999px; background: var(--surface); display: grid; place-items: center; font-size: 34px; flex: none; }
-.row .ic.dark { background: var(--ink); color: #F6F7F3; }
-.row b { display: block; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
-.row small { display: block; margin-top: 2px; font-size: 22px; color: #4A5A51; font-weight: 500; }
-.kp-side .btn-primary { margin-top: auto; justify-content: space-between; }
-
-/* 10 cetakan tertunda */
-.ct-left { position: absolute; left: 150px; top: 0; bottom: 0; width: 900px; display: flex; flex-direction: column; justify-content: center; }
-.ct-ic { width: 112px; height: 112px; border-radius: 999px; background: var(--peach); display: grid; place-items: center; font-size: 50px; color: var(--ink); }
-.ct-left .title { margin-top: 48px; }
-.ticket { margin-top: 56px; align-self: flex-start; border-radius: 36px; background: var(--surface); box-shadow: var(--shadow-soft); padding: 32px 44px; display: flex; align-items: center; gap: 48px; }
-.ticket small { display: block; font-size: 22px; color: var(--ink-2); font-weight: 500; }
-.ticket b { display: block; font-size: 80px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
-.ticket p { font-size: 24px; color: var(--ink-2); line-height: 1.4; max-width: 300px; }
-.ct-stage { position: absolute; right: 40px; top: 40px; bottom: 40px; width: 700px; border-radius: 48px; background: var(--peach-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; }
-.ct-stage .qr-box { box-shadow: var(--shadow-soft); }
-.ct-stage .btn-primary { margin-top: 12px; }
+.row .ic { width: 72px; height: 72px; border-radius: 999px; background: var(--surface); display: grid; place-items: center; font-size: 32px; flex: none; }
+.row .ic.arrow { background: var(--mint-2); }
+.row .l24 { color: #4A5A51; margin-top: 2px; }
+.kp-side .btn-primary { justify-content: space-between; padding-left: 56px; }
+.ticket { margin-top: 24px; padding-top: 24px; border-top: 2px solid var(--peach); display: flex; align-items: center; gap: 28px; }
+.ticket .t56 { line-height: 1; white-space: nowrap; }
+.ticket > div { flex: none; }
 
 /* 11 status crew */
-.dot { position: absolute; right: 22px; top: 22px; width: 12px; height: 12px; border-radius: 99px; background: var(--peach-deep); opacity: .55; }
-.crew { right: 40px; top: 40px; width: 660px; border-radius: 40px; padding: 36px; display: grid; gap: 14px; }
-.crew-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.crew-head b { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; }
-.crew-head span { font-size: 20px; font-weight: 600; color: var(--ink-2); padding: 6px 16px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--line); }
-.crew .row { border-radius: 24px; padding: 18px 22px; }
-.crew .row .ic { width: 56px; height: 56px; font-size: 26px; }
-.crew .row b { font-size: 26px; }
-.crew .row small { font-size: 20px; color: var(--ink-2); }
-.crew .row.warn { background: var(--peach-soft); }
-.crew .row.ok { background: var(--mint); }
-.crew .row.wait { background: #F5EDD3; }
-.crew-act { margin-top: 10px; display: flex; gap: 14px; }
-.crew-act .btn { height: 76px; font-size: 26px; flex: 1; justify-content: center; }
-.crew-act .btn-primary { padding: 0 28px; gap: 12px; }
-.crew-act .btn-primary svg.i { font-size: 26px; }
+.dot { position: absolute; right: 40px; top: 40px; width: 16px; height: 16px; border-radius: 99px; background: var(--peach-deep); opacity: .55; }
+.crew { right: 40px; top: 40px; width: 680px; border-radius: 40px; padding: 40px; display: grid; gap: 24px; }
+.crew-head { display: flex; justify-content: space-between; align-items: center; }
+.crew-head .l24 { color: var(--ink-2); padding: 6px 16px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--line); }
+.crew .row .ic { width: 64px; height: 64px; font-size: 28px; }
+.crew .row .ic.warn { background: var(--peach); }
+.crew .row .ic.ok { background: var(--mint); }
+.crew .row .ic.wait { background: var(--butter); }
+.crew .row .b24 { margin-top: 2px; }
+.crew-act { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.crew-act .btn { height: 80px; font-size: 24px; justify-content: center; padding: 0 24px; gap: 12px; }
+.crew-act .btn svg.i { font-size: 26px; }
 
 /* 12 konfirmasi batal */
 .veil { position: absolute; inset: 0; background: rgb(35 39 43 / .58); }
-.dlg { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 940px; border-radius: 48px; padding: 56px 64px 60px; }
-.dlg .paused { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 600; color: var(--ink-2); }
-.dlg .paused svg.i { font-size: 22px; }
-.dlg .title { margin-top: 24px; font-size: 76px; }
-.dlg .sub { margin-top: 16px; }
-.dlg .acts { margin-top: 48px; display: flex; gap: 20px; justify-content: flex-end; }
-.dlg .btn-quiet.lg { box-shadow: inset 0 0 0 2px var(--line); }
+.dlg { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 960px; border-radius: 40px; padding: 64px; }
+.dlg .b32 { margin-top: 20px; }
+.dlg .acts { margin-top: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.dlg .acts .btn { height: 120px; justify-content: center; }
+.dlg .acts .btn-sec { color: var(--peach-deep); font-size: 40px; justify-content: space-between; padding-left: 48px; }
+.dlg .acts .btn-sec .knob { width: 84px; height: 84px; font-size: 32px; background: var(--peach-soft); color: var(--peach-deep); }
+.dlg .acts .btn-sec .drain circle { stroke: var(--peach-deep); }
 </style>
 </head>
 <body>
@@ -266,261 +285,261 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
-  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
 </svg>
 
 <!-- 01 -->
-<p class="caption">01. Layar awal</p>
+<p class="caption">01. Layar awal. Lingkaran mint di tombol "bernapas" pelan (2,8 dtk, bayangan mengembang 14 px) supaya mengundang sentuhan.</p>
 <section class="board" id="a01">
   <div class="att-text">
-    <h1 class="att-name">Arif<br>&amp; Anne</h1>
-    <p class="att-date">Sabtu, 28 November 2026</p>
+    <h1 class="t176 att-name">Arif<br>&amp; Anne</h1>
+    <p class="b32 att-date">Sabtu, 28 November 2026</p>
     <div class="tri" aria-hidden="true"><span></span><span></span><span></span></div>
     <button class="btn btn-primary att-cta">Sentuh untuk mulai <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button>
   </div>
-  <div class="att-photo"><img src="../../mingle/foto/pengantin.jpg" alt="Arif dan Anne"></div>
+  <div class="att-photo"><img src="../../mingle/foto/pengantin-marun.jpg" alt="Arif dan Anne"></div>
 </section>
 
 <!-- 02 -->
-<p class="caption">02. Pilih desain: satu sentuhan langsung mulai</p>
+<p class="caption">02. Pilih desain. Sekali sentuh langsung mulai. Strip tampil berdua setinggi kartu, sesuai yang didapat.</p>
 <section class="board" id="a02">
-  <button class="btn btn-quiet pd-back"><svg class="i"><use href="#i-left"/></svg>Kembali</button>
-  <div class="pd-head">
-    <h1 class="title">Pilih desainnya</h1>
-    <p class="sub">Sentuh salah satu, langsung mulai foto.</p>
-  </div>
+  <button class="btn btn-sec sm esc" style="left:88px"><svg class="i"><use href="#i-left"/></svg>Kembali</button>
+  <div class="pd-head"><h1 class="t84">Pilih desainnya</h1><p class="b32">Sentuh salah satu, langsung mulai foto.</p></div>
   <div class="pd-grid">
-    <button class="btn pd-opt" style="border-radius:44px;display:grid;white-space:normal;text-align:left">
+    <button class="btn pd-opt">
       <div class="pd-stage">
-        <div class="strip" style="--src:url('../../mingle/foto/pengantin.jpg')">
-          <div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div>
-          <div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk<br>simpan di HP</div></div>
-        </div>
+        <div class="strip" style="--src:url('../../mingle/foto/pengantin-marun.jpg')"><div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div><div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk simpan di HP</div></div></div>
+        <div class="strip" style="--src:url('../../mingle/foto/pengantin-marun.jpg')"><div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div><div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk simpan di HP</div></div></div>
       </div>
-      <div class="pd-foot"><div><p class="pd-name">Strip panjang</p><p class="pd-meta">3 foto, dapat 2 strip</p></div><span class="go"><svg class="i"><use href="#i-right"/></svg></span></div>
+      <div class="pd-foot"><div><p class="t40">Strip panjang</p><p class="b24">3 foto, dapat 2 strip</p></div><span class="go"><svg class="i"><use href="#i-right"/></svg></span></div>
     </button>
-    <button class="btn pd-opt" style="border-radius:44px;display:grid;white-space:normal;text-align:left">
+    <button class="btn pd-opt">
       <div class="pd-stage">
-        <div class="card4" style="--src:url('../../mingle/foto/pengantin-marun.jpg')">
-          <div class="ph ph1"></div><div class="ph"></div>
-          <div class="card4-foot"><div><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p></div><svg><use href="#qr"/></svg></div>
-        </div>
+        <div class="card4" style="--src:url('../../mingle/foto/pengantin-marun.jpg')"><div class="ph ph1"></div><div class="ph"></div><div class="card4-foot"><div><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p></div><svg><use href="#qr"/></svg></div></div>
       </div>
-      <div class="pd-foot"><div><p class="pd-name">Kartu foto besar</p><p class="pd-meta">2 foto, 1 lembar besar</p></div><span class="go"><svg class="i"><use href="#i-right"/></svg></span></div>
+      <div class="pd-foot"><div><p class="t40">Kartu foto besar</p><p class="b24">2 foto, 1 lembar besar</p></div><span class="go"><svg class="i"><use href="#i-right"/></svg></span></div>
     </button>
   </div>
 </section>
 
 <!-- 03 -->
-<p class="caption">03. Ngaca dulu</p>
-<section class="board fb" id="a03">
+<p class="caption">03. Ngaca dulu. Live view penuh; area di luar bingkai cetak diredupkan (tinta 40%). Lencana 10 = mulai sendiri kalau tidak disentuh.</p>
+<section class="board fb guide" id="a03">
   <img class="live" src="../../mingle/foto/kebaya.jpg" alt="Live view, dicermin">
   <div class="solid ng-bar">
-    <div>
-      <p class="ng-title">Ngaca dulu</p>
-      <p class="ng-sub"><svg class="i"><use href="#i-up"/></svg>Kameranya di atas layar. Pastikan semua masuk bingkai.</p>
-    </div>
-    <button class="btn btn-primary">Mulai <span class="knob">10</span></button>
+    <div><p class="t40">Ngaca dulu</p><p class="b32 ng-sub"><svg class="i"><use href="#i-up"/></svg>Kamera di atas layar. Semua masuk bingkai, ya.</p></div>
+    <button class="btn btn-primary">Mulai <span class="knob"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>10</span></button>
   </div>
-  <button class="btn btn-quiet solid ng-batal"><svg class="i"><use href="#i-x"/></svg>Batal</button>
+  <button class="btn btn-live ng-batal"><svg class="i"><use href="#i-x"/></svg>Batal</button>
 </section>
 
 <!-- 04 -->
-<p class="caption">04. Hitung mundur (02A, diperkecil)</p>
-<section class="board fb" id="a04">
+<p class="caption">04. Hitung mundur (02A diperkecil): cincin 216 px, angka 148 px, busur 12 px.</p>
+<section class="board fb guide" id="a04">
   <img class="live" src="../../mingle/foto/kebaya.jpg" alt="Live view, dicermin">
   <span class="solid pill p-left"><svg class="i"><use href="#i-up"/></svg>Lihat ke kamera</span>
   <div class="ring" role="timer" aria-label="Foto dalam 3 detik">
-    <svg class="r" viewBox="0 0 216 216" fill="none"><circle class="track" cx="108" cy="108" r="100" stroke-width="7"/><circle class="arc" cx="108" cy="108" r="100" stroke-width="7"/></svg>
+    <svg class="r" viewBox="0 0 216 216" fill="none"><circle class="track" cx="108" cy="108" r="95" stroke-width="12"/><circle class="arc" cx="108" cy="108" r="95" stroke-width="12"/></svg>
     <span class="digit">3</span>
   </div>
   <span class="solid pill p-right">Foto 1 dari 3 <span class="segs"><i class="on"></i><i></i><i></i></span></span>
-  <div class="ctl">
-    <button class="btn btn-quiet"><svg class="i"><use href="#i-pause"/></svg>Tunggu dulu</button>
-    <button class="btn btn-quiet"><svg class="i"><use href="#i-x"/></svg>Batal</button>
-  </div>
+  <div class="ctl"><button class="btn btn-live"><svg class="i"><use href="#i-pause"/></svg>Tunggu dulu</button><button class="btn btn-live"><svg class="i"><use href="#i-x"/></svg>Batal</button></div>
 </section>
 
 <!-- 05A -->
-<p class="caption">05A. Cekrek</p>
-<section class="board fb" id="a05a">
+<p class="caption">05A. Cekrek. Gerak: kilat putih 120 ms, lalu foto yang baru diambil (warna penuh, tidak dicermin, sama dengan cetakan) mengecil 600 ms dan masuk ke titik progres "Foto 1 dari 3". Cincin berubah jadi centang, pill kiri jadi "Bagus!".</p>
+<section class="board fb guide" id="a05a">
   <img class="live" src="../../mingle/foto/kebaya.jpg" alt="Live view, dicermin">
-  <div class="flash"></div>
+  <span class="solid pill p-left">Bagus!</span>
   <div class="ring"><svg class="i ok"><use href="#i-check"/></svg></div>
-  <span class="solid pill p-right">Foto 1 tersimpan <span class="segs"><i class="done"></i><i></i><i></i></span></span>
+  <span class="solid pill p-right">Foto 1 dari 3 <span class="segs"><i class="done"></i><i></i><i></i></span></span>
+  <div class="still" aria-label="Foto 1 mengecil menuju progres"></div>
 </section>
 
 <!-- 05B -->
-<p class="caption">05B. Jeda antar pose</p>
-<section class="board fb" id="a05b">
+<p class="caption">05B. Jeda antar pose.</p>
+<section class="board fb guide" id="a05b">
   <img class="live" src="../../mingle/foto/kebaya.jpg" alt="Live view, dicermin">
   <span class="solid pill p-left"><svg class="i"><use href="#i-up"/></svg>Lihat ke kamera</span>
   <div class="ring" role="timer" aria-label="Foto berikutnya dalam 5 detik">
-    <svg class="r" viewBox="0 0 216 216" fill="none"><circle class="track" cx="108" cy="108" r="100" stroke-width="7"/><circle class="arc" cx="108" cy="108" r="100" stroke-width="7" style="stroke-dashoffset:40"/></svg>
+    <svg class="r" viewBox="0 0 216 216" fill="none"><circle class="track" cx="108" cy="108" r="95" stroke-width="12"/><circle class="arc" cx="108" cy="108" r="95" stroke-width="12" style="stroke-dashoffset:36"/></svg>
     <span class="digit">5</span>
   </div>
   <span class="solid pill p-right">Foto 2 dari 3 <span class="segs"><i class="done"></i><i class="on"></i><i></i></span></span>
-  <div class="solid pose"><small>Ganti gaya</small><b>Pura-pura kaget</b></div>
-  <div class="ctl">
-    <button class="btn btn-quiet"><svg class="i"><use href="#i-pause"/></svg>Tunggu dulu</button>
-    <button class="btn btn-quiet"><svg class="i"><use href="#i-x"/></svg>Batal</button>
-  </div>
+  <div class="solid pose"><span class="b32">Ganti gaya</span><span class="t56">Pura-pura kaget</span></div>
+  <div class="ctl"><button class="btn btn-live"><svg class="i"><use href="#i-pause"/></svg>Tunggu dulu</button><button class="btn btn-live"><svg class="i"><use href="#i-x"/></svg>Batal</button></div>
 </section>
 
 <!-- 06 -->
-<p class="caption">06. Momen strip</p>
+<p class="caption">06. Momen strip: jeda 2,5 detik tanpa tombol, lalu pindah sendiri ke Cek foto. Strip naik pelan dari blur, foto muncul berurutan.</p>
 <section class="board" id="a06">
   <div class="sm-text">
-    <h1 class="sm-title">Ini strip<br>kalian.</h1>
-    <p class="sub">Cek sebentar, habis itu pilih mau cetak berapa.</p>
-    <button class="btn btn-primary">Cek fotonya <span class="knob">6</span></button>
+    <h1 class="t128">Ini strip<br>kalian.</h1>
+    <p class="b32">Cek dulu, lalu pilih mau cetak berapa.</p>
   </div>
   <div class="sm-stage">
-    <div class="strip" style="--src:url('../../mingle/foto/kebaya.jpg')">
-      <div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div>
-      <div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk<br>simpan di HP</div></div>
-    </div>
+    <div class="strip" style="--src:url('../../mingle/foto/kebaya.jpg')"><div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div><div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk simpan di HP</div></div></div>
   </div>
 </section>
 
 <!-- 07 -->
-<p class="caption">07. Cek foto + warna</p>
-<section class="board" id="a07">
+<p class="caption">07. Cek foto + warna. Strip di kiri ikut berubah langsung saat warna dipilih. Lencana 15 = lanjut sendiri.</p>
+<section class="board" id="a07" style="--src:url('../../mingle/foto/kebaya.jpg')">
   <div class="stage">
-    <div class="strip" style="--src:url('../../mingle/foto/kebaya.jpg')">
-      <div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div>
-      <div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk<br>simpan di HP</div></div>
-    </div>
+    <div class="strip"><div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div><div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk simpan di HP</div></div></div>
   </div>
-  <div class="col" style="--src:url('../../mingle/foto/kebaya.jpg')">
-    <button class="btn btn-quiet"><svg class="i"><use href="#i-x"/></svg>Batal</button>
-    <h1 class="title">Udah pas?</h1>
-    <p class="sub">Ada yang merem? Ulangi fotonya. Tiap foto bisa diulang sekali.</p>
+  <div class="col">
+    <button class="btn btn-sec sm esc"><svg class="i"><use href="#i-x"/></svg>Batal</button>
+    <h1 class="t84">Udah pas?</h1>
+    <p class="b32">Ada yang merem? Ulangi fotonya. Tiap foto bisa diulang sekali.</p>
     <div class="shots">
-      <div class="shot"><div class="ph ph1"></div><button class="btn btn-quiet"><svg class="i"><use href="#i-redo"/></svg>Ulangi</button></div>
-      <div class="shot"><div class="ph ph2"></div><button class="btn btn-quiet" disabled>Sudah diulang</button></div>
-      <div class="shot"><div class="ph ph3"></div><button class="btn btn-quiet"><svg class="i"><use href="#i-redo"/></svg>Ulangi</button></div>
+      <div class="shot"><div class="ph ph1"></div><button class="btn btn-sec sm"><svg class="i"><use href="#i-redo"/></svg>Ulangi</button></div>
+      <div class="shot"><div class="ph ph2"></div><span class="l24 redone"><svg class="i"><use href="#i-check"/></svg>Sudah diulang</span></div>
+      <div class="shot"><div class="ph ph3"></div><button class="btn btn-sec sm"><svg class="i"><use href="#i-redo"/></svg>Ulangi</button></div>
     </div>
-    <p class="label">Warna</p>
-    <div class="chips">
-      <span class="chip on"><span class="sw"></span>Asli<svg class="i"><use href="#i-check"/></svg></span>
-      <span class="chip"><span class="sw bw"></span>Hitam putih</span>
-      <span class="chip"><span class="sw warm"></span>Hangat</span>
-    </div>
-    <div class="end"><button class="btn btn-primary">Lanjut <span class="knob">15</span></button></div>
   </div>
+  <div class="chips">
+    <span class="chip on l24"><span class="sw"></span>Asli<svg class="i"><use href="#i-check"/></svg></span>
+    <span class="chip l24"><span class="sw bw"></span>Hitam putih</span>
+    <span class="chip l24"><span class="sw warm"></span>Hangat</span>
+  </div>
+  <div class="primary-slot"><button class="btn btn-primary">Lanjut <span class="knob"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>15</span></button></div>
 </section>
 
 <!-- 08 -->
-<p class="caption">08. Pilih cetak (diam 24 detik = tidak dicetak)</p>
+<p class="caption">08. Pilih cetak. Lencana 24 ada di "Nggak usah cetak" karena kalau didiamkan, strip tidak dicetak (mode event, 30 detik). Tombol − dan + abu muda; mint hanya saat ditekan.</p>
 <section class="board" id="a08">
   <div class="stage">
     <div class="pair">
-      <div class="strip" style="--src:url('../../mingle/foto/kebaya.jpg')"><div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div><div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk<br>simpan di HP</div></div></div>
-      <div class="strip" style="--src:url('../../mingle/foto/kebaya.jpg')"><div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div><div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk<br>simpan di HP</div></div></div>
+      <div class="strip" style="--src:url('../../mingle/foto/kebaya.jpg')"><div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div><div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk simpan di HP</div></div></div>
+      <div class="strip" style="--src:url('../../mingle/foto/kebaya.jpg')"><div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div><div class="strip-foot"><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p><div class="tri"><span></span><span></span><span></span></div><div class="strip-qr"><svg><use href="#qr"/></svg>Scan untuk simpan di HP</div></div></div>
     </div>
   </div>
   <div class="col">
-    <button class="btn btn-quiet"><svg class="i"><use href="#i-left"/></svg>Kembali</button>
-    <h1 class="title">Mau cetak berapa?</h1>
-    <p class="sub">Gratis, paling banyak 4 strip.</p>
-    <div class="stepper">
-      <span class="s"><svg class="i"><use href="#i-minus"/></svg></span>
-      <span class="n">2</span>
-      <span class="s plus"><svg class="i"><use href="#i-plus"/></svg></span>
-    </div>
-    <p class="note"><svg class="i"><use href="#i-clock"/></svg>Kalau belum dipilih dalam 24 detik, strip nggak dicetak. Fotonya tetap bisa disimpan di HP lewat QR.</p>
-    <div class="end">
-      <button class="btn btn-quiet lg">Nggak usah cetak</button>
-      <button class="btn btn-primary">Cetak 2 strip <span class="knob"><svg class="i"><use href="#i-print"/></svg></span></button>
-    </div>
+    <button class="btn btn-sec sm esc"><svg class="i"><use href="#i-left"/></svg>Kembali</button>
+    <h1 class="t84">Mau cetak berapa?</h1>
+    <p class="b32">Gratis, paling banyak 4 strip.</p>
+    <div class="stepper"><span class="s"><svg class="i"><use href="#i-minus"/></svg></span><span class="n">2</span><span class="s"><svg class="i"><use href="#i-plus"/></svg></span></div>
+    <p class="b32 note">Fotonya tetap bisa disimpan lewat QR.</p>
+  </div>
+  <div class="primary-slot">
+    <button class="btn btn-sec">Nggak usah cetak <span class="knob"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>24</span></button>
+    <button class="btn btn-primary"><svg class="i"><use href="#i-print"/></svg>Cetak 2 strip</button>
   </div>
 </section>
 
 <!-- 09 -->
-<p class="caption">09. Layar akhir: kartu pulang</p>
+<p class="caption">09. Layar akhir: kartu pulang. Foto rombongan tidak dicermin (sama dengan cetakan).</p>
 <section class="board" id="a09">
-  <div class="kp-photo"><img src="../../mingle/foto/kebaya.jpg" alt="Foto rombongan, tidak dicermin"></div>
-  <div class="kp-cap"><p class="t">Kenangan dari Arif &amp; Anne</p><p class="d">Sabtu, 28 November 2026</p></div>
+  <div class="kp-card"><img src="../../mingle/foto/kebaya.jpg" alt="Foto rombongan"><div class="kp-band"><p class="t40">Arif &amp; Anne</p><p class="b24">Sabtu, 28 November 2026</p></div></div>
   <div class="kp-side">
-    <div class="qr-box"><p>Scan, simpan di HP</p><svg role="img" aria-label="Kode QR"><use href="#qr"/></svg></div>
+    <div class="qr-box"><p class="l32">Scan, simpan di HP</p><svg role="img" aria-label="Kode QR"><use href="#qr"/></svg></div>
     <div class="st-box" role="status">
-      <div class="row"><span class="ic"><svg class="i"><use href="#i-print"/></svg></span><div><b>Lagi dicetak</b><small>Strip 1 dari 2</small></div></div>
-      <div class="row"><span class="ic dark"><svg class="i"><use href="#i-right"/></svg></span><div><b>Ambil di meja sebelah kanan</b></div></div>
+      <div class="row"><span class="ic"><svg class="i"><use href="#i-print"/></svg></span><div><p class="l32">Lagi dicetak</p><p class="l24">Strip 1 dari 2</p></div></div>
+      <div class="row"><span class="ic arrow"><svg class="i"><use href="#i-right"/></svg></span><p class="l32">Ambil di meja sebelah kanan</p></div>
     </div>
-    <button class="btn btn-primary">Giliran berikutnya <span class="knob">20</span></button>
+    <button class="btn btn-primary">Giliran berikutnya <span class="knob"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>20</span></button>
   </div>
 </section>
 
 <!-- 10 -->
-<p class="caption">10. Cetakan tertunda</p>
+<p class="caption">10. Cetakan tertunda: kerangka sama dengan 09, kartu status peach memegang nomor cetakan.</p>
 <section class="board" id="a10">
-  <div class="ct-left">
-    <span class="ct-ic"><svg class="i"><use href="#i-print"/></svg></span>
-    <h1 class="title">Cetakannya<br>antre sebentar</h1>
-    <p class="sub">Printernya lagi diurus crew. Fotonya aman dan tetap dicetak.</p>
-    <div class="ticket">
-      <div><small>Nomor cetakan</small><b>T-042</b></div>
-      <p>Sebut nomor ini di meja crew buat ambil cetakan.</p>
+  <div class="kp-card"><img src="../../mingle/foto/kebaya.jpg" alt="Foto rombongan"><div class="kp-band"><p class="t40">Arif &amp; Anne</p><p class="b24">Sabtu, 28 November 2026</p></div></div>
+  <div class="kp-side">
+    <div class="qr-box"><p class="l32">Sambil nunggu, simpan di HP</p><svg role="img" aria-label="Kode QR" style="width:280px;height:280px"><use href="#qr"/></svg></div>
+    <div class="st-box peach" role="status">
+      <p class="t40">Cetakannya antre sebentar</p>
+      <p class="b24" style="margin-top:8px">Printernya lagi diurus crew. Fotonya aman dan tetap dicetak.</p>
+      <div class="ticket"><div><p class="l24" style="color:var(--ink-2)">Nomor cetakan</p><p class="t56">T-042</p></div><p class="b24">Sebut nomor ini di meja crew buat ambil cetakan.</p></div>
     </div>
-  </div>
-  <div class="ct-stage">
-    <div class="qr-box"><p>Sambil nunggu, simpan di HP</p><svg role="img" aria-label="Kode QR"><use href="#qr"/></svg></div>
-    <button class="btn btn-primary">Oke, giliran berikutnya <span class="knob">20</span></button>
+    <button class="btn btn-primary">Oke, giliran berikutnya <span class="knob"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>20</span></button>
   </div>
 </section>
 
 <!-- 11A -->
-<p class="caption">11A. Status crew: yang dilihat tamu (hanya titik 12 px di pojok kanan atas)</p>
+<p class="caption">11A. Status crew: yang dilihat tamu hanya titik 16 px di pojok kanan atas (warna = kondisi booth).</p>
 <section class="board" id="a11a">
   <div class="att-text">
-    <h1 class="att-name">Arif<br>&amp; Anne</h1>
-    <p class="att-date">Sabtu, 28 November 2026</p>
+    <h1 class="t176 att-name">Arif<br>&amp; Anne</h1>
+    <p class="b32 att-date">Sabtu, 28 November 2026</p>
     <div class="tri" aria-hidden="true"><span></span><span></span><span></span></div>
     <button class="btn btn-primary att-cta">Sentuh untuk mulai <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button>
   </div>
-  <div class="att-photo"><img src="../../mingle/foto/pengantin.jpg" alt="Arif dan Anne"></div>
+  <div class="att-photo"><img src="../../mingle/foto/pengantin-marun.jpg" alt="Arif dan Anne"></div>
   <span class="dot" aria-hidden="true"></span>
 </section>
 
 <!-- 11B -->
-<p class="caption">11B. Status crew: tahan pojok 2 detik</p>
+<p class="caption">11B. Status crew: tahan titik itu 2 detik.</p>
 <section class="board" id="a11b">
   <div class="att-text">
-    <h1 class="att-name">Arif<br>&amp; Anne</h1>
-    <p class="att-date">Sabtu, 28 November 2026</p>
+    <h1 class="t176 att-name">Arif<br>&amp; Anne</h1>
+    <p class="b32 att-date">Sabtu, 28 November 2026</p>
     <div class="tri" aria-hidden="true"><span></span><span></span><span></span></div>
     <button class="btn btn-primary att-cta">Sentuh untuk mulai <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button>
   </div>
-  <div class="att-photo"><img src="../../mingle/foto/pengantin.jpg" alt="Arif dan Anne"></div>
+  <div class="att-photo"><img src="../../mingle/foto/pengantin-marun.jpg" alt="Arif dan Anne"></div>
   <div class="solid crew">
-    <div class="crew-head"><b>Status booth</b><span>Crew</span></div>
-    <div class="row warn"><span class="ic"><svg class="i"><use href="#i-print"/></svg></span><div><b>Printer berhenti</b><small>Kertas habis. 2 cetakan antre: T-041, T-042.</small></div></div>
-    <div class="row ok"><span class="ic"><svg class="i"><use href="#i-cam"/></svg></span><div><b>Kamera siap</b><small>Baterai 64%.</small></div></div>
-    <div class="row wait"><span class="ic"><svg class="i"><use href="#i-upload"/></svg></span><div><b>Upload antre</b><small>5 sesi belum terkirim. QR tamu tetap jalan.</small></div></div>
-    <div class="crew-act">
-      <button class="btn btn-quiet" style="box-shadow:inset 0 0 0 2px var(--line)">Tutup</button>
-      <button class="btn btn-primary"><svg class="i"><use href="#i-lock"/></svg>Buka menu crew</button>
-    </div>
+    <div class="crew-head"><p class="t40">Status booth</p><span class="l24">Crew</span></div>
+    <div class="row"><span class="ic warn"><svg class="i"><use href="#i-print"/></svg></span><div><p class="l32">Printer berhenti</p><p class="b24">Kertas habis. 2 cetakan antre: T-041, T-042.</p></div></div>
+    <div class="row"><span class="ic ok"><svg class="i"><use href="#i-cam"/></svg></span><div><p class="l32">Kamera siap</p><p class="b24">Baterai 64%.</p></div></div>
+    <div class="row"><span class="ic wait"><svg class="i"><use href="#i-upload"/></svg></span><div><p class="l32">Upload antre</p><p class="b24">5 sesi belum terkirim. QR tamu tetap jalan.</p></div></div>
+    <div class="crew-act"><button class="btn btn-sec">Tutup</button><button class="btn btn-primary"><svg class="i"><use href="#i-lock"/></svg>Buka menu crew</button></div>
   </div>
 </section>
 
 <!-- 12 -->
-<p class="caption">12. Konfirmasi Batal</p>
+<p class="caption">12. Konfirmasi Batal. Lencana 10 ada di "Ya, udahan": kalau ditinggal, sesi selesai.</p>
 <section class="board fb" id="a12">
   <img class="live" src="../../mingle/foto/kebaya.jpg" alt="Live view, dicermin">
   <div class="veil"></div>
   <div class="solid dlg" role="dialog" aria-label="Konfirmasi batal">
-    <p class="paused"><svg class="i"><use href="#i-pause"/></svg>Hitung mundur berhenti dulu</p>
-    <h1 class="title">Udahan fotonya?</h1>
-    <p class="sub">1 foto yang udah diambil bakal dihapus.</p>
+    <h1 class="t84">Udahan fotonya?</h1>
+    <p class="b32">Hitung mundur dijeda. 1 foto yang sudah diambil bakal dihapus.</p>
     <div class="acts">
-      <button class="btn btn-quiet lg">Ya, udahan</button>
-      <button class="btn btn-primary">Lanjut foto <span class="knob"><svg class="i"><use href="#i-right"/></svg></span></button>
+      <button class="btn btn-sec">Ya, udahan <span class="knob"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>10</span></button>
+      <button class="btn btn-primary">Lanjut foto</button>
     </div>
   </div>
+</section>
+
+<!-- 13 -->
+<p class="caption">13. Ketahanan: nama panjang. Aturan: patah di "&amp;", maksimal 3 baris, ukuran turun dari 176 ke batas bawah 104 px.</p>
+<section class="board long" id="a13">
+  <div class="att-text">
+    <h1 class="t176 att-name">Muhammad Rizky<br>&amp; Siti Nurhaliza</h1>
+    <p class="b32 att-date">Minggu, 6 Desember 2026</p>
+    <div class="tri" aria-hidden="true"><span></span><span></span><span></span></div>
+    <button class="btn btn-primary att-cta">Sentuh untuk mulai <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button>
+  </div>
+  <div class="att-photo"><img src="../../mingle/foto/pengantin-marun.jpg" alt="Pasangan pengantin"></div>
+</section>
+
+<!-- 14 -->
+<p class="caption">14. Ketahanan: desain 4 foto (kartu besar) dicek sebagai 2×2. Copy ikut desain: untuk kartu, layar Pilih cetak memakai "lembar" ("Mau cetak berapa lembar?", "Cetak 2 lembar"). Teks "Scan untuk simpan di HP" di cetakan 30 px pada 300 dpi = 7,2 pt.</p>
+<section class="board" id="a14" style="--src:url('../../mingle/foto/kebaya.jpg')">
+  <div class="stage">
+    <div class="card4 q"><div class="frames"><div class="ph ph1"></div><div class="ph ph2"></div><div class="ph ph3"></div><div class="ph ph4"></div></div><div class="card4-foot"><div><p class="strip-name">Arif &amp; Anne</p><p class="strip-date">28 November 2026</p></div><svg><use href="#qr"/></svg></div></div>
+  </div>
+  <div class="col">
+    <button class="btn btn-sec sm esc"><svg class="i"><use href="#i-x"/></svg>Batal</button>
+    <h1 class="t84">Udah pas?</h1>
+    <p class="b32">Ada yang merem? Ulangi fotonya.</p>
+    <div class="quad">
+      <div class="q"><div class="ph ph1"></div><button class="btn btn-live"><svg class="i"><use href="#i-redo"/></svg>Ulangi</button></div>
+      <div class="q"><div class="ph ph2"></div><button class="btn btn-live"><svg class="i"><use href="#i-redo"/></svg>Ulangi</button></div>
+      <div class="q"><div class="ph ph3"></div><button class="btn btn-live"><svg class="i"><use href="#i-redo"/></svg>Ulangi</button></div>
+      <div class="q"><div class="ph ph4"></div><button class="btn btn-live"><svg class="i"><use href="#i-redo"/></svg>Ulangi</button></div>
+    </div>
+  </div>
+  <div class="chips v">
+    <span class="chip on l24"><span class="sw"></span>Asli<svg class="i"><use href="#i-check"/></svg></span>
+    <span class="chip l24"><span class="sw bw"></span>Hitam putih</span>
+    <span class="chip l24"><span class="sw warm"></span>Hangat</span>
+  </div>
+  <div class="primary-slot"><button class="btn btn-primary">Lanjut <span class="knob"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>15</span></button></div>
 </section>
 
 </body>
