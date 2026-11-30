@@ -8,7 +8,7 @@ Prinsip `docs/05-ARCHITECTURE.md` §5 tetap berlaku: offline-first, satu sumber 
 flowchart LR
   subgraph Venue["Venue (boleh tanpa internet)"]
     CAM[Kamera Canon / Sony / Lumix / Nikon / Fuji]
-    subgraph Tab["Tablet Android (Xiaomi Pad 5)"]
+    subgraph Tab["Tablet Android (Xiaomi Pad 6)"]
       NAT[Plugin native kamera<br/>Kotlin + libgphoto2 via NDK]
       WV[WebView Capacitor<br/>React · template-engine · alur Mingle]
       SQL[(SQLite lokal)]
@@ -114,6 +114,6 @@ Memakai API booth yang ada (`docs/03-TSD.md` §4) dengan token perangkat: `GET /
 ## 7. Lingkungan kerja
 
 - Mac belum punya Android SDK (dicek 30 Nov 2026: tidak ada `adb`, tidak ada `~/Library/Android/sdk`). M1 memasang JDK + Android command-line tools + NDK tanpa sudo (ke `~/Library/Android/sdk` dan `~/.local`).
-- Xiaomi Pad 5: Rama menyalakan **Opsi pengembang → USB debugging** (langkah manual, dipandu di M1), lalu tablet dicolok ke Mac.
+- Xiaomi Pad 6: Rama menyalakan **Opsi pengembang → USB debugging** (langkah manual, dipandu di M1), lalu tablet dicolok ke Mac.
 - Xcode sudah ada (untuk tahap iPad).
 - Perintah dan cara menjalankan app Mingle ditulis ke `CLAUDE.md` bagian Perintah saat kerangka dibuat.

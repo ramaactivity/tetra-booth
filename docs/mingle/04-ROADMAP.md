@@ -6,9 +6,10 @@ Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + tes
 
 ## MG0 — Persiapan (tanpa kode fitur)
 - [x] Rama menyetujui jalur paralel Mingle (pengecualian aturan #11) → DECISIONS + ubah `CLAUDE.md` #11. _(30 Nov 2026, DECISIONS #328)_
-- [ ] Rama mengecek versi Android & MIUI/HyperOS di Xiaomi Pad 5 (Setelan → Tentang tablet) dan firmware GH5 (harus ≥ 2.3; kalau kurang, update dulu).
+- [x] Rama mengecek versi Android & MIUI/HyperOS di tablet dan firmware GH5. _(30 Nov 2026: tablet ternyata **Xiaomi Pad 6**, Android 13, MIUI Pad Global 14.0.5, update tersedia; GH5 sudah firmware terbaru)_
+- [ ] Putuskan update tablet ke HyperOS sebelum MG1 atau tidak (saran: update sekarang supaya semua uji jalan di sistem final, lalu matikan update otomatis selama musim acara).
 - [ ] Claude memasang JDK, Android command-line tools, platform-tools (adb), dan NDK di Mac tanpa sudo; catat versinya.
-- [ ] Rama menyalakan USB debugging di Pad 5 (dipandu langkah demi langkah), tablet terdeteksi `adb devices`.
+- [ ] Rama menyalakan USB debugging di Pad 6 (dipandu langkah demi langkah), tablet terdeteksi `adb devices`.
 
 ## MG1 — Bukti kamera di Android (risiko terbesar dulu)
 App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` + app contoh.
@@ -17,7 +18,7 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 - [ ] Ulangi dengan **Canon 60D** (kamera tertua, colokan mini-USB).
 - [ ] Kalau Sony tidak jalan lewat libgphoto2: putuskan port protokol Sony Tetra ke Kotlin (DECISIONS), lalu ulangi.
 
-**Selesai jika:** Rama sendiri bisa mencolok A7 III dan 60D ke Pad 5 lalu melihat live view dan foto masuk setelah jepret.
+**Selesai jika:** Rama sendiri bisa mencolok A7 III dan 60D ke Pad 6 lalu melihat live view dan foto masuk setelah jepret.
 
 ## MG2 — Kerangka app & perangkat
 - [ ] `apps/mingle` (Capacitor + React + token `packages/ui`), `packages/platform-capacitor` (storage, SQLite, keep-awake).
@@ -31,7 +32,7 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 - [ ] Jepret dari tombol kamera → `template-engine` render (variabel `{pickup_code}`) → M05 hasil + QR + nomor pendek → kembali ke live view.
 - [ ] Simpan sesi & aset ke SQLite dalam satu transaksi; tidak ada langkah yang menunggu jaringan.
 
-**Selesai jika:** 100 jepretan beruntun tanpa internet di Pad 5, jumlah sesi = jumlah jepretan, jepret → hasil ≤ 3 detik.
+**Selesai jika:** 100 jepretan beruntun tanpa internet di Pad 6, jumlah sesi = jumlah jepretan, jepret → hasil ≤ 3 detik.
 
 ## MG4 — Unggah & galeri
 - [ ] Antrean unggah memakai API booth (`03-TSD.md` §4.2), idempotent, berhenti saat offline.
@@ -45,11 +46,11 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 
 ## MG6 — Uji semua kamera Rama & acara percontohan
 - [ ] Jalankan matriks `05-KAMERA.md` untuk delapan kamera; ubah statusnya jadi "Teruji Tetra" satu per satu.
-- [ ] Uji baterai: acara simulasi 3 jam (layar terang + live view) di Pad 5; uji hub USB-C yang bisa ngecas sambil OTG.
+- [ ] Uji baterai: acara simulasi 3 jam (layar terang + live view) di Pad 6; uji hub USB-C yang bisa ngecas sambil OTG.
 - [ ] Checklist acara Mingle (pola `docs/CHECKLIST-EVENT.md`): setelan MIUI "Tanpa batasan", Sony USB Power Supply mati, mode USB per kamera, router lokal.
 - [ ] Satu acara percontohan (internal/teman) sebelum klien.
 
-**Selesai jika:** satu acara nyata berjalan dengan Pad 5 + kamera Rama + meja cetak, tanpa foto hilang, semua sesi masuk galeri.
+**Selesai jika:** satu acara nyata berjalan dengan Pad 6 + kamera Rama + meja cetak, tanpa foto hilang, semua sesi masuk galeri.
 
 ## Nanti (urut prioritas, dijadwalkan setelah MG6)
 1. iPad: ImageCaptureCore, Sony dulu lalu Canon (`03-ARSITEKTUR.md` §3.3).

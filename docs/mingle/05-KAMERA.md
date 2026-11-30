@@ -19,15 +19,15 @@ Piufoto mendukung banyak kamera karena hanya **menerima file** lewat PTP/FTP. Mi
 | Canon 700D | mini-B | (otomatis) | libgphoto2 (tercatat, ≥ 2.5.18) | Fokus hybrid | belum diuji |
 | Canon 600D | mini-B | (otomatis) | libgphoto2 (tercatat, ≥ 2.4.14) | Fokus live view lambat → fokus manual dikunci | belum diuji |
 | Canon 60D | mini-B | (otomatis) | libgphoto2 (tercatat, ≥ 2.4.11) | Fokus live view lambat → fokus manual dikunci | belum diuji |
-| Lumix GH5 | USB-C | **PC (Tether)** | libgphoto2 (tercatat, ≥ 2.5.19, **firmware kamera ≥ 2.3**) | Cek firmware dulu | belum diuji |
+| Lumix GH5 | USB-C | **PC (Tether)** | libgphoto2 (tercatat, ≥ 2.5.19, **firmware kamera ≥ 2.3**) | Firmware sudah terbaru (cek Rama 30 Nov) | belum diuji |
 
 Sumber "tercatat": tabel kendali gPhoto https://gphoto.sourceforge.io/doc/remote/ (dibaca 30 Nov 2026; tabel lama 217 model: Canon 106 [96 dengan live view], Nikon 64 [16], Fuji 15 [9], Sony 13 [8], Olympus 8 [3], Panasonic 2 [2]). Daftar lengkap libgphoto2 jauh lebih panjang (`camlibs/ptp2/library.c`); dipakai untuk label "Didukung, belum diuji".
 
 ## Urutan uji
 
-A7 III → 60D → A7 IV → A7 II → 750D → 700D → 600D → GH5 (setelah firmware dicek). Alasan: A7 III paling siap dan jadi kandidat FTP; 60D paling tua, jadi kalau jalan Canon lain kemungkinan ikut.
+A7 III → 60D → A7 IV → A7 II → 750D → 700D → 600D → GH5 (firmware sudah terbaru). Alasan: A7 III paling siap dan jadi kandidat FTP; 60D paling tua, jadi kalau jalan Canon lain kemungkinan ikut.
 
-## Matriks uji per kamera (di Xiaomi Pad 5)
+## Matriks uji per kamera (di Xiaomi Pad 6)
 
 Satu kamera dianggap **Teruji Tetra** kalau semua baris lulus. Hasil (angka, bukan kesan) dicatat di `docs/reports/mingle/<tanggal>-<kamera>.md`.
 
@@ -47,5 +47,5 @@ Satu kamera dianggap **Teruji Tetra** kalau semua baris lulus. Hasil (angka, buk
 - Kabel data USB yang kuat sesuai colokan (mini-B / micro-B / USB-C ke USB-C), panjang ±1 m, dengan pengikat supaya tidak lepas (gaya kabel tether oranye di foto referensi).
 - Gagang/monopod + L-bracket + dudukan tablet.
 - Baterai cadangan atau baterai dummy/power bank untuk kamera (live view menguras baterai).
-- Hub USB-C yang bisa ngecas sambil OTG (kalau lolos uji di Pad 5).
+- Hub USB-C yang bisa ngecas sambil OTG (kalau lolos uji di Pad 6).
 - Travel router Wi-Fi untuk meja cetak.

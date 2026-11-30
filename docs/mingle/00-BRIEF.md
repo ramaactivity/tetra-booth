@@ -22,7 +22,7 @@ Satu akun, satu acara: acara yang sama bisa punya booth laptop dan beberapa tabl
 1. **Letak:** aplikasi `apps/mingle` di monorepo Tetra Booth, memakai `booth-core`, `template-engine`, `shared`, `db`, API & database yang sudah ada (pilihan Rama).
 2. **Setup lapangan:** tablet di bawah kamera, layar menghadap tamu, live view wajib (foto referensi Rama: Photoplace, POV wedding, monopod dengan Sony + flash).
 3. **Kamera:** **semua kamera Rama wajib jalan** (Canon 60D, 600D, 700D, 750D, Lumix GH5, Sony A7 II, A7 III, A7 IV), plus sebanyak mungkin kamera lain. Detail di `05-KAMERA.md`.
-4. **Platform:** Android dulu; tablet uji = **Xiaomi Pad 5** milik Rama. iPad menyusul setelah Android lolos event nyata.
+4. **Platform:** Android dulu; tablet uji = **Xiaomi Pad 6** milik Rama (Android 13, MIUI Pad Global 14.0.5, dicek 30 Nov 2026; awalnya tertulis Pad 6). iPad menyusul setelah Android lolos event nyata.
 5. **Label jujur di aplikasi:** "Teruji Tetra" (sudah dicoba di kamera asli) vs "Didukung, belum diuji" (dari daftar pustaka).
 6. **Tanpa SDK pabrik di tablet:** kamera diajak bicara lewat protokol PTP lewat kabel USB (pustaka open source libgphoto2 di Android), bukan DLL vendor.
 
@@ -40,7 +40,8 @@ Satu akun, satu acara: acara yang sama bisa punya booth laptop dan beberapa tabl
 
 - **Live view butuh "bahasa" tiap merek.** Tanpa SDK pabrik tetap bisa, tapi tiap keluarga kamera (Canon, Sony, Panasonic, Nikon, Fuji) punya perintah PTP sendiri. libgphoto2 sudah memuat sebagian besar; sisanya ditulis sendiri.
 - **iPad:** libgphoto2 berlisensi LGPL dan sulit dipakai di App Store. Di iPad, protokol ditulis sendiri di atas ImageCaptureCore (jalur kamera bawaan Apple, iPadOS 13+), memakai libgphoto2 sebagai referensi protokol, **bukan salin kode**. Akibatnya daftar kamera iPad selalu tertinggal dari Android. OurBooth pun belum membuka Mingle di iPad.
-- **Xiaomi Pad 5 cuma punya satu colokan USB-C (kecepatan USB 2.0):** selama kamera dicolok, tablet tidak bisa dicas kecuali hub USB-C yang bisa ngecas sambil OTG ternyata didukung (wajib dites).
+- **Xiaomi Pad 6 cuma punya satu colokan USB-C** (USB 3.2 Gen 1, cukup cepat untuk live view): selama kamera dicolok, tablet tidak bisa dicas kecuali hub USB-C yang bisa ngecas sambil OTG ternyata didukung (wajib dites).
+- **HyperOS di beberapa HP Xiaomi punya saklar OTG yang mati sendiri setelah 10 menit tidak dipakai** (FAQ Xiaomi untuk Redmi Note 14 Pro+). Belum tentu ada di Pad 6; kalau ada, kamera bisa "lepas" saat fotografer jeda. Dicek di MG1.
 - **Fokus Canon 60D/600D lambat saat live view** (±1 detik). Akalnya: fokus manual dikunci di ±1,5–2 m, bukaan f/5.6–8 (wajib dites).
 - **Sony bisa menyedot listrik tablet** lewat kabel. Matikan "USB Power Supply" di menu kamera.
 - **MIUI suka mematikan aplikasi** di latar. Aplikasi wajib diatur "Tanpa batasan" di setelan baterai.
@@ -54,10 +55,10 @@ Satu akun, satu acara: acara yang sama bisa punya booth laptop dan beberapa tabl
 
 ## Pertanyaan yang belum terjawab (dicek saat eksekusi)
 
-- Versi Android & MIUI/HyperOS di Xiaomi Pad 5 (Setelan → Tentang tablet). Menentukan versi Android minimal.
-- Firmware GH5 (libgphoto2 butuh ≥ 2.3).
+- ~~Versi Android tablet~~ → Xiaomi Pad 6, Android 13, MIUI 14.0.5; ada update tersedia (kemungkinan HyperOS/Android 14). Versi Android minimal app: 13.
+- ~~Firmware GH5~~ → sudah versi terbaru kata Rama (≥ 2.3, syarat libgphoto2 terpenuhi).
 - Apakah libgphoto2 terbaru mendukung live view A7 II/A7 III/A7 IV dalam mode PC Remote (tabel lama gPhoto belum mencantumkan). Kalau tidak, pakai protokol Sony milik Tetra (`PLAN-SONY.md`) yang di-port ke Kotlin.
-- Hub USB-C yang bisa ngecas sambil OTG di Pad 5.
+- Hub USB-C yang bisa ngecas sambil OTG di Pad 6.
 - Kualitas AI retouch di tablet vs Piufoto (uji berpasangan dengan 100 koin gratis Piufoto). Bukan milestone awal.
 
 ## Sumber riset

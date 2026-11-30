@@ -9,7 +9,7 @@ Pelengkap `docs/08-DESIGN.md` (desain v2), bukan pengganti. Token hanya dari `pa
 - Tablet **menghadap tamu**, dipegang di bawah kamera pada gagang/monopod (foto referensi Rama). Jarak pandang tamu 1–2 m, sering berkelompok, cahaya campur.
 - Fotografer melihat layar dari belakang/samping atas. Jadi informasi untuk fotografer harus **kecil dan di tepi**, sedangkan yang untuk tamu **besar di tengah**.
 - Orientasi **per acara** (portrait atau landscape), sama seperti `events.orientation`. Foto referensi memakai keduanya.
-- Xiaomi Pad 5: 11 inci, 2560×1600. Target sentuh ≥ 64 px (aturan booth), karena operator memakai satu tangan sambil berjalan.
+- Xiaomi Pad 6: 11 inci, 2880×1800. Target sentuh ≥ 64 px (aturan booth), karena operator memakai satu tangan sambil berjalan.
 
 ## Layar
 

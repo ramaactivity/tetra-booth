@@ -55,7 +55,7 @@ Crew memastikan antrean unggah = 0 sebelum mencabut kamera / menutup aplikasi (p
 
 ## Ukuran keberhasilan
 
-- **Cepat:** jepret → layar hasil berbingkai ≤ 3 detik di Xiaomi Pad 5 (A7 III, JPEG ukuran kecil–sedang).
+- **Cepat:** jepret → layar hasil berbingkai ≤ 3 detik di Xiaomi Pad 6 (A7 III, JPEG ukuran kecil–sedang).
 - **Andal:** satu acara 3 jam tanpa aplikasi tertutup sendiri, tanpa foto hilang (jumlah jepretan = jumlah sesi di galeri).
 - **Kamera:** kedelapan kamera Rama berstatus "Teruji Tetra" (live view + jepret + unduh) sebelum dipakai ke klien.
 - **Terkirim:** ≥ 95% sesi terunggah ≤ 5 menit saat online (sama dengan target booth Fase 2).
