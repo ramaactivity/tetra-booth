@@ -105,6 +105,19 @@ export const piecePath = async (id: string) =>
     ? `${dir(id)}/piece.jpg`
     : `${dir(id)}/strip.jpg`;
 
+/**
+ * Gambar untuk galeri mode crew: `thumb` = foto kecil (aset unggah 300 px), `photo` = foto 2400 px, `sheet` = desain
+ * tegak. Sebelum aset unggah dibuat (15 s pertama) jatuh ke file asli.
+ */
+export function galleryPaths(m: SessionManifest) {
+  const asset = (kind: string) => m.assets?.find((a) => a.kind === kind)?.path;
+  return {
+    thumb: asset("thumb_original") ?? `${dir(m.id)}/piece.jpg`,
+    photo: asset("original") ?? `${dir(m.id)}/original.jpg`,
+    sheet: `${dir(m.id)}/piece.jpg`,
+  };
+}
+
 export const stripUrl = async (id: string) =>
   URL.createObjectURL(new Blob([await files.read(await piecePath(id))], { type: "image/jpeg" }));
 

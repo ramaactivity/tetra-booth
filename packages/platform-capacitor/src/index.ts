@@ -1,6 +1,7 @@
 // Akses perangkat tablet (Tetra Mingle) lewat plugin Capacitor. Di browser (dev), plugin yang sama memakai
 // localStorage / IndexedDB, jadi alur bisa diuji tanpa tablet. Kode Capacitor hanya di sini dan apps/mingle
 // (aturan #9: booth-core tidak mengimpor Capacitor).
+import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Preferences } from "@capacitor/preferences";
 
@@ -47,4 +48,7 @@ export const files = {
           : Promise.reject(e),
     ),
   remove: (path: string) => Filesystem.rmdir({ path, directory: Directory.Data, recursive: true }),
+  /** URL `<img>` untuk file data aplikasi lewat server lokal Capacitor: tanpa base64, tanpa object URL. */
+  src: async (path: string) =>
+    Capacitor.convertFileSrc((await Filesystem.getUri({ path, directory: Directory.Data })).uri),
 };
