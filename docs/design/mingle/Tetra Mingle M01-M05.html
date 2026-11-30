@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tetra Mingle M01-M05 (tablet landscape 1280x800)</title>
+<style>
+@font-face { font-family: "Plus Jakarta Sans Variable"; src: url("fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/geist-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+/* Token v2 (packages/ui/src/tokens.css), tidak ada warna baru. */
+:root {
+  --ink:#1d1d1b; --paper:#f8f7f4; --butter:#f8d98b; --mint:#8edccb; --mint-soft:#d6f1ea;
+  --lavender:#cec8f6; --peach:#fce3c6; --sky:#d6eef8; --coral:#f7d5cc; --coral-strong:#e8836f;
+  --green:#5db978; --neutral:#efede8; --text-2:#5f5e5a; --text-3:#3a3936; --muted:#8a8883; --line-soft:#d6d3cc;
+  --sans:"Plus Jakarta Sans Variable", system-ui, sans-serif; --mono:"Geist Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #e4e1db; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; line-height: normal; }
+body { padding: 48px; display: grid; gap: 56px; justify-content: center; }
+::selection { background: var(--mint); color: var(--ink); }
+.label-screen { font: 700 15px var(--sans); color: var(--text-2); margin-bottom: 12px; }
+.screen { position: relative; width: 1280px; height: 800px; overflow: hidden; background: var(--paper); }
+.layered { box-shadow: var(--lx,8px) var(--lx,8px) 0 calc(var(--lb,2.5px) * -1) var(--under,var(--paper)), var(--lx,8px) var(--lx,8px) 0 0 var(--ink); }
+.abs { position: absolute; }
+svg.i { display: block; flex: none; }
+.mono { font-family: var(--mono); font-weight: 500; }
+
+/* Header crew (M01–M03): logo kiri, urutan persiapan kanan. */
+.crew-head { position: absolute; inset: 0 0 auto 0; height: 92px; padding: 0 48px; display: flex; align-items: center; justify-content: space-between; }
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo b { width: 42px; height: 42px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--mint); display: grid; place-items: center; font-weight: 800; font-size: 19px; }
+.logo span { font-weight: 800; font-size: 23px; letter-spacing: -0.02em; }
+.logo em { font-style: normal; margin-left: 6px; padding: 5px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--lavender); font-weight: 700; font-size: 14px; }
+.steps { display: flex; align-items: flex-start; }
+.step { display: grid; justify-items: center; gap: 6px; width: 84px; font-size: 14px; font-weight: 700; color: var(--text-2); }
+.step i { width: 34px; height: 34px; border-radius: 999px; border: 2px solid var(--ink); background: #fff; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 15px; color: var(--ink); }
+.step.now i { background: var(--ink); color: #fff; }
+.step.now { color: var(--ink); }
+.step.done i { background: var(--green); color: #fff; }
+.step-line { width: 28px; margin-top: 16px; border-top: 2.5px dashed var(--ink); }
+.step-line.solid { border-top-style: solid; }
+
+h1 { font-weight: 800; font-size: 40px; line-height: 1.06; letter-spacing: -0.035em; text-wrap: balance; }
+.lead { margin-top: 14px; font-size: 19px; font-weight: 500; line-height: 1.45; color: var(--text-2); max-width: 30em; }
+h2 { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 72px; padding: 0 30px; border: 2.5px solid var(--ink); border-radius: 22px; font: 800 22px var(--sans); letter-spacing: -0.01em; color: var(--ink); background: #fff; white-space: nowrap; }
+.btn.primary { background: var(--butter); --lx: 7px; }
+.btn.primary .go { width: 46px; height: 46px; margin-right: -14px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--mint); display: grid; place-items: center; }
+.btn.plain { background: transparent; border-color: transparent; padding: 0 12px; font-size: 18px; height: 64px; }
+.btn.danger { background: var(--coral); border-style: dashed; }
+.pill { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px 0 10px; border: 2px solid var(--ink); border-radius: 999px; font-size: 15px; font-weight: 700; white-space: nowrap; background: #fff; }
+.pill.ok { background: var(--mint-soft); }
+.pill.info { background: var(--sky); }
+.pill.warn { background: var(--peach); }
+
+/* M01 */
+.howto { margin-top: 40px; display: grid; gap: 18px; }
+.howto li { list-style: none; display: grid; grid-template-columns: 34px 1fr; gap: 16px; align-items: start; font-size: 18px; font-weight: 500; line-height: 1.45; color: var(--text-3); }
+.howto li b { width: 34px; height: 34px; border-radius: 999px; border: 2px solid var(--ink); background: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: var(--ink); }
+.howto strong { color: var(--ink); font-weight: 700; }
+.code-card { right: 56px; top: 128px; width: 508px; padding: 30px; background: #fff; border: 2.5px solid var(--ink); border-radius: 32px; --lx: 10px; --under: var(--mint-soft); }
+.digits { margin-top: 18px; display: flex; gap: 10px; align-items: center; }
+.digits span { width: 62px; height: 78px; border: 2.5px solid var(--ink); border-radius: 16px; display: grid; place-items: center; font: 500 38px var(--mono); background: #fff; }
+.digits span.focus { box-shadow: 0 0 0 4px var(--mint); }
+.digits span.empty { background: var(--paper); border-style: dashed; }
+.digits .gap { width: 6px; }
+.keypad { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.key { height: 76px; border: 2.5px solid var(--ink); border-radius: 20px; background: var(--paper); display: grid; place-items: center; font-weight: 800; font-size: 30px; }
+.key.fn { font-size: 18px; background: #fff; display: flex; gap: 8px; justify-content: center; align-items: center; }
+.key.off { background: var(--neutral); border-style: dashed; color: var(--muted); font-size: 20px; }
+
+/* M02 */
+.events { left: 48px; top: 112px; width: 508px; }
+.ev { margin-top: 16px; height: 108px; padding: 0 20px 0 18px; display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: center; background: #fff; border: 2.5px solid var(--ink); border-radius: 24px; }
+.ev.sel { background: var(--mint-soft); --lx: 7px; --under: var(--mint); }
+.date { display: grid; justify-items: center; line-height: 1; padding: 10px 0; border-right: 2px dashed var(--line-soft); }
+.ev.sel .date { border-right-color: var(--mint); }
+.date small { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.date b { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; margin: 3px 0; }
+.ev .name { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+.ev .meta { margin-top: 3px; font-size: 15px; font-weight: 500; color: var(--text-2); }
+.ev .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ev .pill { margin-top: 10px; }
+.preview { left: 604px; top: 112px; width: 620px; }
+.preview .print { --lx: 10px; border: 2.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.facts { margin-top: 26px; display: flex; align-items: flex-end; justify-content: space-between; }
+.facts .t { font-size: 26px; font-weight: 800; letter-spacing: -0.025em; }
+.facts .d { margin-top: 2px; font-size: 16px; font-weight: 500; color: var(--text-2); }
+.chips { display: flex; gap: 8px; }
+.cta-row { position: absolute; right: 56px; bottom: 48px; display: flex; align-items: center; gap: 24px; }
+
+/* Bingkai acara contoh (yang ikut tercetak). 4R landscape 3:2. */
+.frame { position: relative; aspect-ratio: 3 / 2; background: #fff; }
+.frame .win { position: absolute; left: 3.2%; right: 3.2%; top: 4.8%; bottom: 17%; overflow: hidden; background: #222; }
+.frame .win img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.frame .band { position: absolute; left: 3.2%; right: 3.2%; bottom: 0; height: 17%; display: flex; align-items: center; justify-content: space-between; }
+.frame .band b { font-weight: 800; letter-spacing: -0.04em; }
+.frame .band span { font-family: var(--mono); color: var(--text-2); }
+
+/* M03 */
+.brands { margin-top: 22px; display: flex; gap: 10px; }
+.brand { height: 56px; padding: 0 22px; border: 2.5px solid var(--ink); border-radius: 18px; background: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; }
+.brand.sel { background: var(--mint-soft); font-weight: 800; --lx: 5px; --under: var(--mint); }
+.todo { margin-top: 28px; display: grid; gap: 14px; width: 684px; }
+.task { display: grid; grid-template-columns: 38px 1fr auto; gap: 18px; align-items: start; padding: 20px 24px; background: #fff; border: 2.5px solid var(--ink); border-radius: 24px; }
+.task.now { --lx: 7px; --under: var(--butter); }
+.task.later { border-style: dashed; background: transparent; }
+.task .n { width: 38px; height: 38px; border-radius: 999px; border: 2.5px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 16px; background: #fff; }
+.task.now .n { background: var(--ink); color: #fff; }
+.task .n.ok { background: var(--green); color: #fff; }
+.task .tt { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; padding-top: 5px; }
+.task .ds { margin-top: 6px; font-size: 16px; font-weight: 500; color: var(--text-2); line-height: 1.45; }
+.path { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.path span { height: 38px; padding: 0 12px; display: inline-flex; align-items: center; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); font-size: 16px; font-weight: 700; }
+.path span.end { background: var(--butter); font-weight: 800; }
+.cam { right: 56px; top: 112px; width: 448px; padding: 28px; background: #fff; border: 2.5px solid var(--ink); border-radius: 32px; }
+.cam small { font-size: 15px; font-weight: 700; color: var(--text-2); }
+.cam .model { margin-top: 4px; font-size: 34px; font-weight: 800; letter-spacing: -0.035em; }
+.cam .hr { margin: 22px 0; border-top: 2px dashed var(--line-soft); }
+.wait { display: grid; grid-template-columns: 26px 1fr; gap: 14px; align-items: start; }
+.spin { width: 26px; height: 26px; border-radius: 999px; border: 3.5px solid var(--neutral); border-top-color: var(--ink); margin-top: 1px; }
+.wait b { font-size: 18px; font-weight: 700; }
+.wait p { margin-top: 4px; font-size: 16px; font-weight: 500; color: var(--text-2); line-height: 1.45; }
+.note { right: 56px; width: 448px; padding: 16px 20px; display: grid; grid-template-columns: 22px 1fr; gap: 12px; border: 2px dashed var(--ink); border-radius: 18px; font-size: 16px; font-weight: 600; line-height: 1.45; color: var(--text-3); }
+
+/* M04: layar tamu, live view. Selisih rasio 16:10 vs 3:2 jadi talang kiri-kanan untuk kontrol fotografer. */
+.lv { background: var(--ink); }
+.status { position: absolute; inset: 0 0 auto 0; height: 46px; padding: 0 24px; display: flex; align-items: center; gap: 22px; color: var(--paper); font-size: 14px; font-weight: 600; }
+.status span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.status .warn { height: 28px; padding: 0 10px; border-radius: 999px; background: var(--peach); color: var(--ink); font-weight: 700; }
+.status .push { margin-left: auto; }
+.lv .frame { position: absolute; left: 88px; top: 54px; width: 1104px; }
+.lv .band b { font-size: 46px; }
+.lv .band span { font-size: 22px; }
+.hint { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 22px 0 16px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.gutter-btn { position: absolute; width: 64px; display: grid; justify-items: center; gap: 8px; color: var(--paper); font-size: 13px; font-weight: 700; }
+.gutter-btn .c { width: 64px; height: 64px; border-radius: 999px; display: grid; place-items: center; }
+.shutter .c { background: #fff; box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 8px var(--ink); }
+.crewbtn .c { background: var(--lavender); color: var(--ink); }
+
+/* M05: layar tamu, hasil. Kontrol fotografer di tepi bawah (dijangkau dari samping tablet). */
+.result .print { position: absolute; left: 48px; top: 44px; width: 816px; --lx: 12px; border: 2.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.result .band b { font-size: 34px; }
+.result .band span { font-size: 17px; }
+.side { position: absolute; left: 912px; top: 44px; width: 320px; }
+.side h1 { font-size: 38px; }
+.qr { margin-top: 22px; width: 300px; padding: 18px; background: #fff; border: 2.5px solid var(--ink); border-radius: 26px; --lx: 8px; }
+.pick { margin-top: 26px; width: 300px; padding: 16px 20px 18px; background: var(--peach); border: 2.5px solid var(--ink); border-radius: 22px; }
+.pick small { font-size: 15px; font-weight: 700; color: var(--text-3); }
+.pick b { display: block; margin-top: 2px; font: 500 56px/1 var(--mono); letter-spacing: -0.02em; }
+.pick p { margin-top: 8px; font-size: 15px; font-weight: 600; color: var(--text-3); }
+.opbar { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; padding: 0 48px; display: flex; align-items: center; justify-content: space-between; border-top: 2px dashed var(--line-soft); }
+.opbar .t { font-size: 17px; font-weight: 600; color: var(--text-2); }
+.opbar .t .mono { color: var(--ink); }
+.opbar .btn { height: 68px; }
+</style>
+</head>
+<body>
+
+<!-- ============ M01 ============ -->
+<div>
+<p class="label-screen">M01 · Sambungkan tablet ke akun (crew, sekali saja)</p>
+<section class="screen" data-screen-label="M01 Sambungkan akun">
+  <header class="crew-head">
+    <div class="logo"><b>T</b><span>tetra</span><em>Mingle</em></div>
+    <div class="steps">
+      <div class="step now"><i>1</i>Akun</div><span class="step-line"></span>
+      <div class="step"><i>2</i>Acara</div><span class="step-line"></span>
+      <div class="step"><i>3</i>Kamera</div>
+    </div>
+  </header>
+  <div class="abs" style="left:48px; top:136px; width:560px">
+    <h1>Sambungkan tablet ke akun Tetra</h1>
+    <p class="lead">Supaya acara dari admin bisa diunduh dan foto masuk ke galeri tamu. Cukup sekali per tablet.</p>
+    <h2 style="margin-top:40px">Cara dapat kodenya</h2>
+    <ol class="howto" style="margin-top:18px">
+      <li><b>1</b><span>Minta admin membuka <strong>booth.tetraphoto.com/admin</strong>, pilih <strong>Device</strong>, lalu <strong>Tambah tablet Mingle</strong>.</span></li>
+      <li><b>2</b><span>Admin mengetik nama tablet, misalnya <strong>Mingle 2</strong>. Layarnya menampilkan 6 angka yang berlaku 10 menit.</span></li>
+      <li><b>3</b><span>Ketik 6 angka itu di samping, lalu tekan OK.</span></li>
+    </ol>
+  </div>
+  <div class="abs code-card layered">
+    <h2>Ketik 6 angka dari admin</h2>
+    <div class="digits"><span>4</span><span>8</span><span>2</span><span class="gap" style="width:4px;border:0;background:none"></span><span class="focus empty"></span><span class="empty"></span><span class="empty"></span></div>
+    <div class="keypad">
+      <div class="key">1</div><div class="key">2</div><div class="key">3</div>
+      <div class="key">4</div><div class="key">5</div><div class="key">6</div>
+      <div class="key">7</div><div class="key">8</div><div class="key">9</div>
+      <div class="key fn"><svg class="i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></svg>Hapus</div><div class="key">0</div><div class="key off">OK</div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ============ M02 ============ -->
+<div>
+<p class="label-screen">M02 · Pilih acara (crew)</p>
+<section class="screen" data-screen-label="M02 Pilih acara">
+  <header class="crew-head">
+    <div class="logo"><b>T</b><span>tetra</span><em>Mingle</em></div>
+    <div class="steps">
+      <div class="step done"><i><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i>Akun</div><span class="step-line solid"></span>
+      <div class="step now"><i>2</i>Acara</div><span class="step-line"></span>
+      <div class="step"><i>3</i>Kamera</div>
+    </div>
+  </header>
+  <div class="abs events">
+    <h1 style="font-size:36px">Pilih acara</h1>
+    <p class="lead" style="margin-top:8px; font-size:17px">Acara yang ditugaskan admin ke Mingle 2.</p>
+    <div class="ev sel layered" style="margin-top:22px">
+      <div class="date"><small>SAB</small><b>12</b><small>OKT</small></div>
+      <div><div class="name">Andi &amp; Sari</div><div class="meta">Sasana Kriya, TMII. 15.00-18.00</div><span class="pill ok"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Frame siap</span></div>
+    </div>
+    <div class="ev">
+      <div class="date"><small>SAB</small><b>12</b><small>OKT</small></div>
+      <div><div class="name">Ulang tahun Kirana ke-17</div><div class="meta">Rumah Kirana, Bogor. 19.00-21.00</div><span class="pill info"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Mengunduh 64%</span></div>
+    </div>
+    <div class="ev">
+      <div class="date"><small>MIN</small><b>20</b><small>OKT</small></div>
+      <div><div class="name">Gathering kantor, Sentul</div><div class="meta">Royal Sentul Highlands. 09.00-12.00</div><span class="pill warn"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>Belum diunduh, perlu internet</span></div>
+    </div>
+  </div>
+  <div class="abs preview">
+    <div class="frame print layered">
+      <div class="win"><img src="foto/rombongan.jpg" alt=""></div>
+      <div class="band"><b style="font-size:26px">Andi &amp; Sari</b><span style="font-size:13px">12.10.2026</span></div>
+    </div>
+    <div class="facts">
+      <div><div class="t">Frame Mingle</div><div class="d">Contoh hasil cetak acara ini.</div></div>
+      <div class="chips"><span class="pill">Kertas 4R</span><span class="pill">Landscape</span></div>
+    </div>
+  </div>
+  <div class="cta-row">
+    <span class="pill ok" style="height:40px; font-size:16px"><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Bisa dipakai tanpa internet</span>
+    <span class="btn primary layered">Pakai acara ini <span class="go"><svg class="i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></span>
+  </div>
+</section>
+</div>
+
+<!-- ============ M03 ============ -->
+<div>
+<p class="label-screen">M03 · Sambungkan kamera (crew). Contoh: Sony, kabel sudah terdeteksi.</p>
+<section class="screen" data-screen-label="M03 Sambungkan kamera">
+  <header class="crew-head">
+    <div class="logo"><b>T</b><span>tetra</span><em>Mingle</em></div>
+    <div class="steps">
+      <div class="step done"><i><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i>Akun</div><span class="step-line solid"></span>
+      <div class="step done"><i><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></i>Acara</div><span class="step-line solid"></span>
+      <div class="step now"><i>3</i>Kamera</div>
+    </div>
+  </header>
+  <div class="abs" style="left:48px; top:112px">
+    <h1 style="font-size:36px">Sambungkan kamera</h1>
+    <div class="brands">
+      <span class="brand sel layered">Sony</span><span class="brand">Canon</span><span class="brand">Lumix</span><span class="brand">Nikon</span><span class="brand">Fujifilm</span>
+    </div>
+    <div class="todo">
+      <div class="task">
+        <span class="n ok"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div><div class="tt">Colok kabel USB ke kamera dan tablet</div></div>
+        <span class="pill ok" style="margin-top:3px"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><path d="M9.26 7.68 5 12l2 5"/><path d="m10 14 5 2 3.5-3.5"/><path d="m18 12 1-1 1 1-1 1Z"/></svg>Kabel terdeteksi</span>
+      </div>
+      <div class="task now layered">
+        <span class="n">2</span>
+        <div>
+          <div class="tt">Setel kamera ke PC Remote</div>
+          <div class="path"><span>MENU</span><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span>Pengaturan</span><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span>Koneksi USB</span><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span class="end">PC Remote</span></div>
+          <div class="path"><span>Pasokan Daya USB</span><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span class="end">Mati</span></div>
+          <div class="ds">Daya USB dimatikan supaya kamera tidak menyedot baterai tablet.</div>
+        </div>
+        <span></span>
+      </div>
+      <div class="task later">
+        <span class="n">3</span>
+        <div><div class="tt">Izinkan akses USB</div><div class="ds">Di jendela Android yang muncul, centang <b style="color:var(--ink)">Selalu</b>, lalu tekan OK.</div></div>
+        <span></span>
+      </div>
+    </div>
+  </div>
+  <div class="abs cam">
+    <small>Kamera</small>
+    <div class="model">Sony A7 III</div>
+    <span class="pill ok" style="margin-top:12px"><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m16 9-5.5 5.5L8 12"/></svg>Teruji Tetra</span>
+    <div class="hr"></div>
+    <div class="wait"><span class="spin"></span><div><b>Menunggu mode PC Remote</b><p>Live view terbuka sendiri begitu kamera siap.</p></div></div>
+  </div>
+  <div class="abs note" style="top:410px; background:var(--peach)"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 14v-4"/><path d="M6 14v-4"/><rect x="2" y="6" width="16" height="12" rx="2"/></svg><span>Live view menguras baterai kamera. Siapkan baterai cadangan atau dummy battery.</span></div>
+  <div class="abs" style="left:36px; bottom:28px"><span class="btn plain"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Ganti acara</span></div>
+</section>
+</div>
+
+<!-- ============ M04 ============ -->
+<div>
+<p class="label-screen">M04 · Live view menghadap tamu. Talang kiri-kanan = kontrol fotografer.</p>
+<section class="screen lv" data-screen-label="M04 Live view">
+  <div class="status">
+    <span><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>Sony A7 III</span>
+    <span><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14v-4"/><path d="M22 14v-4"/><path d="M6 14v-4"/><rect x="2" y="6" width="16" height="12" rx="2"/></svg>Tablet 76%</span>
+    <span><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>3 menunggu unggah</span>
+    <span><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>Meja cetak tersambung</span>
+    <span class="push mono" style="font-size:14px">128 foto</span>
+  </div>
+  <div class="frame">
+    <div class="win"><img src="foto/rombongan.jpg" alt="Live view kamera">
+      <span class="hint"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>Lihat ke kamera di atas</span>
+    </div>
+    <div class="band"><b>Andi &amp; Sari</b><span>12.10.2026</span></div>
+  </div>
+  <div class="gutter-btn crewbtn" style="left:12px; bottom:28px"><span class="c"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="m14.305 16.53.923-.382"/><path d="m15.228 13.852-.923-.383"/><path d="m16.852 12.228-.383-.923"/><path d="m16.852 17.772-.383.924"/><path d="m19.148 12.228.383-.923"/><path d="m19.53 18.696-.382-.924"/><path d="m20.772 13.852.924-.383"/><path d="m20.772 16.148.924.383"/><circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/></svg></span>Crew</div>
+  <div class="gutter-btn shutter" style="right:12px; top:50%; transform:translateY(-30%)"><span class="c"></span>Jepret</div>
+</section>
+</div>
+
+<!-- ============ M05 ============ -->
+<div>
+<p class="label-screen">M05 · Hasil + QR (tamu). Baris bawah = fotografer: Buang / Cetak.</p>
+<section class="screen result" data-screen-label="M05 Hasil">
+  <div class="frame print layered">
+    <div class="win"><img src="foto/pengantin.jpg" alt="Foto berbingkai"></div>
+    <div class="band"><b>Andi &amp; Sari</b><span>12.10.2026</span></div>
+  </div>
+  <div class="side">
+    <h1>Scan untuk simpan fotomu</h1>
+    <div class="qr layered"><svg viewBox="0 0 29 29" width="260" height="260" role="img" aria-label="https://booth.tetraphoto.com/s/7mq2k9xh4f" style="display:block"><rect width="29" height="29" fill="#fff"/><path d="M8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM14 1h1v1h-1zM16 1h1v1h-1zM17 1h1v1h-1zM18 1h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM20 2h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM14 8h1v1h-1zM17 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM16 11h1v1h-1zM19 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM28 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM0 13h1v1h-1zM4 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM19 13h1v1h-1zM22 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM0 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM12 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM27 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM3 17h1v1h-1zM7 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM17 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM0 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM9 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM23 18h1v1h-1zM26 18h1v1h-1zM2 19h1v1h-1zM4 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM24 19h1v1h-1zM26 19h1v1h-1zM1 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM10 20h1v1h-1zM13 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM11 21h1v1h-1zM13 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM13 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM27 22h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM9 24h1v1h-1zM11 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM18 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM12 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM28 25h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM12 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM16 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM27 28h1v1h-1z" fill="#1d1d1b" shape-rendering="crispEdges"/><rect x="0" y="0" width="7" height="7" rx="1.5" fill="#1d1d1b"/><rect x="1" y="1" width="5" height="5" rx="1" fill="#fff"/><rect x="2" y="2" width="3" height="3" rx="0.6" fill="#1d1d1b"/><rect x="22" y="0" width="7" height="7" rx="1.5" fill="#1d1d1b"/><rect x="23" y="1" width="5" height="5" rx="1" fill="#fff"/><rect x="24" y="2" width="3" height="3" rx="0.6" fill="#1d1d1b"/><rect x="0" y="22" width="7" height="7" rx="1.5" fill="#1d1d1b"/><rect x="1" y="23" width="5" height="5" rx="1" fill="#fff"/><rect x="2" y="24" width="3" height="3" rx="0.6" fill="#1d1d1b"/></svg></div>
+    <div class="pick"><small>Nomor cetakanmu</small><b>M-127</b><p>Tunjukkan di meja foto.</p></div>
+  </div>
+  <div class="opbar">
+    <span class="btn danger"><svg class="i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Buang</span>
+    <span class="t">Kembali ke kamera dalam <span class="mono">6</span> detik. Jepret lagi untuk langsung lanjut.</span>
+    <span class="btn primary layered" style="padding:0 36px"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>Cetak</span>
+  </div>
+</section>
+</div>
+
+</body>
+</html>

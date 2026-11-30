@@ -23,6 +23,16 @@ Pelengkap `docs/08-DESIGN.md` (desain v2), bukan pengganti. Token hanya dari `pa
 | M06 | Mode crew | Crew | Ganti acara, setelan kamera (ISO/shutter/aperture bila didukung), cetak ulang dari riwayat, status antrean, cek meja cetak. PIN. |
 | M07 | Gangguan | Crew | Kamera lepas, baterai < 20%, meja cetak hilang, penyimpanan hampir penuh. Satu kalimat masalah + satu langkah perbaikan. |
 
+## Tata letak tablet (mockup v1, 30 Nov 2026)
+
+Permintaan Rama: tata letak & UI baru yang **tablet first**, bukan layar booth 1920 yang dikecilkan; warna, font, garis tinta, dan kartu berlapis tetap v2 (DECISIONS #331). Mockup: `docs/design/mingle/Tetra Mingle M01-M05.html` + `screenshots/*.png`, kanvas **1280×800** (Pad 6 2880×1800 dalam satuan CSS), dipotret 2x.
+
+- **Layar crew (M01–M03) mengikuti genggaman dua tangan landscape:** bacaan di kiri, kontrol di kanan bawah (jangkauan jempol kanan): keypad M01, tombol "Pakai acara ini" M02. Urutan persiapan Akun → Acara → Kamera tampil di kanan atas di ketiga layar.
+- **M02 master-detail:** daftar acara kiri (status unduhan per acara: siap / mengunduh / perlu internet), preview frame cetak besar kanan.
+- **M03 tanpa tombol utama:** langkah fisik (colok, setel menu kamera, izinkan USB) jadi daftar centang per merek; live view terbuka sendiri begitu kamera siap. Jalur menu kamera ditulis sebagai "remah" tombol.
+- **M04 memakai selisih rasio 16:10 layar vs 3:2 foto:** frame cetak di tengah, talang kiri-kanan berwarna tinta untuk kontrol fotografer (Crew kiri bawah, Jepret kanan tengah, 64 px), strip status tipis di atas. Pil "Lihat ke kamera di atas" karena tablet di bawah lensa membuat tamu menatap layar, bukan lensa.
+- **M05:** foto berbingkai kiri, QR 260 px (> 30% sisi pendek) + nomor cetak kanan; kontrol fotografer (Buang / Cetak) di baris paling bawah, dijangkau dari samping tablet yang menghadap tamu.
+
 ## Aturan khusus Mingle
 
 1. **Foto tamu adalah pahlawan.** Live view & hasil memenuhi layar; kontrol fotografer tidak menutupi wajah.

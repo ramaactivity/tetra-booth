@@ -51,7 +51,7 @@ Satu akun, satu acara: acara yang sama bisa punya booth laptop dan beberapa tabl
 
 1. **Izin melompati gerbang.** `CLAUDE.md` aturan #11 dan Roadmap "🚦 Gerbang Windows Matang" melarang Android/iPad/Air Station sebelum Windows matang (10 event berturut-turut tanpa LumaBooth, photobox ≥ 1 bulan, dsb.). Mingle butuh jalur paralel yang tidak menunggu gerbang itu. **Disetujui Rama 30 Nov 2026** (DECISIONS #328); aturan #11 kini punya pengecualian khusus Mingle + Air Station.
 2. **Cetakan sampai ke tamu lewat apa:** tamu ambil di meja cetak (nomor pendek di cetakan), atau kru mengantar? Default rancangan: ambil di meja, nomor pendek tercetak.
-3. **Siapa yang memutuskan dicetak:** semua jepretan otomatis dikirim ke meja cetak, atau fotografer pilih dulu? Default rancangan: fotografer tekan "Cetak" (hemat kertas, buang foto mata tertutup).
+3. **Siapa yang memutuskan dicetak:** semua jepretan otomatis dikirim ke meja cetak, atau fotografer pilih dulu? Default rancangan: fotografer tekan "Cetak" (hemat kertas, buang foto mata tertutup). **Diputuskan Rama 30 Nov 2026: fotografer tekan Cetak** (DECISIONS #331).
 
 ## Pertanyaan yang belum terjawab (dicek saat eksekusi)
 
