@@ -67,5 +67,8 @@ make -j"$JOBS" install
 cp -L "$PREFIX/lib/libusb-1.0.so" "$PREFIX/lib/libltdl.so" "$PREFIX/lib/libgphoto2_port.so" "$PREFIX/lib/libgphoto2.so" "$OUT/"
 cp -L "$PREFIX"/lib/libgphoto2/*/ptp2.so "$OUT/libgp_camlib_ptp2.so"
 cp -L "$PREFIX"/lib/libgphoto2_port/*/usb1.so "$OUT/libgp_iolib_usb1.so"
+# Jembatan JNI (com.tetraphoto.ptp.PtpNative) — kode Tetra sendiri, link dinamis ke LGPL.
+"$CC" -shared -fPIC -O2 -Wall -Werror -I"$PREFIX/include" "$HERE/ptpcam.c" \
+  -L"$OUT" -lgphoto2 -lgphoto2_port -llog -Wl,-z,max-page-size=16384 -o "$OUT/libtetraptp.so"
 "$STRIP" --strip-unneeded "$OUT"/*.so
 ls -la "$OUT"

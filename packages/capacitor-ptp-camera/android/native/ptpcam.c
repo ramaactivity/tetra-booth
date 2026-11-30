@@ -1,0 +1,150 @@
+// JNI tipis di atas libgphoto2 untuk com.tetraphoto.ptp.PtpNative.
+// Semua fungsi WAJIB dipanggil dari satu thread yang sama (libgphoto2 tidak thread-safe).
+// Error dikembalikan sebagai pesan (String) atau null, tidak pernah ditelan jadi data kosong.
+#include <android/log.h>
+#include <gphoto2/gphoto2.h>
+#include <gphoto2/gphoto2-port.h>
+#include <jni.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define TAG "TetraPtp"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
+
+static GPContext *ctx;
+static Camera *cam;
+static char last_err[256];
+static char out_dir[512];
+
+static void gp_to_logcat(GPLogLevel level, const char *domain, const char *str, void *data) {
+  (void)data;
+  __android_log_print(level == GP_LOG_ERROR ? ANDROID_LOG_ERROR : ANDROID_LOG_DEBUG, TAG, "%s: %s", domain, str);
+}
+
+static int fail(const char *what, int r) {
+  snprintf(last_err, sizeof last_err, "%s: %s (%d)", what, gp_result_as_string(r), r);
+  __android_log_print(ANDROID_LOG_ERROR, TAG, "%s", last_err);
+  return r;
+}
+
+// Unduh satu file dari kamera ke out_dir; kembalikan path penuh (heap) atau NULL.
+static char *download(const char *folder, const char *name) {
+  CameraFile *f;
+  char path[1024];
+  int r;
+  snprintf(path, sizeof path, "%s/%s", out_dir, name);
+  if ((r = gp_file_new(&f)) < GP_OK) { fail("gp_file_new", r); return NULL; }
+  r = gp_camera_file_get(cam, folder, name, GP_FILE_TYPE_NORMAL, f, ctx);
+  if (r >= GP_OK) r = gp_file_save(f, path);
+  gp_file_unref(f);
+  if (r < GP_OK) { fail("download", r); return NULL; }
+  return strdup(path);
+}
+
+static jstring take_path(JNIEnv *env, char *p) {
+  jstring s = p ? (*env)->NewStringUTF(env, p) : NULL;
+  free(p);
+  return s;
+}
+
+// libDir = nativeLibraryDir (camlib/iolib), outDir = folder foto.
+// Kembalikan jumlah model kamera yang dikenal camlib (bukti camlib termuat), atau kode error < 0.
+JNIEXPORT jint JNICALL Java_com_tetraphoto_ptp_PtpNative_init(JNIEnv *env, jclass cls, jstring libDir, jstring outDir, jboolean debug) {
+  (void)cls;
+  const char *lib = (*env)->GetStringUTFChars(env, libDir, NULL);
+  const char *out = (*env)->GetStringUTFChars(env, outDir, NULL);
+  setenv("CAMLIBS", lib, 1);
+  setenv("IOLIBS", lib, 1);
+  setenv("CAMLIBS_PREFIX", "libgp_camlib_", 1);
+  setenv("IOLIBS_PREFIX", "libgp_iolib_", 1);
+  snprintf(out_dir, sizeof out_dir, "%s", out);
+  (*env)->ReleaseStringUTFChars(env, libDir, lib);
+  (*env)->ReleaseStringUTFChars(env, outDir, out);
+  static int logging;
+  if (debug && !logging) logging = gp_log_add_func(GP_LOG_DEBUG, gp_to_logcat, NULL) >= 0;
+  if (!ctx) ctx = gp_context_new();
+  CameraAbilitiesList *al;
+  int r = gp_abilities_list_new(&al);
+  if (r < GP_OK) return fail("abilities_new", r);
+  r = gp_abilities_list_load(al, ctx);
+  if (r >= GP_OK) r = gp_abilities_list_count(al);
+  gp_abilities_list_free(al);
+  if (r < GP_OK) return fail("abilities_load", r);
+  LOGI("camlib termuat: %d model", r);
+  return r;
+}
+
+// fd dari UsbDeviceConnection.getFileDescriptor(). Kembalikan "Merek:Model" atau null (lihat lastError).
+JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_open(JNIEnv *env, jclass cls, jint fd) {
+  (void)cls;
+  CameraAbilities a;
+  int r;
+  if (cam) { gp_camera_exit(cam, ctx); gp_camera_unref(cam); cam = NULL; }
+  if ((r = gp_port_usb_set_sys_device(fd)) < GP_OK) { fail("set_sys_device", r); return NULL; }
+  if ((r = gp_camera_new(&cam)) < GP_OK) { fail("gp_camera_new", r); return NULL; }
+  if ((r = gp_camera_init(cam, ctx)) < GP_OK) { fail("gp_camera_init", r); gp_camera_unref(cam); cam = NULL; return NULL; }
+  if ((r = gp_camera_get_abilities(cam, &a)) < GP_OK) { fail("get_abilities", r); return NULL; }
+  LOGI("terbuka: %s", a.model);
+  return (*env)->NewStringUTF(env, a.model);
+}
+
+// Satu frame live view (JPEG) atau null.
+JNIEXPORT jbyteArray JNICALL Java_com_tetraphoto_ptp_PtpNative_preview(JNIEnv *env, jclass cls) {
+  (void)cls;
+  CameraFile *f;
+  const char *data;
+  unsigned long size;
+  jbyteArray arr = NULL;
+  int r;
+  if (!cam) return NULL;
+  if ((r = gp_file_new(&f)) < GP_OK) { fail("gp_file_new", r); return NULL; }
+  r = gp_camera_capture_preview(cam, f, ctx);
+  if (r >= GP_OK) r = gp_file_get_data_and_size(f, &data, &size);
+  if (r >= GP_OK) {
+    arr = (*env)->NewByteArray(env, (jsize)size);
+    (*env)->SetByteArrayRegion(env, arr, 0, (jsize)size, (const jbyte *)data);
+  } else {
+    fail("preview", r);
+  }
+  gp_file_unref(f);
+  return arr;
+}
+
+// Tunggu event kamera sampai timeoutMs. Foto dari tombol kamera → diunduh, kembalikan path; selain itu null.
+JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_pollFile(JNIEnv *env, jclass cls, jint timeoutMs) {
+  (void)cls;
+  CameraEventType type;
+  void *data = NULL;
+  char *path = NULL;
+  int r;
+  if (!cam) return NULL;
+  if ((r = gp_camera_wait_for_event(cam, timeoutMs, &type, &data, ctx)) < GP_OK) { fail("wait_for_event", r); return NULL; }
+  if (type == GP_EVENT_FILE_ADDED) {
+    CameraFilePath *p = data;
+    LOGI("file baru: %s/%s", p->folder, p->name);
+    path = download(p->folder, p->name);
+  }
+  free(data);
+  return take_path(env, path);
+}
+
+// Jepret dari layar; kembalikan path file atau null.
+JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_capture(JNIEnv *env, jclass cls) {
+  (void)cls;
+  CameraFilePath p;
+  int r;
+  if (!cam) return NULL;
+  if ((r = gp_camera_capture(cam, GP_CAPTURE_IMAGE, &p, ctx)) < GP_OK) { fail("capture", r); return NULL; }
+  return take_path(env, download(p.folder, p.name));
+}
+
+JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_lastError(JNIEnv *env, jclass cls) {
+  (void)cls;
+  return (*env)->NewStringUTF(env, last_err);
+}
+
+JNIEXPORT void JNICALL Java_com_tetraphoto_ptp_PtpNative_close(JNIEnv *env, jclass cls) {
+  (void)env; (void)cls;
+  if (cam) { gp_camera_exit(cam, ctx); gp_camera_unref(cam); cam = NULL; }
+}

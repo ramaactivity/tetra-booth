@@ -47,6 +47,8 @@ pnpm --filter @tetra/db seed   # seed organisasi Tetra + owner
 pnpm --filter @tetra/db types  # generate tipe ke packages/db/src/database.types.ts
 pnpm --filter web r2:check   # uji kredensial R2 (butuh apps/web/.env.local)
 node apps/booth/scripts/stress.mjs --sessions 500 --fast   # stress test M8 (lulus = exit 0)
+packages/capacitor-ptp-camera/android/native/build.sh   # Mingle: rakit libgphoto2 + JNI untuk Android (butuh ANDROID_HOME)
+(cd packages/capacitor-ptp-camera/test-app && ./gradlew installDebug)   # Mingle: app uji kamera MG1 ke tablet via adb
 pnpm dist:dev                # rilis booth: GitHub Actions cek kode + installer Windows → upload langsung ke R2 (±5 mnt)
 ```
 Catatan: Node 24 (`.node-version`), pnpm via corepack, .NET 10 SDK. Kalau .NET tidak di lokasi standar (mis. `~/.dotnet`), set `DOTNET_ROOT` supaya binary dev Camera Service jalan. Flag uji booth: lihat `apps/booth/src/main/config.ts`. Di macOS, `ELECTRON_RUN_AS_NODE` harus kosong saat menjalankan Electron dari terminal editor.

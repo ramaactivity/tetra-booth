@@ -15,7 +15,7 @@ Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + tes
 ## MG1 — Bukti kamera di Android (risiko terbesar dulu)
 App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` + app contoh.
 - [x] Bangun libusb + libgphoto2 untuk Android (arm64). _(30 Nov 2026: `packages/capacitor-ptp-camera/android/native/build.sh` → libusb 1.0.30 + libltdl 2.5.4 + libgphoto2 2.5.34 (camlib ptp2), API 33, halaman 16 KB. Tambalan fd **tidak perlu**: libgphoto2 sudah punya `gp_port_usb_set_sys_device(fd)` → `libusb_wrap_sys_device`. DECISIONS #330.)_
-- [ ] Colok **Sony A7 III** → deteksi model → live view tampil di layar → jepret dari tombol kamera → JPEG penuh tersimpan di tablet. Catat fps live view dan waktu jepret → file.
+- [ ] _(Siap uji 30 Nov 2026: app uji `packages/capacitor-ptp-camera/test-app` + JNI `android/native/ptpcam.c`; lulus uji asap di emulator Android 14 — camlib termuat, kenal 2.467 model. Angka ditulis ke `files/uji.log` di tablet.)_ Colok **Sony A7 III** → deteksi model → live view tampil di layar → jepret dari tombol kamera → JPEG penuh tersimpan di tablet. Catat fps live view dan waktu jepret → file.
 - [ ] Ulangi dengan **Canon 60D** (kamera tertua, colokan mini-USB).
 - [ ] Kalau Sony tidak jalan lewat libgphoto2: putuskan port protokol Sony Tetra ke Kotlin (DECISIONS), lalu ulangi.
 
