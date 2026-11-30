@@ -39,7 +39,7 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 ## MG4 — Unggah & galeri
 - [x] Antrean unggah memakai API booth (`03-TSD.md` §4.2), idempotent, berhenti saat offline. _(30 Nov 2026, diuji native ke produksi — DECISIONS #335)_
 - [x] Sesi Mingle muncul di galeri tamu, galeri acara, galeri klien, dan TV live bersama sesi booth. _(30 Nov 2026: halaman tamu diuji di produksi; galeri/TV/ZIP lewat filter source)_
-- [ ] Admin: pilih frame Mingle per acara (`surface = 'mingle'`) dan setelan `events.settings.mingle`.
+- [x] Admin: pilih frame Mingle per acara (`surface = 'mingle'`) dan setelan `events.settings.mingle`. _(30 Nov 2026: desain cetak Mingle + lama layar hasil + cetak otomatis, bundle `mingleLayout` — DECISIONS #337)_
 
 ## MG5 — Meja cetak (Air Station)
 - [ ] Mode stasiun di Tetra Booth laptop: server LAN + mDNS + pemasangan tablet.

@@ -53,6 +53,8 @@ export type SettingsValues = {
   designs: string[];
   /** Desain cetak Photo Stage (#274): preset id / `tpl:<layoutId>`, kosong = frame bawaan booth. */
   stageDesign: string;
+  /** Desain cetak Tetra Mingle (MG4): preset id / `tpl:<layoutId>`, kosong = desain Photo Stage / utama. */
+  mingleDesign: string;
   designOptions: DesignOption[];
   templates: { id: string; name: string; paper: string; mode: string; version: number }[];
   background: string;
@@ -72,6 +74,9 @@ export type SettingsValues = {
   stageGroups: string[];
   stageGapSec: number;
   stageTvSec: number;
+  /** Tetra Mingle (MG4): lama layar hasil di tablet + cetak otomatis. */
+  mingleResultSec: number;
+  mingleAutoPrint: boolean;
   /** Guest Cam (#197): kamera HP tamu lewat /c/{slug}. */
   guestCam: GuestCamSettings;
   gc_shots: number;
@@ -486,6 +491,7 @@ export function SettingsForm({
   const [mode, setMode] = useState(v.mode);
   const [designs, setDesigns] = useState(v.designs);
   const [stageDesign, setStageDesign] = useState(v.stageDesign);
+  const [mingleDesign, setMingleDesign] = useState(v.mingleDesign);
   const [background, setBackground] = useState(v.background);
   const [guestColor, setGuestColor] = useState(v.guestColor);
   const [attractBg, setAttractBg] = useState(v.attract.background);
@@ -637,6 +643,15 @@ export function SettingsForm({
         ...(!pb
           ? [
               ["photo-stage", "Photo Stage", v.stageGroups.length ? "ok" : "opsional"] as [
+                string,
+                string,
+                Badge,
+              ],
+            ]
+          : []),
+        ...(!pb
+          ? [
+              ["tetra-mingle", "Tetra Mingle", mingleDesign ? "ok" : "opsional"] as [
                 string,
                 string,
                 Badge,
@@ -1377,6 +1392,58 @@ export function SettingsForm({
               >
                 {num("stageTvSec", 10, 120)}
               </Field>
+            </Section>
+
+            {/* Tetra Mingle (MG4): tablet fotografer keliling; disembunyikan di photobox tapi tetap di form. */}
+            <Section
+              id="tetra-mingle"
+              title="Tetra Mingle"
+              hidden={pb}
+              badge={mingleDesign ? "ok" : "opsional"}
+              desc="Tablet fotografer keliling: satu jepretan jadi satu foto berbingkai, QR, dan nomor ambil cetakan."
+            >
+              <div className="flex flex-col gap-2 md:col-span-2">
+                <p className="text-[13px] font-bold">
+                  Desain cetak Mingle
+                  <span className="block text-xs font-normal text-text-2">
+                    Umumnya 4R landscape satu foto. Satu jepretan mengisi semua slot desain. Taruh
+                    teks {"{pickup_code}"} di template supaya nomor ambil tercetak. Kosong = desain
+                    Photo Stage, kalau itu juga kosong desain frame utama.
+                  </span>
+                </p>
+                <DesignPicker
+                  single={{
+                    field: "mingle_design",
+                    label: "Desain cetak Mingle",
+                    empty: "Belum dipilih. Tablet memakai desain Photo Stage atau frame utama.",
+                  }}
+                  options={v.designOptions.filter(
+                    (o) => o.mode !== "photobox" || o.value === mingleDesign,
+                  )}
+                  value={mingleDesign ? [mingleDesign] : []}
+                  onChange={(d) => {
+                    setMingleDesign(d[0] ?? "");
+                    setDirty(true);
+                  }}
+                  vars={{ event_name: name, date: longDate(date), pickup_code: "M1-127" }}
+                  background={background}
+                />
+              </div>
+              <Field
+                id="mingleResultSec"
+                label="Lama layar hasil"
+                unit="detik"
+                hint="Foto, QR, dan nomor ambil tampil di tablet selama ini, lalu kembali ke live view."
+                def="6 detik"
+              >
+                {num("mingleResultSec", 3, 30)}
+              </Field>
+              <ToggleRow
+                name="mingleAutoPrint"
+                defaultChecked={v.mingleAutoPrint}
+                title="Cetak otomatis"
+                hint="Semua jepretan langsung masuk antrean meja cetak. Bawaan: mati, fotografer menekan Cetak di layar hasil."
+              />
             </Section>
 
             {/* Guest Cam (#197, desain E14 #203): disembunyikan di photobox tapi tetap di form. */}

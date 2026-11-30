@@ -3,6 +3,15 @@ import { PHOTO_FILTER_IDS } from "./filters";
 import { GuestCamSettingsSchema } from "./guest-cam";
 import { LayoutSpecSchema } from "./layout";
 
+/** Setelan tablet Tetra Mingle per acara (`events.settings.mingle`, MG4). */
+export const MingleSettingsSchema = z.object({
+  /** Lama layar hasil (foto + QR + nomor ambil) sebelum kembali ke live view. */
+  resultSec: z.number().int().min(3).max(30).default(6),
+  /** Semua jepretan langsung masuk antrean cetak tanpa menunggu fotografer menekan Cetak. */
+  autoPrint: z.boolean().default(false),
+});
+export type MingleSettings = z.infer<typeof MingleSettingsSchema>;
+
 /** Pengaturan pengalaman per event (FSD §5.4 "Pengalaman"). Field kosong = default. */
 export const EventSettingsSchema = z.object({
   countdownSec: z.number().int().min(1).max(10).default(5),
@@ -41,6 +50,8 @@ export const EventSettingsSchema = z.object({
   stageTvSec: z.number().int().min(10).max(120).default(30),
   /** Guest Cam (#197): kamera HP tamu lewat /c/{slug}. */
   guestCam: GuestCamSettingsSchema.default(GuestCamSettingsSchema.parse({})),
+  /** Tetra Mingle (MG4): layar hasil di tablet & cetak otomatis (bawaan: fotografer menekan Cetak, #331). */
+  mingle: MingleSettingsSchema.default(MingleSettingsSchema.parse({})),
 });
 export type EventSettings = z.infer<typeof EventSettingsSchema>;
 export const DEFAULT_SETTINGS: EventSettings = EventSettingsSchema.parse({});
@@ -160,6 +171,8 @@ export const EventBundleSchema = z
      * semua slot. Tidak ada = frame event 4R satu slot / frame bawaan "Lengkung" (#183, #194).
      */
     stageLayout: LayoutSpecSchema.optional(),
+    /** Desain cetak tablet Tetra Mingle (MG4): satu foto mengisi semua slot. Tidak ada = `stageLayout` lalu `layout`. */
+    mingleLayout: LayoutSpecSchema.optional(),
     attract: AttractSchema.optional(),
     /** Per suara (#104): "off" = dimatikan, selain itu assetId file pengganti; tidak ada = suara bawaan booth. */
     sounds: z.partialRecord(z.enum(SOUND_CUES), z.string().min(1).max(64)).optional(),
@@ -172,6 +185,7 @@ export const EventBundleSchema = z
     const layouts = [
       b.layout,
       ...(b.stageLayout ? [b.stageLayout] : []),
+      ...(b.mingleLayout ? [b.mingleLayout] : []),
       ...[...(b.photobox?.layouts ?? []), ...(b.designs ?? [])].map((l) => l.layout),
     ];
     const refs = [

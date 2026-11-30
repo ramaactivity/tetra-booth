@@ -115,6 +115,8 @@ const Form = z.object({
   // Wizard Buat event tidak mengirim setelan Photo Stage (#192): pakai bawaan.
   stageGapSec: int(15, 180).default(45),
   stageTvSec: int(10, 120).default(30),
+  // Tetra Mingle (MG4); wizard tidak mengirimnya → bawaan.
+  mingleResultSec: int(3, 30).default(6),
   // Guest Cam (#197); wizard tidak mengirimnya → bawaan.
   gc_shots: int(1, 50).default(15),
   /** Batas tamu tier Guest Cam (#221); "" = tak terbatas. */
@@ -311,6 +313,7 @@ export async function applySettings(
     promptsBefore: lines(form.get("prompts_before")),
     promptsAfter: lines(form.get("prompts_after")),
     stageGroups: groupLines(form.get("stage_groups")),
+    mingle: { resultSec: f.mingleResultSec, autoPrint: form.get("mingleAutoPrint") === "on" },
     guestCam: GuestCamSettingsSchema.parse(
       form.has("gc_present")
         ? {
@@ -412,6 +415,9 @@ export async function applySettings(
   // Desain cetak Photo Stage (#274): opsional; template yang sudah diarsip/hilang dilepas diam-diam.
   const stageValue = StageDesign.safeParse(form.get("stage_design"));
   const stagePick = stageValue.success ? await resolve(stageValue.data) : null;
+  // Desain cetak Tetra Mingle (MG4): pilihan sama dengan Photo Stage, sama-sama opsional.
+  const mingleValue = StageDesign.safeParse(form.get("mingle_design"));
+  const minglePick = mingleValue.success ? await resolve(mingleValue.data) : null;
   const [main, ...rest] = resolved as [Resolved, ...Resolved[]];
   const custom = main.lv?.custom ?? null;
   const customName = main.lv?.name;
@@ -421,15 +427,17 @@ export async function applySettings(
     ...(main.lv && { layoutId: main.value.slice(4), layoutVersion: main.lv.version }),
     ...(rest.length && { extras: rest.map((r) => r.value) }),
     ...(stagePick && { stage: stagePick.value }),
+    ...(minglePick && { mingle: minglePick.value }),
     versions: Object.fromEntries(
-      [...resolved, ...(stagePick ? [stagePick] : [])].flatMap((r) =>
+      [...resolved, ...[stagePick, minglePick].filter((r) => r !== null)].flatMap((r) =>
         r.lv ? [[r.value.slice(4), r.lv.version]] : [],
       ),
     ),
   };
-  const extras: ExtraDesign[] = rest.map((r) =>
-    r.lv ? { name: r.lv.name, custom: r.lv.custom } : { preset: r.value as PresetId },
-  );
+  /** Versi template terkunci, atau preset (desain tambahan, Photo Stage, Mingle). */
+  const design = (r: Resolved): ExtraDesign =>
+    r.lv ? { name: r.lv.name, custom: r.lv.custom } : { preset: r.value as PresetId };
+  const extras = rest.map(design);
   const branding = {
     ...(f.tagline ? { tagline: f.tagline } : {}),
     ...(f.client_name ? { clientName: f.client_name } : {}),
@@ -451,11 +459,8 @@ export async function applySettings(
       custom,
       ...(customName && { customName }),
       extras,
-      stage: stagePick
-        ? stagePick.lv
-          ? { name: stagePick.lv.name, custom: stagePick.lv.custom }
-          : { preset: stagePick.value as PresetId }
-        : null,
+      stage: stagePick && design(stagePick),
+      mingle: minglePick && design(minglePick),
       pbTemplates,
       attract,
       attractImage,

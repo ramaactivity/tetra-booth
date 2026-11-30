@@ -7,7 +7,7 @@ const GEIST = "Geist Variable";
 /** Sisi terpanjang gambar pratinjau (px): cukup tajam untuk kartu besar, ringan untuk puluhan kartu. */
 const MAX_SIDE = 900;
 
-export type PreviewVars = { event_name: string; date: string };
+export type PreviewVars = { event_name: string; date: string; pickup_code?: string };
 /** Template editor: aset (overlay, latar, font) diambil lewat route aset editor untuk versi ini. */
 export type PreviewTemplate = { id: string; version: number; files: Record<string, string> };
 

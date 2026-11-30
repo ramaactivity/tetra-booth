@@ -1,6 +1,6 @@
 import { loadEvent } from "@tetra/booth-core";
 import { files, kv } from "@tetra/platform-capacitor";
-import { EventBundleSchema, type LayoutSpec } from "@tetra/shared";
+import { EventBundleSchema, type LayoutSpec, type MingleSettings } from "@tetra/shared";
 import { cpuCanvas, type ImageLike, type RenderContext, render } from "@tetra/template-engine";
 import { ApiError, api } from "./api";
 
@@ -66,13 +66,15 @@ export type MingleEvent = {
   tagline?: string | undefined;
   date: string;
   layout: LayoutSpec;
+  /** Setelan acara dari admin (`events.settings.mingle`, MG4). */
+  settings: MingleSettings;
   images: Record<string, ImageBitmap>;
   ctx: RenderContext;
 };
 
 /**
- * Muat acara dari bundle di tablet (offline). Sampai frame khusus Mingle ada (MG4, DECISIONS #333) dipakai desain
- * Photo Stage (4R landscape satu foto) bila ada, selain itu layout utama; satu foto mengisi semua slot.
+ * Muat acara dari bundle di tablet (offline). Desain cetak Mingle dari admin (MG4); kosong = desain Photo Stage
+ * (4R landscape satu foto, DECISIONS #333), lalu layout utama. Satu foto mengisi semua slot.
  */
 export async function loadMingleEvent(id: string): Promise<MingleEvent> {
   const raw = new TextDecoder().decode(await files.read(`${dir(id)}/config.json`));
@@ -86,7 +88,8 @@ export async function loadMingleEvent(id: string): Promise<MingleEvent> {
     name: ev.name,
     tagline: ev.tagline,
     date: ev.date,
-    layout: bundle.stageLayout ?? bundle.layout,
+    layout: bundle.mingleLayout ?? bundle.stageLayout ?? bundle.layout,
+    settings: bundle.settings.mingle,
     images: ev.render?.images ?? {},
     ctx: { createCanvas: cpuCanvas, fontFamily: (fontId) => fonts[fontId] ?? "Geist Variable" },
   };

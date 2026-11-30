@@ -13,7 +13,7 @@ export const SessionManifest = z.object({
   eventId: z.string(),
   pickupCode: z.string(),
   createdAt: z.string(),
-  /** Fotografer menekan Cetak; dikirim ke meja cetak di MG5. */
+  /** Fotografer menekan Cetak (atau cetak otomatis acara); dikirim ke meja cetak di MG5. */
   print: z.enum(["no", "queued"]).default("no"),
   /** Aset unggahan (hasil buildOutputs booth-core), dibuat sekali di belakang layar. */
   assets: z
@@ -37,12 +37,16 @@ export async function nextPickupCode(eventId: string, shortCode: string) {
 }
 
 /** Manifest sesi baru (ID dibuat di tablet, jadi QR bisa tampil sebelum file selesai tersimpan). */
-export const newManifest = (eventId: string, pickupCode: string): SessionManifest => ({
+export const newManifest = (
+  eventId: string,
+  pickupCode: string,
+  autoPrint = false,
+): SessionManifest => ({
   id: newSessionId(),
   eventId,
   pickupCode,
   createdAt: new Date().toISOString(),
-  print: "no",
+  print: autoPrint ? "queued" : "no",
   uploaded: false,
 });
 

@@ -81,6 +81,30 @@ describe("buildBundle designs (DECISIONS #99)", () => {
     };
     expect(p.config.stageLayout.canvas.width).toBe(1800);
   });
+  it("desain cetak Mingle (MG4): mingleLayout + aset berawalan mg-, tidak bentrok dengan stage", () => {
+    const b = buildBundle({
+      ...base,
+      stage: { name: "Stage", custom },
+      mingle: { name: "Mingle", custom },
+      settings: { mingle: { resultSec: 10, autoPrint: true } },
+    }) as {
+      config: {
+        mingleLayout: { overlay: { assetId: string } };
+        stageLayout: { overlay: { assetId: string } };
+        settings: { mingle: { resultSec: number; autoPrint: boolean } };
+        assets: Record<string, string>;
+      };
+    };
+    expect(b.config.mingleLayout.overlay.assetId).toBe("mg-ov");
+    expect(b.config.stageLayout.overlay.assetId).toBe("st-ov");
+    expect(Object.keys(b.config.assets)).toEqual(["st-ov", "st-f1", "mg-ov", "mg-f1"]);
+    expect(b.config.settings.mingle).toEqual({ resultSec: 10, autoPrint: true });
+    const none = buildBundle(base) as {
+      config: { mingleLayout?: unknown; settings: { mingle: object } };
+    };
+    expect(none.config.mingleLayout).toBeUndefined();
+    expect(none.config.settings.mingle).toEqual({ resultSec: 6, autoPrint: false });
+  });
 
   it("suara per cue (#104): mati = off, pengganti = file snd-<cue>, bawaan = tidak ada", () => {
     const b = buildBundle({ ...base, sounds: { "3": "off", jepret: f("snd-jepret.wav") } }) as {

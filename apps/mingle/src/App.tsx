@@ -23,9 +23,6 @@ import {
 import { MINGLE_CANVAS } from "./ui";
 import { startUploader, type UploadState } from "./upload";
 
-/** Detik layar hasil sebelum kembali ke live view (events.settings.mingle.result_screen_sec di MG4). */
-const RESULT_SEC = 6;
-
 /** Alur Mingle sebagai state machine eksplisit (konvensi CLAUDE.md). */
 type Screen =
   | { name: "boot" }
@@ -91,7 +88,8 @@ export function App() {
     const pickupCode = await nextPickupCode(s.event.id, s.device.shortCode);
     const strip = await renderStrip(s.event, bitmap, pickupCode);
     bitmap.close();
-    const session = newManifest(s.event.id, pickupCode);
+    // Cetak otomatis (setelan acara): langsung antre ke meja cetak, tanpa tombol Cetak.
+    const session = newManifest(s.event.id, pickupCode, s.event.settings.autoPrint);
     const url = URL.createObjectURL(strip);
     // Tamu langsung melihat hasil; jepretan berikutnya menunggu sampai sesi ini tersimpan.
     setScreen({ ...s, name: "result", session, url });
@@ -169,7 +167,7 @@ export function App() {
           sessionId={screen.session.id}
           stripUrl={screen.url}
           pickupCode={screen.session.pickupCode}
-          seconds={RESULT_SEC}
+          seconds={screen.event.settings.resultSec}
           printed={screen.session.print === "queued"}
           onPrint={() => {
             const session = { ...screen.session, print: "queued" as const };

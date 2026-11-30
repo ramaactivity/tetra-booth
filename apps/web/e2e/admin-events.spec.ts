@@ -66,6 +66,8 @@ test("buat event, atur template + overlay, tugaskan booth, booth menarik bundle"
     const picker = page.getByRole("dialog", { name: "Tambah desain frame" });
     await add.click();
     await expect(picker).toContainText("Hanya desain 2R 2x6");
+    // Daftar dibagi per halaman dan template asli organisasi makin banyak: cari preset lewat namanya.
+    await picker.getByRole("textbox", { name: "Cari nama desain" }).fill("Strip 4");
     await expect(picker.getByRole("button", { name: /^Strip 4/ })).toBeVisible();
     await expect(picker.getByRole("button", { name: /^4R Grid/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -85,6 +87,7 @@ test("buat event, atur template + overlay, tugaskan booth, booth menarik bundle"
     await page.screenshot({ path: "test-results/settings-design-picker-detail.png" });
     await picker.getByRole("button", { name: "Pakai desain ini" }).click();
     await add.click();
+    await picker.getByRole("textbox", { name: "Cari nama desain" }).fill("4R Single");
     await picker.getByRole("button", { name: /^4R Single/ }).click();
     await picker.getByRole("button", { name: "Pakai desain ini" }).click();
     await expect(frames.getByText("Utama", { exact: true })).toBeVisible();
@@ -102,6 +105,7 @@ test("buat event, atur template + overlay, tugaskan booth, booth menarik bundle"
       .locator('input[name="logo"]')
       .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG });
     // Suara (#104): angka 3 dimatikan, jepret diganti file sendiri.
+    await openSection(page, "Suara");
     await page.locator('input[name="snd_on_3"]').uncheck({ force: true });
     await page.locator('input[name="snd_file_jepret"]').setInputFiles({
       name: "klik.wav",
@@ -121,11 +125,24 @@ test("buat event, atur template + overlay, tugaskan booth, booth menarik bundle"
       timeout: 15_000,
     });
     await page.locator("#photo-stage").screenshot({ path: "test-results/admin-photo-stage.png" });
+    // Tetra Mingle (MG4): desain cetak tablet + setelan layar hasil & cetak otomatis → bundle.
+    await openSection(page, "Tetra Mingle");
+    const mingleFrame = page.getByRole("group", { name: "Desain cetak Mingle" });
+    await mingleFrame.getByRole("button", { name: /Pilih desain/ }).click();
+    await picker.getByRole("textbox", { name: "Cari nama desain" }).fill("landscape");
+    await picker.getByRole("button", { name: /^4R Single landscape/ }).click();
+    await picker.getByRole("button", { name: "Pakai desain ini" }).click();
+    await expect(
+      mingleFrame.getByRole("img", { name: "Pratinjau 4R Single landscape" }),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel("Lama layar hasil").fill("10");
+    await page.getByText("Cetak otomatis", { exact: true }).click();
+    await page.locator("#tetra-mingle").screenshot({ path: "test-results/admin-mingle.png" });
     await openSection(page, "Sesi");
     await page.getByLabel("Maks. cetak per sesi").fill("3");
     await page.getByLabel(/Pilih booth/).check();
     await page.getByLabel(dev?.name ?? "").check();
-    await page.getByRole("button", { name: "Simpan" }).click();
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Tersimpan · bundle v3", {
       timeout: 30_000,
     });
@@ -153,6 +170,8 @@ test("buat event, atur template + overlay, tugaskan booth, booth menarik bundle"
       assets: { ov: "overlay.png" },
     });
     expect(m.config.stageLayout).toMatchObject({ paper: "4R", canvas: { width: 1800 } });
+    expect(m.config.mingleLayout).toMatchObject({ paper: "4R", canvas: { width: 1800 } });
+    expect(m.config.settings.mingle).toEqual({ resultSec: 10, autoPrint: true });
     expect(m.config.layout.slots).toHaveLength(4);
     expect(m.config.sounds).toEqual({ "3": "off", jepret: "snd-jepret" });
     expect(m.config.assets["snd-jepret"]).toBe("snd-jepret.wav");
@@ -183,17 +202,18 @@ test("buat event, atur template + overlay, tugaskan booth, booth menarik bundle"
 
     // Fase 4: mode photobox butuh minimal satu layout dijual; bundle memuat layout + harga.
     await page.getByText("Mode Photobox", { exact: true }).click();
-    await page.getByRole("button", { name: "Simpan" }).click();
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("centang minimal satu layout", {
       timeout: 30_000,
     });
+    await openSection(page, "Photobox");
     const sold = page.getByRole("group", { name: /Layout yang dijual/ });
     await sold.getByRole("checkbox", { name: /4R Grid/ }).check();
     await page.getByLabel("Harga 4R Grid").fill("35000");
     await sold.getByRole("checkbox", { name: /Strip Klasik/ }).check();
     await page.getByLabel("Harga Strip Klasik").fill("25000");
     await page.getByLabel("Harga lembar tambahan").fill("10000");
-    await page.getByRole("button", { name: "Simpan" }).click();
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Tersimpan · bundle v5", {
       timeout: 30_000,
     });
@@ -211,15 +231,16 @@ test("buat event, atur template + overlay, tugaskan booth, booth menarik bundle"
     ]);
 
     // Fase 5 L1: lead capture butuh teks persetujuan; versi = hash teks.
+    await openSection(page, "Form data tamu");
     await page.getByLabel(/Minta data tamu/).check();
     await expect(page.getByLabel(/Teks persetujuan/)).toBeVisible();
-    await page.getByRole("button", { name: "Simpan" }).click();
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("isi teks persetujuan", {
       timeout: 30_000,
     });
     await page.getByLabel(/Teks persetujuan/).fill("Saya setuju data saya dipakai untuk promo.");
     await page.getByLabel("Wajib: foto tampil setelah form diisi").check();
-    await page.getByRole("button", { name: "Simpan" }).click();
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Tersimpan · bundle v6", {
       timeout: 30_000,
     });
@@ -375,6 +396,7 @@ test("wizard buat event: validasi per langkah, isian tetap saat kembali, bundle 
       await page.getByRole("button", { name: /Tambah desain/ }).click();
       // Hanya desain 2R: 4R tidak ditawarkan.
       await expect(picker.getByRole("button", { name: /^4R Grid/ })).toHaveCount(0);
+      await picker.getByRole("textbox", { name: "Cari nama desain" }).fill(d);
       await picker
         .getByRole("button", { name: new RegExp(`^${d}`) })
         .first()

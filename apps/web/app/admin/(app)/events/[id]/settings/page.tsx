@@ -140,6 +140,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
             ...(tpl.extras ?? []),
           ].filter((d) => known.has(d)),
           stageDesign: tpl.stage && known.has(tpl.stage) ? tpl.stage : "",
+          mingleDesign: tpl.mingle && known.has(tpl.mingle) ? tpl.mingle : "",
           designOptions,
           attract: {
             background: raw.attract?.background ?? "#f8f7f4",
@@ -159,6 +160,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
           stageGroups: s.stageGroups,
           stageGapSec: s.stageGapSec,
           stageTvSec: s.stageTvSec,
+          mingleResultSec: s.mingle.resultSec,
+          mingleAutoPrint: s.mingle.autoPrint,
           guestCam: s.guestCam,
           gc_shots: s.guestCam.shots,
           gc_max_guests: s.guestCam.maxGuests ? String(s.guestCam.maxGuests) : "",

@@ -90,7 +90,7 @@ Plugin punya implementasi palsu (frame live view dari gambar contoh, jepret = fi
 | `devices.kind` | `text default 'booth' check (kind in ('booth','mingle','station'))`, NULL = booth (migrasi 0038, DECISIONS #332) | Admin & API membedakan booth laptop, tablet Mingle, meja cetak |
 | ~~`event_layouts.surface`~~ | Tidak dibuat: tabel `event_layouts` tidak dipakai kode, layout hidup di `events.bundle` (DECISIONS #332) | Frame Mingle dipilih terpisah lewat bundle/`events.settings.mingle` di MG4 |
 | `sessions.pickup_code` | `text` nullable, mis. `M-127` (prefix per tablet + nomor urut) | Nomor pendek di cetakan & layar hasil untuk ambil cetakan |
-| `events.settings.mingle` | `{ result_screen_sec, auto_print, copies }` di JSON yang sudah ada | Setelan per acara tanpa kolom baru |
+| `events.settings.mingle` | `{ resultSec, autoPrint }` di JSON yang sudah ada (`copies` menyusul di MG5); desain cetak di `template.mingle` → bundle `mingleLayout` (DECISIONS #337) | Setelan per acara tanpa kolom baru |
 
 Sesi Mingle = satu jepretan = satu baris `sessions` (`photo_count = 1`) dengan aset yang sama seperti booth (`strip` = foto berbingkai siap cetak, `strip_web`, `original`, thumbnail). Halaman tamu `/s/{id}`, galeri acara, galeri klien, TV live, ZIP tidak perlu diubah.
 

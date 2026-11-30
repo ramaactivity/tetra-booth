@@ -30,6 +30,8 @@ export type EventTemplate = {
   extras?: string[];
   /** Desain cetak Photo Stage (#274): `<preset>` atau `tpl:<layoutId>`; kosong = frame bawaan booth. */
   stage?: string;
+  /** Desain cetak Tetra Mingle (MG4): `<preset>` atau `tpl:<layoutId>`; kosong = desain Photo Stage / utama. */
+  mingle?: string;
   /** Versi terkunci tiap template editor yang dipakai (utama + tambahan), layoutId → versi. */
   versions?: Record<string, number>;
 };
@@ -98,6 +100,8 @@ export function buildBundle(e: {
   extras?: ExtraDesign[];
   /** Desain cetak Photo Stage (#274). */
   stage?: ExtraDesign | null;
+  /** Desain cetak Tetra Mingle (MG4). */
+  mingle?: ExtraDesign | null;
   /** Photobox: versi template editor yang dijual, per layoutId (#108). */
   pbTemplates?: Record<string, { name: string; custom: StoredLayout }>;
   attract?: AttractSettings;
@@ -194,6 +198,12 @@ export function buildBundle(e: {
     : "preset" in e.stage
       ? { layout: layoutOf(e.stage.preset), files: [] }
       : prefixed(e.stage.custom, "st-");
+  // Tetra Mingle (MG4): aset template editor berawalan mg-.
+  const mingle = !e.mingle
+    ? null
+    : "preset" in e.mingle
+      ? { layout: layoutOf(e.mingle.preset), files: [] }
+      : prefixed(e.mingle.custom, "mg-");
   const main = e.custom
     ? Object.entries(e.custom.files).map(([id, f]) => ({ id, ...f }))
     : e.overlay
@@ -209,6 +219,7 @@ export function buildBundle(e: {
     ...main,
     ...extras.flatMap((x) => x.files),
     ...(stage?.files ?? []),
+    ...(mingle?.files ?? []),
     ...pbItems.flatMap((x) => x.files),
     ...bg,
     ...snd,
@@ -236,6 +247,7 @@ export function buildBundle(e: {
       ],
     }),
     ...(stage && { stageLayout: stage.layout }),
+    ...(mingle && { mingleLayout: mingle.layout }),
     ...((e.attract || bg.length) && {
       attract: { ...e.attract, ...(bg.length && { imageAssetId: "attract" }) },
     }),
