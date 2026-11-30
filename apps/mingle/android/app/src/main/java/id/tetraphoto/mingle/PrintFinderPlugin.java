@@ -33,11 +33,11 @@ public class PrintFinderPlugin extends Plugin {
             try (DatagramSocket s = new DatagramSocket()) {
                 s.setBroadcast(true);
                 s.setSoTimeout(200);
-                for (InetAddress a : broadcasts()) {
+                for (InetAddress a : targets()) {
                     try {
                         s.send(new DatagramPacket(hello, hello.length, a, port));
                     } catch (Exception ignored) {
-                        // Jaringan yang menolak siaran dilewati; jaringan lain tetap dicoba.
+                        // Jaringan/alamat yang menolak dilewati; yang lain tetap dicoba.
                     }
                 }
                 byte[] buf = new byte[2048];
@@ -64,16 +64,27 @@ public class PrintFinderPlugin extends Plugin {
         }).start();
     }
 
-    /** Siaran umum + alamat siaran tiap jaringan IPv4 yang menyala (WiFi, hotspot). */
-    private static Set<InetAddress> broadcasts() throws Exception {
+    /**
+     * Siaran umum + alamat siaran tiap jaringan IPv4 yang menyala (WiFi, hotspot), lalu tiap alamat di /24 yang
+     * sama satu per satu: router rumah Rama tidak meneruskan siaran antar perangkat, sapaan langsung dijawab (uji 30 Nov).
+     */
+    private static Set<InetAddress> targets() throws Exception {
         Set<InetAddress> out = new LinkedHashSet<>();
         out.add(InetAddress.getByName("255.255.255.255"));
+        Set<InetAddress> hosts = new LinkedHashSet<>();
         for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
             if (n.isLoopback() || !n.isUp()) continue;
             for (InterfaceAddress a : n.getInterfaceAddresses()) {
-                if (a.getBroadcast() != null) out.add(a.getBroadcast());
+                if (a.getBroadcast() == null) continue; // hanya IPv4
+                out.add(a.getBroadcast());
+                byte[] ip = a.getAddress().getAddress();
+                for (int h = 1; h < 255; h++) {
+                    ip[3] = (byte) h;
+                    hosts.add(InetAddress.getByAddress(ip.clone()));
+                }
             }
         }
+        out.addAll(hosts);
         return out;
     }
 }

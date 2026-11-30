@@ -204,6 +204,14 @@ public class PtpCameraPlugin extends Plugin {
                 }
             }
             String path = PtpNative.pollFile(live && now >= pauseUntil ? 1 : 100);
+            String err = path == null ? PtpNative.lastError() : "";
+            if (err.endsWith("(-52)")) {
+                // Kamera hilang dari USB (dimatikan/dicabut) sebelum siaran DETACHED tiba: berhenti, jangan berputar.
+                running = false;
+                state("lost", null, 0);
+                break;
+            }
+            if (!err.isEmpty()) SystemClock.sleep(50); // kamera sedang mati: ±370 error/detik tanpa jeda (uji 30 Nov)
             if (path != null && path.startsWith("?")) warn("raw", path.substring(1));
             else if (path != null) shutter(path);
             PluginCall c = captureCall;

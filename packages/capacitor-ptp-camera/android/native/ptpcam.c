@@ -132,6 +132,7 @@ JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_pollFile(JNIEnv *env
   char *path = NULL;
   int r;
   if (!cam) return NULL;
+  last_err[0] = 0; // lastError() setelah pollFile = error panggilan ini saja (Java memeriksa -52)
   if ((r = gp_camera_wait_for_event(cam, timeoutMs, &type, &data, ctx)) < GP_OK) { fail("wait_for_event", r); return NULL; }
   if (type == GP_EVENT_FILE_ADDED) {
     CameraFilePath *p = data;

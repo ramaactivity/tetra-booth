@@ -44,7 +44,10 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 ## MG5 — Meja cetak (Air Station)
 - [x] Mode stasiun di Tetra Booth laptop: server LAN + mDNS + pemasangan tablet. _(30 Nov 2026: memakai printer bersama #261 yang sudah ada — pencarian UDP + kode printer 4 angka, layar Meja cetak di tablet — DECISIONS #339)_
 - [x] Tombol "Cetak" di M05 → job ke stasiun → DNP; antrean di tablet kalau stasiun hilang; nomor pendek tercetak. _(30 Nov 2026: diuji emulator → pusat printer asli dengan printer palsu; nomor ambil tampil di antrean meja cetak, tercetak kalau template memuat `{pickup_code}`)_
-- [ ] Uji cabut Wi-Fi 10 menit → job menyusul tercetak tanpa dobel. _(30 Nov 2026: versi pendek lulus di emulator — pusat dimatikan, job antre, pusat hidup, menyusul tanpa dobel. Versi 10 menit dengan Pad 6 + DNP asli belum.)_
+- [x] Uji cabut Wi-Fi → job menyusul tercetak tanpa dobel. _(30 Nov 2026 malam, Pad 6 + laptop "Booth Rama" + DNP RX1HS asli: 4 cetakan dikirim, Wi-Fi laptop diputus ±80 s (20:51–20:52), jepretan saat putus terkirim 0,8 s setelah laptop kembali, tidak ada lembar dobel, kertas keluar ±15 s setelah Cetak. Versi 10 menit dilewati atas keputusan Rama. Pencarian siaran UDP gagal di router rumah → tablet kini juga menyapa tiap alamat /24 — DECISIONS #343.)_
+- [ ] Pusat menandai job "done" saat diserahkan ke antrean Windows, juga saat DNP error (lembar pertama 30 Nov tidak keluar, status tetap done) → tablet tidak tahu cetakan gagal. Perbaikan di sisi booth (`apps/booth/src/main/print-share.ts` + status printer), belum dikerjakan.
+
+- [ ] Ketuk tumpukan foto di M04 → riwayat jepretan + cetak ulang (bagian M06 mode crew; masukan Rama 30 Nov).
 
 ## MG6 — Uji semua kamera Rama & acara percontohan
 - [ ] Jalankan matriks `05-KAMERA.md` untuk delapan kamera; ubah statusnya jadi "Teruji Tetra" satu per satu.
