@@ -224,8 +224,15 @@ export const copy = {
     startsIn: "Sesi foto dimulai dalam",
   },
   design: {
-    chooseTitle: "Pilih desain",
-    tapHint: "Sentuh desain yang kalian suka, foto langsung mulai.",
+    chooseTitle: "Pilih desainnya",
+    tapHint: "Sentuh salah satu, langsung mulai foto.",
+    /** Keterangan kartu desain: jumlah foto + yang didapat tamu (lembar ganda = 2 potong). */
+    gets: (shots: number, paper: string) =>
+      paper === "2x6x2"
+        ? `${shots} foto, dapat 2 strip`
+        : paper === "3x4x2"
+          ? `${shots} foto, dapat 2 kartu`
+          : `${shots} foto, 1 lembar besar`,
   },
   photobox: {
     steps: ["Layout", "Bayar", "Foto", "Cetak"],

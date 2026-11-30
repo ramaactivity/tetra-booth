@@ -84,29 +84,35 @@ export function LayoutSelect({
     return () => clearTimeout(id);
   }, [picked]);
   const chosen = layouts.find((l) => l.id === picked);
-  const many = layouts.length > 3;
+  const many = layouts.length > 2;
   // Mode event (mockup v4 02): sentuh kartu = langsung mulai. Photobox tetap pilih dulu lalu bayar.
   const tap = (id: string) => (design ? onChoose(id) : setPicked(id));
   return (
-    <main className="relative flex h-full w-full flex-col bg-canvas px-24 pt-14 pb-[200px] text-graphite portrait:px-12">
-      <div className="flex h-[72px] shrink-0 items-center justify-between">
+    <main
+      className={`relative flex h-full w-full flex-col bg-canvas pt-14 text-graphite ${design ? "pb-10" : "pb-[200px]"}`}
+    >
+      <div className="flex h-[72px] shrink-0 items-center justify-between px-[88px] portrait:px-12">
         <V4Button kind="secondary" small onClick={onBack}>
           <ArrowLeft size={26} strokeWidth={2} />
           {t.back}
         </V4Button>
         {!design && <PhotoboxSteps current={0} />}
       </div>
-      <h1 className="mt-14 text-[84px] leading-[1.02] font-semibold tracking-[-0.035em]">
-        {design ? copy.design.chooseTitle : t.chooseTitle}
-      </h1>
-      <p className="mt-4 text-[32px] text-graphite-2">
-        {design ? copy.design.tapHint : picked ? t.pickedHint : t.pickHint}
-      </p>
+      <div className="mt-12 px-[88px] portrait:px-12">
+        <h1 className="text-[84px] leading-[1.02] font-semibold tracking-[-0.035em]">
+          {design ? copy.design.chooseTitle : t.chooseTitle}
+        </h1>
+        <p className="mt-4 text-[32px] text-graphite-2">
+          {design ? copy.design.tapHint : picked ? t.pickedHint : t.pickHint}
+        </p>
+      </div>
       <div
-        className={`flex min-h-0 flex-1 items-center gap-10 pt-10 ${many ? "snap-x overflow-x-auto" : ""} portrait:flex-wrap portrait:justify-center portrait:overflow-y-auto`}
+        className={`mt-10 flex min-h-0 flex-1 gap-10 px-10 ${many ? "snap-x overflow-x-auto" : ""} portrait:flex-col portrait:overflow-y-auto`}
       >
-        {layouts.map((l) => {
+        {layouts.map((l, i) => {
           const on = picked === l.id && !design;
+          const double = l.layout.paper === "2x6x2" || l.layout.paper === "3x4x2";
+          const src = preview?.[l.id];
           return (
             <button
               key={l.id}
@@ -114,38 +120,45 @@ export function LayoutSelect({
               data-testid="layout-card"
               aria-pressed={on}
               onClick={() => tap(l.id)}
-              className={`relative flex shrink-0 snap-center items-center gap-10 rounded-[40px] p-5 pr-12 text-left transition-transform duration-150 active:scale-[0.98] ${on ? "bg-sage shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
+              className={`relative flex min-h-0 shrink-0 snap-center flex-col rounded-[40px] p-4 text-left transition-transform duration-150 active:scale-[0.985] ${many ? "w-[840px]" : "flex-1"} ${on ? "bg-sage shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
             >
               <div
-                className="grid shrink-0 place-items-center rounded-[28px] bg-sage p-6"
-                style={{ width: PREVIEW_W + 48, height: PREVIEW_H + 48 }}
+                className={`flex min-h-0 flex-1 items-center justify-center gap-6 rounded-[32px] p-12 ${i % 2 ? "bg-blush-soft" : "bg-sage"}`}
               >
-                {preview?.[l.id] ? (
-                  <img
-                    src={preview[l.id]}
-                    alt=""
-                    style={{ maxWidth: PREVIEW_W, maxHeight: PREVIEW_H }}
-                    className="rounded-md bg-print object-contain shadow-float"
-                  />
+                {src ? (
+                  (double ? [0, 1] : [0]).map((k) => (
+                    <img
+                      key={k}
+                      src={src}
+                      alt=""
+                      className="max-h-full max-w-full min-w-0 rounded-md bg-print object-contain shadow-float"
+                    />
+                  ))
                 ) : (
                   <Mini layout={l.layout} />
                 )}
               </div>
-              <div className="w-[300px] min-w-0">
-                <div className="line-clamp-2 text-[40px] leading-[1.15] font-semibold tracking-[-0.015em]">
-                  {l.name}
-                </div>
-                <div className="mt-2 text-[24px] text-graphite-2">
-                  {copy.photobox.photos(l.layout.slots.length)}
-                </div>
-                {l.price !== undefined && (
-                  <div className="mt-6 inline-flex h-14 items-center rounded-full bg-cream px-6 text-[32px] font-semibold">
-                    {rupiahShort(l.price)}
+              <div className="flex items-center justify-between gap-6 px-6 pt-7 pb-3">
+                <div className="min-w-0">
+                  <div className="truncate text-[40px] leading-[1.15] font-semibold tracking-[-0.015em]">
+                    {l.name}
                   </div>
+                  <div className="mt-1 text-[24px] text-graphite-2">
+                    {copy.design.gets(l.layout.slots.length, l.layout.paper)}
+                  </div>
+                </div>
+                {l.price !== undefined ? (
+                  <span className="inline-flex h-16 shrink-0 items-center rounded-full bg-cream px-7 text-[32px] font-semibold">
+                    {rupiahShort(l.price)}
+                  </span>
+                ) : (
+                  <span className="grid size-[84px] shrink-0 place-items-center rounded-full bg-graphite text-[#f6f7f3]">
+                    <ArrowRight size={36} strokeWidth={2} />
+                  </span>
                 )}
               </div>
               {on && (
-                <span className="absolute top-6 right-6 grid size-14 place-items-center rounded-full bg-sage-deep text-white">
+                <span className="absolute top-8 right-8 grid size-14 place-items-center rounded-full bg-sage-deep text-white">
                   <Check size={30} strokeWidth={2.5} />
                 </span>
               )}

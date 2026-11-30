@@ -230,8 +230,10 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     const cards = w.getByTestId("layout-card");
     await expect(cards).toHaveCount(2);
     // Pratinjau = render template engine (bukan kotak slot), tanpa harga.
-    await expect(cards.locator("img")).toHaveCount(2, { timeout: 10_000 });
+    // v4 (#342): desain strip 2x6x2 tampil dua strip berdampingan (yang didapat tamu) + 1 kartu 4R = 3 gambar.
+    await expect(cards.locator("img")).toHaveCount(3, { timeout: 10_000 });
     await expect(cards.filter({ hasText: "Rp" })).toHaveCount(0);
+    await w.waitForTimeout(500); // animasi masuk layar selesai dulu
     await w.screenshot({ path: "test-results/designs-pick.png" });
     await cards.filter({ hasText: "Bingkai Emas" }).click();
     await w.getByRole("button", { name: "Siap, mulai!" }).click();
