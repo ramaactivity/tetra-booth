@@ -25,7 +25,7 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 - [ ] `apps/mingle` (Capacitor + React + token `packages/ui`), `packages/platform-capacitor` (storage, SQLite, keep-awake).
 - [ ] Migrasi aditif: `devices.kind`, `event_layouts.surface`, `sessions.pickup_code` (+ tipe `packages/db`).
 - [ ] Pairing tablet (kode 6 digit) sebagai perangkat `mingle`; tarik acara & bundle frame Mingle; offline setelahnya.
-- [ ] Mockup M01–M05 disetujui Rama sebelum dikode (`02-DESIGN-NOTES.md`). _(30 Nov 2026: versi 1 landscape siap ditinjau di `docs/design/mingle/` (HTML + PNG). Menunggu keputusan Rama; portrait dibuat setelah landscape disetujui.)_
+- [x] Mockup M01–M05 disetujui Rama sebelum dikode (`02-DESIGN-NOTES.md`). _(30 Nov 2026: landscape disetujui sebagai MVP, nilai Rama 8/10 setelah 4 putaran (6,5 → 7 → 7,5 → 8). Sumber: `docs/design/mingle/Tetra Mingle M01-M05.html` + `screenshots/`. Portrait, foto contoh resolusi tinggi, dan pengembangan lanjutan menyusul.)_
 
 ## MG3 — Alur Mingle offline
 - [ ] M03 panduan sambung kamera per merek + label "Teruji Tetra"/"Didukung, belum diuji".
