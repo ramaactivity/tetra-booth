@@ -9,7 +9,7 @@ Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + tes
 - [x] Rama mengecek versi Android & MIUI/HyperOS di tablet dan firmware GH5. _(30 Nov 2026: tablet ternyata **Xiaomi Pad 6**, Android 13, MIUI Pad Global 14.0.5, update tersedia; GH5 sudah firmware terbaru)_
 - [x] Putuskan update tablet ke HyperOS sebelum MG1. _(30 Nov 2026: Rama pilih update dulu)_
 - [ ] Rama meng-update Pad 6 ke HyperOS, lalu mematikan update otomatis; catat versi HyperOS & Android barunya di sini sebelum MG1.
-- [ ] Claude memasang JDK, Android command-line tools, platform-tools (adb), dan NDK di Mac tanpa sudo; catat versinya.
+- [ ] Claude memasang JDK, Android command-line tools, platform-tools (adb), dan NDK di Mac tanpa sudo; catat versinya. _(30 Nov 2026 sebagian: Temurin JDK 21.0.13 di `~/.local/opt`, cmdline-tools 15641748, platform-tools 37.0.3 / adb 1.0.41 di `~/Library/Android/sdk`, PATH di `~/.zshrc`. NDK r30 + platform 36 ditahan: disk Mac sisa ±4 GB, NDK butuh ±2–3 GB.)_
 - [ ] Rama menyalakan USB debugging di Pad 6 (dipandu langkah demi langkah), tablet terdeteksi `adb devices`.
 
 ## MG1 — Bukti kamera di Android (risiko terbesar dulu)
