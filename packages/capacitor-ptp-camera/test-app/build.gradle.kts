@@ -14,6 +14,7 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
     sourceSets["main"].jniLibs.directories += "../android/src/main/jniLibs"
+    sourceSets["main"].java.directories += "../android/src/main/java" // PtpNative dipakai bersama app Mingle
     // libgphoto2 memuat camlib dari nativeLibraryDir lewat dlopen per file → harus diekstrak ke disk.
     packaging { jniLibs { useLegacyPackaging = true } }
 }

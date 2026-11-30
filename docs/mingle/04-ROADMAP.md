@@ -16,7 +16,7 @@ Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + tes
 App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` + app contoh.
 - [x] Bangun libusb + libgphoto2 untuk Android (arm64). _(30 Nov 2026: `packages/capacitor-ptp-camera/android/native/build.sh` → libusb 1.0.30 + libltdl 2.5.4 + libgphoto2 2.5.34 (camlib ptp2), API 33, halaman 16 KB. Tambalan fd **tidak perlu**: libgphoto2 sudah punya `gp_port_usb_set_sys_device(fd)` → `libusb_wrap_sys_device`. DECISIONS #330.)_
 - [ ] _(Siap uji 30 Nov 2026: app uji `packages/capacitor-ptp-camera/test-app` + JNI `android/native/ptpcam.c`; lulus uji asap di emulator Android 14 — camlib termuat, kenal 2.467 model. Angka ditulis ke `files/uji.log` di tablet.)_ Colok **Sony A7 III** → deteksi model → live view tampil di layar → jepret dari tombol kamera → JPEG penuh tersimpan di tablet. Catat fps live view dan waktu jepret → file.
-- [ ] Ulangi dengan **Canon 60D** (kamera tertua, colokan mini-USB). _(30 Nov: Sony sedang dipakai; saat tablet siap urutannya Canon 60D → Lumix GH5 → Sony A7 III.)_
+- [x] Ulangi dengan **Canon 60D** (kamera tertua, colokan mini-USB). _(30 Nov 2026 di Pad 6 HyperOS 2.0.15: K1–K8 lulus — deteksi 53–70 ms, live view 17–25 fps, 57 foto tombol kamera tanpa hilang/dobel, cabut-colok pulih ±1 s, MF jepret-layar 1,1 s. Syarat Canon: output "TFT + PC" (disetel app). Laporan `docs/reports/mingle/2026-11-30-canon-60d.md`, DECISIONS #341.)_
 - [ ] Kalau Sony tidak jalan lewat libgphoto2: putuskan port protokol Sony Tetra ke Kotlin (DECISIONS), lalu ulangi.
 
 **Selesai jika:** Rama sendiri bisa mencolok A7 III dan 60D ke Pad 6 lalu melihat live view dan foto masuk setelah jepret.
@@ -29,10 +29,10 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 
 ## MG3 — Alur Mingle offline
 - [x] M03 panduan sambung kamera per merek + label "Teruji Tetra"/"Didukung, belum diuji". _(30 Nov 2026, dengan kamera simulasi — DECISIONS #334)_
-- [ ] M04 live view MJPEG + bingkai frame di atasnya + strip status fotografer. _(30 Nov 2026: layar jadi sesuai mockup v3 dengan frame live view dari kamera simulasi; aliran MJPEG native menyusul di MG3 bagian 2.)_
+- [x] M04 live view + bingkai frame di atasnya + strip status fotografer. _(30 Nov 2026: live view asli Canon 60D di Pad 6 — JPEG per frame lewat `/_ptp/live` same-origin, bukan MJPEG localhost, DECISIONS #341. Stiker nama acara diperkecil atas masukan Rama.)_
 - [x] Jepret dari tombol kamera → `template-engine` render (variabel `{pickup_code}`) → M05 hasil + QR + nomor pendek → kembali ke live view. _(30 Nov 2026, rana kamera simulasi; jepretan diantrekan)_
 - [x] Simpan sesi & aset ke SQLite dalam satu transaksi; tidak ada langkah yang menunggu jaringan. _(30 Nov 2026: folder sesi + manifest ditulis terakhir, bukan SQLite — DECISIONS #334)_
-- [ ] **MG3 bagian 2:** plugin kamera native (`packages/capacitor-ptp-camera`: libgphoto2 + JNI MG1, live view MJPEG localhost, foto tombol kamera ditulis native ke folder sesi) menggantikan kamera simulasi; butuh Pad 6 + kamera untuk dibuktikan.
+- [x] **MG3 bagian 2:** plugin kamera native menggantikan kamera simulasi (simulasi tetap untuk browser & `VITE_CAMERA=sim`). _(30 Nov 2026: `PtpCameraPlugin` di apps/mingle + JNI MG1; terbukti di Pad 6 + 60D: tombol rana → hasil → unggah. P1 06-RISET-PESAING yang sudah masuk: pagar jepret ganda, tangga pemulihan live view tanpa menyerah, kemampuan kamera dari libgphoto2, merek terpilih otomatis dari USB + checklist Canon (MF, matikan-nyalakan), RAW dilewati, live view tidak dicermin. Belum: peringatan flash (P1 #7). DECISIONS #341.)_
 
 **Selesai jika:** 100 jepretan beruntun tanpa internet di Pad 6, jumlah sesi = jumlah jepretan, jepret → hasil ≤ 3 detik.
 

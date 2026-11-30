@@ -9,9 +9,15 @@ public final class PtpNative {
     /** @return "Merek:Model" atau null (lihat lastError). */
     public static native String open(int fd);
     public static native byte[] preview();
-    /** Foto dari tombol kamera → path file di tablet; null jika tidak ada. */
+    /** Foto dari tombol kamera → path file di tablet; "?nama" = file bukan JPEG (RAW) dilewati; null jika tidak ada. */
     public static native String pollFile(int timeoutMs);
     public static native String capture();
+    /** Bit 1 = jepret, 2 = live view, 4 = picu tanpa tunggu file (daftar kemampuan libgphoto2). */
+    public static native int caps();
+    /** Setelan kamera (nama widget gphoto2, mis. "batterylevel") sebagai teks; null kalau gagal. */
+    public static native String getConfig(String name);
+    /** Ubah setelan kamera (mis. "output" = "TFT + PC"); kode gphoto2, >= 0 berhasil. */
+    public static native int setConfig(String name, String value);
     public static native String lastError();
     public static native void close();
 }

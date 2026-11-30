@@ -2,7 +2,7 @@ import { type BoothStorage, buildOutputs } from "@tetra/booth-core";
 import { files } from "@tetra/platform-capacitor";
 import { assetFile } from "@tetra/shared";
 import { ApiError, api } from "./api";
-import { listAllSessions, type SessionManifest, updateManifest } from "./sessions";
+import { listAllSessions, piecePath, type SessionManifest, updateManifest } from "./sessions";
 
 /**
  * Antrean unggah Mingle (TSD §4.2, sama dengan booth): upsert sesi → sign → PUT R2 → catat aset. Idempotent
@@ -30,7 +30,7 @@ async function ensureAssets(m: SessionManifest): Promise<NonNullable<SessionMani
     storage,
     m.id,
     [{ path: `${dir}/original.jpg`, url: "", width: 0, height: 0 }],
-    { path: `${dir}/strip.jpg`, piecePath: `${dir}/strip.jpg`, url: "" },
+    { path: `${dir}/strip.jpg`, piecePath: await piecePath(m.id), url: "" },
   );
   await updateManifest(m.id, { assets });
   return assets;

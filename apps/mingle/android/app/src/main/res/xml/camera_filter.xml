@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vendor kamera: Sony, Canon, Panasonic, Nikon, Fujifilm. Colok → Android menawarkan membuka Tetra Mingle (izin USB langsung diberikan). -->
+<resources>
+    <usb-device vendor-id="1356" />
+    <usb-device vendor-id="1193" />
+    <usb-device vendor-id="1242" />
+    <usb-device vendor-id="1200" />
+    <usb-device vendor-id="1227" />
+</resources>

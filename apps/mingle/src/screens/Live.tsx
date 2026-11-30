@@ -153,21 +153,22 @@ export function Live({
         </span>
       )}
 
-      <div className="layered absolute bottom-12 left-16 origin-bottom-left -rotate-[2.5deg] rounded-[26px] border-[3px] border-ink bg-white pt-3.5 pr-6 pb-4 pl-5 [--lb:3px] [--lx:10px] [--under:var(--lavender)]">
+      {/* Kecil di pojok (masukan Rama 30 Nov di Pad 6): stiker besar menutupi wajah tamu di live view. */}
+      <div className="layered absolute bottom-10 left-14 origin-bottom-left -rotate-[2deg] rounded-[18px] border-[2.5px] border-ink bg-white pt-2 pr-4 pb-2.5 pl-3.5 [--lb:2.5px] [--lx:6px] [--under:var(--lavender)]">
         {event.tagline && (
-          <span className="inline-flex h-8 items-center gap-2 rounded-full border-[2.5px] border-ink pr-[13px] pl-1.5 text-[15px] font-bold">
-            <i className="size-5 rounded-full border-[2.5px] border-ink bg-lavender" />
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border-2 border-ink pr-2.5 pl-1 text-xs font-bold">
+            <i className="size-3.5 rounded-full border-2 border-ink bg-lavender" />
             {event.tagline}
           </span>
         )}
-        <b className="mt-2 block max-w-[520px] truncate text-[46px] leading-[.95] font-extrabold tracking-[-0.05em]">
+        <b className="mt-1 block max-w-[320px] truncate text-[24px] leading-none font-extrabold tracking-[-0.04em]">
           {event.name}
         </b>
-        <span className="mt-1.5 block font-mono text-base text-text-2">{event.date}</span>
+        <span className="mt-1 block font-mono text-xs text-text-2">{event.date}</span>
       </div>
 
       {recent.length > 0 && (
-        <div className="absolute right-[132px] bottom-[54px] size-[150px]">
+        <div className="absolute right-[56px] bottom-[40px] size-[150px]">
           {recent
             .slice(0, 3)
             .reverse()

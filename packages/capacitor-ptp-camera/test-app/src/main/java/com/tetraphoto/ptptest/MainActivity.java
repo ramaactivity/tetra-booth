@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     private final ExecutorService cam = Executors.newSingleThreadExecutor(); // satu thread untuk libgphoto2
     private volatile boolean running;
     private volatile boolean captureRequested;
+    private boolean both; // tombol output (thread UI)
+    private volatile String outputRequested; // uji Canon: "TFT + PC" = live view juga di layar kamera
     private UsbManager usb;
     private UsbDeviceConnection conn;
     private ImageView view;
@@ -95,7 +97,15 @@ public class MainActivity extends Activity {
         Button shoot = new Button(this);
         shoot.setText("Jepret dari layar");
         shoot.setOnClickListener(v -> captureRequested = true);
+        Button output = new Button(this);
+        output.setText("Live view: kamera + tablet");
+        output.setOnClickListener(v -> {
+            both = !both;
+            outputRequested = both ? "TFT + PC" : "PC";
+            output.setText(both ? "Live view: tablet saja" : "Live view: kamera + tablet");
+        });
         bar.addView(connect);
+        bar.addView(output);
         bar.addView(shoot);
         root.addView(bar, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END));
         setContentView(root);
@@ -148,7 +158,8 @@ public class MainActivity extends Activity {
             if (conn == null) { running = false; say("Gagal membuka USB (openDevice null)."); return; }
             String model = PtpNative.open(conn.getFileDescriptor());
             if (model == null) { running = false; say("Kamera tidak terbuka: " + PtpNative.lastError()); return; }
-            log("K1 deteksi " + model + " " + (SystemClock.elapsedRealtime() - t0) + " ms");
+            log("K1 deteksi " + model + " " + (SystemClock.elapsedRealtime() - t0) + " ms caps=" + PtpNative.caps()
+                    + " baterai=" + PtpNative.getConfig("batterylevel") + " output=" + PtpNative.getConfig("output"));
             if (detachedAt > 0) { log("K6 pulih " + (SystemClock.elapsedRealtime() - detachedAt) + " ms setelah dicabut"); detachedAt = 0; }
             loop(model);
         });
@@ -158,6 +169,7 @@ public class MainActivity extends Activity {
         int frames = 0, fails = 0;
         long bytes = 0, winStart = SystemClock.elapsedRealtime();
         String fps = "-";
+        long nextBattery = 0;
         while (running) {
             byte[] jpg = PtpNative.preview();
             if (jpg == null) {
@@ -178,9 +190,20 @@ public class MainActivity extends Activity {
                 frames = 0; bytes = 0; winStart = now;
                 say(model + "\nLive view " + fps + " fps\nFoto: " + photoDir.getAbsolutePath());
             }
+            if (now >= nextBattery) {
+                nextBattery = now + 60_000;
+                log("K7 baterai kamera=" + PtpNative.getConfig("batterylevel"));
+            }
+            String want = outputRequested;
+            if (want != null) {
+                outputRequested = null;
+                int r = PtpNative.setConfig("output", want);
+                log("output -> " + want + " r=" + r + " sekarang=" + PtpNative.getConfig("output") + (r < 0 ? " " + PtpNative.lastError() : ""));
+            }
             long tEvent = SystemClock.elapsedRealtime();
             String path = PtpNative.pollFile(1);
-            if (path != null) photo("K3 tombol kamera", path, tEvent);
+            if (path != null && path.startsWith("?")) log("bukan JPEG, dilewati: " + path.substring(1));
+            else if (path != null) photo("K3 tombol kamera", path, tEvent);
             if (captureRequested) {
                 captureRequested = false;
                 long tPress = SystemClock.elapsedRealtime();

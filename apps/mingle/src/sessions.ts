@@ -53,10 +53,11 @@ export const newManifest = (
   uploaded: false,
 });
 
-/** Simpan foto + hasil cetak, manifest terakhir (lihat atas). */
-export async function saveSession(m: SessionManifest, original: Blob, strip: Blob) {
+/** Simpan foto + desain tegak (piece) + lembar cetak (strip), manifest terakhir (lihat atas). */
+export async function saveSession(m: SessionManifest, original: Blob, piece: Blob, strip: Blob) {
   const bytes = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
   await files.write(`${dir(m.id)}/original.jpg`, await bytes(original));
+  await files.write(`${dir(m.id)}/piece.jpg`, await bytes(piece));
   await files.write(`${dir(m.id)}/strip.jpg`, await bytes(strip));
   await writeManifest(m);
 }
@@ -81,8 +82,17 @@ export const requestPrint = (id: string) => updateManifest(id, { print: "queued"
 /** Buang jepretan (mata tertutup dsb.). MG4: sesi yang sudah terunggah tidak dibuang dari sini. */
 export const discardSession = (id: string) => files.remove(dir(id));
 
+/** Desain tegak untuk layar & galeri. Sesi sebelum 30 Nov hanya punya strip.jpg. */
+export const piecePath = async (id: string) =>
+  (await files.read(`${dir(id)}/piece.jpg`).then(
+    () => true,
+    () => false,
+  ))
+    ? `${dir(id)}/piece.jpg`
+    : `${dir(id)}/strip.jpg`;
+
 export const stripUrl = async (id: string) =>
-  URL.createObjectURL(new Blob([await files.read(`${dir(id)}/strip.jpg`)], { type: "image/jpeg" }));
+  URL.createObjectURL(new Blob([await files.read(await piecePath(id))], { type: "image/jpeg" }));
 
 /** Semua sesi lengkap di tablet (semua acara), terbaru dulu. Folder tanpa manifest (terputus) diabaikan. */
 export async function listAllSessions(): Promise<SessionManifest[]> {

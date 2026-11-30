@@ -10,12 +10,19 @@ android {
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // libgphoto2 hanya dirakit untuk arm64 (packages/capacitor-ptp-camera/android/native/build.sh).
+        ndk { abiFilters 'arm64-v8a' }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Kamera USB (MG3 bagian 2): .so libgphoto2 + PtpNative dipakai bersama app uji MG1.
+    sourceSets.main.jniLibs.srcDirs += '../../../../packages/capacitor-ptp-camera/android/src/main/jniLibs'
+    sourceSets.main.java.srcDirs += '../../../../packages/capacitor-ptp-camera/android/src/main/java'
+    // libgphoto2 memuat camlib dari nativeLibraryDir lewat dlopen per file → harus diekstrak ke disk.
+    packagingOptions { jniLibs { useLegacyPackaging = true } }
     buildTypes {
         release {
             minifyEnabled false

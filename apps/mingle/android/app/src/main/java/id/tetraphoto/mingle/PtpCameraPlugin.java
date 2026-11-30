@@ -1,0 +1,278 @@
+package id.tetraphoto.mingle;
+
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.hardware.usb.UsbDevice;
+import android.hardware.usb.UsbDeviceConnection;
+import android.hardware.usb.UsbManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.tetraphoto.ptp.PtpNative;
+import java.io.File;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Kamera USB lewat libgphoto2 (03-ARSITEKTUR §3.2, MG3 bagian 2). Semua panggilan PtpNative di SATU thread `cam`.
+ *
+ * Event ke JS: "state" {state: cable|permission|mode|ready|lost, model?, caps?, error?}, "shutter" {path},
+ * "warn" {code: raw|live}. Frame live view tidak lewat jembatan JS: MainActivity menyajikannya di
+ * /_ptp/live (same-origin, lihat {@link #waitFrame}).
+ *
+ * Pelajaran uji Pad 6 + Canon 60D (docs/reports/mingle/2026-11-30-canon-60d.md):
+ * - Canon: output live view "TFT + PC" → tombol rana kamera bisa dipakai tanpa menyalakan live view di kamera.
+ * - Live view boleh macet lama (menu kamera dibuka 74 s) lalu pulih sendiri → jangan menyerah selama kabel tersambung.
+ */
+@CapacitorPlugin(name = "PtpCamera")
+public class PtpCameraPlugin extends Plugin {
+    private static final String TAG = "TetraPtp";
+    private static final String ACTION_PERM = "id.tetraphoto.mingle.USB_PERMISSION";
+    private static final Set<Integer> VENDORS = Set.of(0x054c, 0x04a9, 0x04da, 0x04b0, 0x04cb); // Sony Canon Panasonic Nikon Fuji
+
+    private static final Object frameLock = new Object();
+    private static byte[] frame;
+    private static long frameSeq;
+
+    private final ExecutorService cam = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private UsbManager usb;
+    private UsbDeviceConnection conn;
+    private File photoDir;
+    private volatile boolean wanted, running, live, permPending;
+    private volatile long permRetryAt;
+    private volatile PluginCall captureCall;
+    private String lastState = "";
+
+    private final BroadcastReceiver receiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (ACTION_PERM.equals(i.getAction())) {
+                permPending = false;
+                if (!i.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) permRetryAt = SystemClock.elapsedRealtime() + 5000;
+                tick();
+            } else if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(i.getAction()) && running) {
+                running = false; // loop keluar, lalu tick() menunggu kabel lagi
+                state("lost", null, 0);
+            }
+        }
+    };
+
+    private final Runnable watch = new Runnable() {
+        @Override
+        public void run() {
+            if (!wanted) return;
+            tick();
+            main.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    public void load() {
+        usb = getContext().getSystemService(UsbManager.class);
+        photoDir = new File(getContext().getFilesDir(), "ptp");
+        photoDir.mkdirs();
+        // Salinan foto mentah dari kamera; sesi sudah menyimpan JPEG-nya sendiri. Sisa > 1 hari dibuang.
+        File[] old = photoDir.listFiles();
+        if (old != null) for (File f : old) if (f.lastModified() < System.currentTimeMillis() - 86_400_000L) f.delete();
+        IntentFilter f = new IntentFilter(ACTION_PERM);
+        f.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
+        getContext().registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED);
+        cam.execute(() -> {
+            int n = PtpNative.init(getContext().getApplicationInfo().nativeLibraryDir, photoDir.getAbsolutePath(), false);
+            Log.i(TAG, n > 0 ? "libgphoto2 siap, kenal " + n + " model" : "libgphoto2 gagal: " + PtpNative.lastError());
+        });
+    }
+
+    /** Mulai mencari kamera; state dikirim lewat event "state" (juga state terakhir saat ini). */
+    @PluginMethod
+    public void start(PluginCall call) {
+        wanted = true;
+        lastState = "";
+        main.removeCallbacks(watch);
+        main.post(watch);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void live(PluginCall call) {
+        live = Boolean.TRUE.equals(call.getBoolean("on", false));
+        call.resolve();
+    }
+
+    /** Jepret dari layar. Pagar jepret ganda (P1 #1): selama jepretan sebelumnya belum selesai, tolak. */
+    @PluginMethod
+    public void capture(PluginCall call) {
+        if (!running) {
+            call.reject("Kamera belum tersambung", "offline");
+            return;
+        }
+        if (captureCall != null) {
+            call.reject("Jepretan sebelumnya belum selesai", "busy");
+            return;
+        }
+        captureCall = call; // dijawab dari thread kamera
+    }
+
+    private void tick() {
+        if (!wanted || running) return;
+        UsbDevice d = usb.getDeviceList().values().stream().filter(x -> VENDORS.contains(x.getVendorId())).findFirst().orElse(null);
+        if (d == null) {
+            state("cable", null, 0);
+            return;
+        }
+        if (!usb.hasPermission(d)) {
+            state("permission", null, d.getVendorId());
+            if (permPending || SystemClock.elapsedRealtime() < permRetryAt) return;
+            permPending = true;
+            PendingIntent pi = PendingIntent.getBroadcast(getContext(), 0,
+                    new Intent(ACTION_PERM).setPackage(getContext().getPackageName()), PendingIntent.FLAG_MUTABLE);
+            usb.requestPermission(d, pi);
+            return;
+        }
+        running = true;
+        cam.execute(() -> open(d));
+    }
+
+    private void open(UsbDevice d) {
+        if (conn != null) {
+            PtpNative.close();
+            conn.close();
+            conn = null;
+        }
+        conn = usb.openDevice(d);
+        String model = conn == null ? null : PtpNative.open(conn.getFileDescriptor());
+        if (model == null) {
+            // Biasanya mode USB kamera salah (Sony bukan "PC Remote", Lumix bukan "PC (Tether)"), atau kamera masih
+            // memegang sesi lama karena app ditutup paksa: Canon 60D baru pulih setelah dimatikan-nyalakan (reset USB
+            // dari app sudah dicoba 30 Nov dan tidak menolong). tick() mencoba lagi.
+            String err = conn == null ? "openDevice gagal" : PtpNative.lastError();
+            if (conn != null) conn.close();
+            conn = null;
+            running = false;
+            state("mode", err, d.getVendorId());
+            return;
+        }
+        int caps = PtpNative.caps();
+        Log.i(TAG, "kamera " + model + " caps=" + caps);
+        JSObject o = new JSObject();
+        o.put("state", "ready");
+        o.put("model", model);
+        o.put("caps", caps);
+        lastState = "ready";
+        notifyListeners("state", o, true);
+        loop(model.startsWith("Canon"), (caps & 2) != 0);
+    }
+
+    private void loop(boolean canon, boolean canPreview) {
+        int fails = 0;
+        long pauseUntil = 0;
+        boolean evfSet = false, warned = false;
+        while (running) {
+            long now = SystemClock.elapsedRealtime();
+            if (live && canPreview && now >= pauseUntil) {
+                byte[] jpg = PtpNative.preview();
+                if (jpg != null) {
+                    if (canon && !evfSet) {
+                        // Live view juga di layar kamera: tanpa ini tombol rana 60D menjawab "busy" (uji 30 Nov).
+                        // Harus SETELAH frame pertama: disetel sebelum live view menyala, kamera mengabaikannya.
+                        evfSet = PtpNative.setConfig("output", "TFT + PC") >= 0;
+                    }
+                    fails = 0;
+                    warned = false;
+                    synchronized (frameLock) {
+                        frame = jpg;
+                        frameSeq++;
+                        frameLock.notifyAll();
+                    }
+                } else if (++fails >= 3) {
+                    evfSet = false; // menu kamera dibuka dsb. mematikan live view kamera; setel ulang saat pulih
+                    // Tangga pemulihan (P1 #2): istirahat makin lama (maks 5 s), jepret dari tombol kamera tetap jalan.
+                    pauseUntil = now + Math.min(5000, 500L * fails);
+                    if (!warned) warn("live", PtpNative.lastError());
+                    warned = true;
+                }
+            }
+            String path = PtpNative.pollFile(live && now >= pauseUntil ? 1 : 100);
+            if (path != null && path.startsWith("?")) warn("raw", path.substring(1));
+            else if (path != null) shutter(path);
+            PluginCall c = captureCall;
+            if (c != null) {
+                String p = PtpNative.capture();
+                captureCall = null;
+                if (p == null) c.reject(PtpNative.lastError(), "capture");
+                else {
+                    JSObject o = new JSObject();
+                    o.put("path", p);
+                    c.resolve(o);
+                }
+            }
+        }
+        PluginCall c = captureCall;
+        captureCall = null;
+        if (c != null) c.reject("Kamera terlepas", "offline");
+        PtpNative.close();
+        if (conn != null) conn.close();
+        conn = null;
+    }
+
+    private void shutter(String path) {
+        JSObject o = new JSObject();
+        o.put("path", path);
+        notifyListeners("shutter", o, true);
+    }
+
+    private void warn(String code, String detail) {
+        Log.w(TAG, "warn " + code + ": " + detail);
+        JSObject o = new JSObject();
+        o.put("code", code);
+        o.put("detail", detail);
+        notifyListeners("warn", o);
+    }
+
+    /** `vendor` = USB vendor id kamera yang tercolok (0 = tidak ada): layar M03 memilih merek otomatis. */
+    private void state(String s, String error, int vendor) {
+        if (s.equals(lastState)) return;
+        lastState = s;
+        JSObject o = new JSObject();
+        o.put("state", s);
+        if (error != null) o.put("error", error);
+        if (vendor != 0) o.put("vendor", vendor);
+        notifyListeners("state", o, true);
+    }
+
+    /**
+     * Frame live view berikutnya setelah `after` (tunggu maks `ms`). Dipanggil dari thread IO WebView.
+     * @return {seq, jpeg} atau null kalau belum ada frame baru.
+     */
+    static Object[] waitFrame(long after, long ms) throws InterruptedException {
+        long until = SystemClock.elapsedRealtime() + ms;
+        synchronized (frameLock) {
+            while (frameSeq <= after || frame == null) {
+                long left = until - SystemClock.elapsedRealtime();
+                if (left <= 0) return null;
+                frameLock.wait(left);
+            }
+            return new Object[] {frameSeq, frame};
+        }
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        wanted = false;
+        running = false;
+        main.removeCallbacks(watch);
+        getContext().unregisterReceiver(receiver);
+        cam.shutdown();
+    }
+}

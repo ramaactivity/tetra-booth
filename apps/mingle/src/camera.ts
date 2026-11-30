@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { LiveFrame } from "@tetra/booth-core";
 
 export type CameraBrand = "sony" | "canon" | "lumix" | "nikon" | "fuji";
@@ -16,7 +17,7 @@ export type CameraStage = "cable" | "mode" | "permission";
  */
 export interface MingleCamera {
   /** Tunggu sampai kamera siap; `onStage` dipanggil tiap tahap berganti (layar M03). */
-  connect(onStage: (s: CameraStage) => void): Promise<CameraInfo>;
+  connect(onStage: (s: CameraStage, brand?: CameraBrand) => void): Promise<CameraInfo>;
   startLiveView(onFrame: (f: LiveFrame) => void): Promise<void>;
   stopLiveView(): Promise<void>;
   /** Foto penuh dari tombol rana kamera; kembalikan fungsi pelepas. */
@@ -102,3 +103,105 @@ export function createSimulatedCamera(opts: { stageMs?: number } = {}): MingleCa
     onLost: () => () => {},
   };
 }
+
+type PtpState = {
+  state: CameraStage | "ready" | "lost";
+  model?: string;
+  caps?: number;
+  error?: string;
+  /** USB vendor id kamera yang tercolok. */
+  vendor?: number;
+};
+type Handle = { remove: () => Promise<void> };
+/** Plugin native apps/mingle/android/.../PtpCameraPlugin.java (libgphoto2). */
+const Ptp = registerPlugin<{
+  start(): Promise<void>;
+  live(o: { on: boolean }): Promise<void>;
+  capture(): Promise<{ path: string }>;
+  addListener(e: "state", cb: (s: PtpState) => void): Promise<Handle>;
+  addListener(e: "shutter", cb: (s: { path: string }) => void): Promise<Handle>;
+}>("PtpCamera");
+
+/** Model yang sudah lolos matriks 05-KAMERA di Pad 6 (laporan di docs/reports/mingle/). */
+const TESTED = new Set(["Canon EOS 60D"]);
+const VENDORS: Record<number, CameraBrand> = {
+  1193: "canon",
+  1356: "sony",
+  1242: "lumix",
+  1200: "nikon",
+  1227: "fuji",
+};
+const BRANDS: [RegExp, CameraBrand][] = [
+  [/^canon/i, "canon"],
+  [/^sony/i, "sony"],
+  [/^panasonic/i, "lumix"],
+  [/^nikon/i, "nikon"],
+  [/^fuji/i, "fuji"],
+];
+
+/** Foto dari plugin (file di folder app) → Blob lewat server lokal Capacitor, tanpa base64. */
+const readPhoto = async (path: string) => (await fetch(Capacitor.convertFileSrc(path))).blob();
+
+/** Kamera USB asli (MG3 bagian 2). Live view = JPEG per frame dari /_ptp/live (MainActivity), bukan base64. */
+export function createNativeCamera(): MingleCamera {
+  let liveOn = false;
+  return {
+    connect(onStage) {
+      return new Promise((resolve) => {
+        const h = Ptp.addListener("state", (s) => {
+          if (s.state === "ready" && s.model) {
+            void h.then((x) => x.remove());
+            const brand = BRANDS.find(([re]) => re.test(s.model ?? ""))?.[1] ?? "canon";
+            resolve({ brand, model: s.model, tested: TESTED.has(s.model) });
+          } else if (s.state === "cable" || s.state === "mode" || s.state === "permission") {
+            onStage(s.state, s.vendor === undefined ? undefined : VENDORS[s.vendor]);
+          }
+        });
+        void Ptp.start();
+      });
+    },
+    async startLiveView(onFrame) {
+      liveOn = true;
+      await Ptp.live({ on: true });
+      void (async () => {
+        let seq = 0;
+        while (liveOn) {
+          try {
+            const r = await fetch(`/_ptp/live?after=${seq}`, { cache: "no-store" });
+            if (r.status !== 200) continue; // 204: belum ada frame baru dalam 1 s
+            seq = Number(r.headers.get("x-seq")) || seq + 1;
+            const bmp = await createImageBitmap(await r.blob());
+            if (liveOn) onFrame({ source: bmp, width: bmp.width, height: bmp.height });
+            bmp.close();
+          } catch (e) {
+            console.warn("frame live view gagal", e);
+            await new Promise((ok) => setTimeout(ok, 200));
+          }
+        }
+      })();
+    },
+    async stopLiveView() {
+      liveOn = false;
+      await Ptp.live({ on: false });
+    },
+    onShutter(cb) {
+      const h = Ptp.addListener("shutter", ({ path }) => {
+        readPhoto(path).then(cb, (e: unknown) =>
+          console.error("foto kamera tidak terbaca", path, e),
+        );
+      });
+      return () => void h.then((x) => x.remove());
+    },
+    capture: async () => readPhoto((await Ptp.capture()).path),
+    onLost(cb) {
+      const h = Ptp.addListener("state", (s) => s.state === "lost" && cb());
+      return () => void h.then((x) => x.remove());
+    },
+  };
+}
+
+/** Tablet/HP Android → kamera USB asli; browser & emulator uji (VITE_CAMERA=sim) → simulasi. */
+export const createCamera = (): MingleCamera =>
+  Capacitor.getPlatform() === "android" && import.meta.env.VITE_CAMERA !== "sim"
+    ? createNativeCamera()
+    : createSimulatedCamera();

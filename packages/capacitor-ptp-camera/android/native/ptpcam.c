@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 
 #define TAG "TetraPtp"
@@ -17,6 +18,7 @@ static GPContext *ctx;
 static Camera *cam;
 static char last_err[256];
 static char out_dir[512];
+static CameraAbilities abil;
 
 static void gp_to_logcat(GPLogLevel level, const char *domain, const char *str, void *data) {
   (void)data;
@@ -88,8 +90,14 @@ JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_open(JNIEnv *env, jc
   if (cam) { gp_camera_exit(cam, ctx); gp_camera_unref(cam); cam = NULL; }
   if ((r = gp_port_usb_set_sys_device(fd)) < GP_OK) { fail("set_sys_device", r); return NULL; }
   if ((r = gp_camera_new(&cam)) < GP_OK) { fail("gp_camera_new", r); return NULL; }
-  if ((r = gp_camera_init(cam, ctx)) < GP_OK) { fail("gp_camera_init", r); gp_camera_unref(cam); cam = NULL; return NULL; }
+  if ((r = gp_camera_init(cam, ctx)) < GP_OK) {
+    fail("gp_camera_init", r);
+    gp_camera_unref(cam);
+    cam = NULL;
+    return NULL;
+  }
   if ((r = gp_camera_get_abilities(cam, &a)) < GP_OK) { fail("get_abilities", r); return NULL; }
+  abil = a;
   LOGI("terbuka: %s", a.model);
   return (*env)->NewStringUTF(env, a.model);
 }
@@ -127,8 +135,10 @@ JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_pollFile(JNIEnv *env
   if ((r = gp_camera_wait_for_event(cam, timeoutMs, &type, &data, ctx)) < GP_OK) { fail("wait_for_event", r); return NULL; }
   if (type == GP_EVENT_FILE_ADDED) {
     CameraFilePath *p = data;
+    const char *dot = strrchr(p->name, '.');
     LOGI("file baru: %s/%s", p->folder, p->name);
-    path = download(p->folder, p->name);
+    if (dot && (!strcasecmp(dot, ".jpg") || !strcasecmp(dot, ".jpeg"))) path = download(p->folder, p->name);
+    else if (asprintf(&path, "?%s", p->name) < 0) path = NULL; // RAW dari RAW+JPEG dilewati; "?" = bukan JPEG
   }
   free(data);
   return take_path(env, path);
@@ -152,4 +162,75 @@ JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_lastError(JNIEnv *en
 JNIEXPORT void JNICALL Java_com_tetraphoto_ptp_PtpNative_close(JNIEnv *env, jclass cls) {
   (void)env; (void)cls;
   if (cam) { gp_camera_exit(cam, ctx); gp_camera_unref(cam); cam = NULL; }
+}
+
+// Kemampuan kamera dari daftar libgphoto2: bit 1 = jepret, 2 = live view, 4 = picu tanpa tunggu file.
+JNIEXPORT jint JNICALL Java_com_tetraphoto_ptp_PtpNative_caps(JNIEnv *env, jclass cls) {
+  (void)env; (void)cls;
+  if (!cam) return 0;
+  return ((abil.operations & GP_OPERATION_CAPTURE_IMAGE) ? 1 : 0) |
+         ((abil.operations & GP_OPERATION_CAPTURE_PREVIEW) ? 2 : 0) |
+         ((abil.operations & GP_OPERATION_TRIGGER_CAPTURE) ? 4 : 0);
+}
+
+// Baca satu setelan kamera (nama widget gphoto2, mis. "batterylevel") sebagai teks; null kalau gagal.
+JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_getConfig(JNIEnv *env, jclass cls, jstring jname) {
+  (void)cls;
+  CameraWidget *w = NULL;
+  CameraWidgetType t;
+  char buf[256] = "";
+  int r;
+  if (!cam) return NULL;
+  const char *name = (*env)->GetStringUTFChars(env, jname, NULL);
+  r = gp_camera_get_single_config(cam, name, &w, ctx);
+  if (r < GP_OK) fail(name, r);
+  (*env)->ReleaseStringUTFChars(env, jname, name);
+  if (r < GP_OK) return NULL;
+  gp_widget_get_type(w, &t);
+  if (t == GP_WIDGET_TEXT || t == GP_WIDGET_RADIO || t == GP_WIDGET_MENU) {
+    const char *v = NULL;
+    gp_widget_get_value(w, &v);
+    snprintf(buf, sizeof buf, "%s", v ? v : "");
+  } else if (t == GP_WIDGET_TOGGLE || t == GP_WIDGET_DATE) {
+    int v = 0;
+    gp_widget_get_value(w, &v);
+    snprintf(buf, sizeof buf, "%d", v);
+  } else if (t == GP_WIDGET_RANGE) {
+    float v = 0;
+    gp_widget_get_value(w, &v);
+    snprintf(buf, sizeof buf, "%g", v);
+  }
+  gp_widget_free(w);
+  return (*env)->NewStringUTF(env, buf);
+}
+
+// Ubah satu setelan kamera (mis. "output" = "TFT + PC"). Kembalikan kode gphoto2 (>= 0 berhasil).
+JNIEXPORT jint JNICALL Java_com_tetraphoto_ptp_PtpNative_setConfig(JNIEnv *env, jclass cls, jstring jname, jstring jvalue) {
+  (void)cls;
+  CameraWidget *w = NULL;
+  CameraWidgetType t;
+  int r;
+  if (!cam) return GP_ERROR_CAMERA_ERROR;
+  const char *name = (*env)->GetStringUTFChars(env, jname, NULL);
+  const char *value = (*env)->GetStringUTFChars(env, jvalue, NULL);
+  r = gp_camera_get_single_config(cam, name, &w, ctx);
+  if (r >= GP_OK) {
+    gp_widget_get_type(w, &t);
+    if (t == GP_WIDGET_TOGGLE || t == GP_WIDGET_DATE) {
+      int v = atoi(value);
+      r = gp_widget_set_value(w, &v);
+    } else if (t == GP_WIDGET_RANGE) {
+      float v = (float)atof(value);
+      r = gp_widget_set_value(w, &v);
+    } else {
+      r = gp_widget_set_value(w, value);
+    }
+    if (r >= GP_OK) r = gp_camera_set_single_config(cam, name, w, ctx);
+    gp_widget_free(w);
+  }
+  if (r < GP_OK) fail(name, r);
+  else LOGI("setelan %s = %s", name, value);
+  (*env)->ReleaseStringUTFChars(env, jname, name);
+  (*env)->ReleaseStringUTFChars(env, jvalue, value);
+  return r;
 }

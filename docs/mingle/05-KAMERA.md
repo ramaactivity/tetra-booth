@@ -18,7 +18,7 @@ Piufoto mendukung banyak kamera karena hanya **menerima file** lewat PTP/FTP. Mi
 | Canon 750D | mini-B | (otomatis) | libgphoto2 (tercatat: jepret + live view, ≥ 2.5.18) | Fokus hybrid, lumayan cepat | belum diuji |
 | Canon 700D | mini-B | (otomatis) | libgphoto2 (tercatat, ≥ 2.5.18) | Fokus hybrid | belum diuji |
 | Canon 600D | mini-B | (otomatis) | libgphoto2 (tercatat, ≥ 2.4.14) | Fokus live view lambat → fokus manual dikunci | belum diuji |
-| Canon 60D | mini-B | (otomatis) | libgphoto2 (tercatat, ≥ 2.4.11) | Fokus live view lambat → fokus manual dikunci | belum diuji |
+| Canon 60D | mini-B | (otomatis; app menyetel live view "TFT + PC") | libgphoto2 (tercatat, ≥ 2.4.11) | Fokus live view lambat → fokus manual dikunci (MF 1,1 s vs AF 3–5 s) | **Teruji Tetra** 30 Nov 2026 (`docs/reports/mingle/2026-11-30-canon-60d.md`) |
 | Lumix GH5 | USB-C | **PC (Tether)** | libgphoto2 (tercatat, ≥ 2.5.19, **firmware kamera ≥ 2.3**) | Firmware sudah terbaru (cek Rama 30 Nov) | belum diuji |
 
 Sumber "tercatat": tabel kendali gPhoto https://gphoto.sourceforge.io/doc/remote/ (dibaca 30 Nov 2026; tabel lama 217 model: Canon 106 [96 dengan live view], Nikon 64 [16], Fuji 15 [9], Sony 13 [8], Olympus 8 [3], Panasonic 2 [2]). Daftar lengkap libgphoto2 jauh lebih panjang (`camlibs/ptp2/library.c`); dipakai untuk label "Didukung, belum diuji".

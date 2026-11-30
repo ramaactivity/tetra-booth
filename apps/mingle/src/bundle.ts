@@ -1,7 +1,13 @@
 import { loadEvent } from "@tetra/booth-core";
 import { files, kv } from "@tetra/platform-capacitor";
 import { EventBundleSchema, type LayoutSpec, type MingleSettings } from "@tetra/shared";
-import { cpuCanvas, type ImageLike, type RenderContext, render } from "@tetra/template-engine";
+import {
+  cpuCanvas,
+  type ImageLike,
+  type RenderContext,
+  renderPiece,
+  toSheet,
+} from "@tetra/template-engine";
 import { ApiError, api } from "./api";
 
 const dir = (id: string) => `events/${id}/bundle`;
@@ -95,13 +101,16 @@ export async function loadMingleEvent(id: string): Promise<MingleEvent> {
   };
 }
 
-/** Render hasil cetak lewat template-engine (aturan #2: satu renderer). */
+/**
+ * Render hasil lewat template-engine (aturan #2: satu renderer). `piece` = desain tegak untuk layar & galeri,
+ * `sheet` = lembar cetak 1200×1800 (desain landscape diputar 90° untuk printer), sama dengan booth (#78).
+ */
 export async function renderStrip(
   ev: MingleEvent,
   photo: ImageLike,
   pickupCode?: string,
-): Promise<Blob> {
-  const canvas = render(
+): Promise<{ piece: Blob; sheet: Blob }> {
+  const piece = renderPiece(
     ev.layout,
     {
       photos: ev.layout.slots.map(() => photo),
@@ -109,13 +118,17 @@ export async function renderStrip(
       vars: { event_name: ev.name, date: ev.date, ...(pickupCode && { pickup_code: pickupCode }) },
     },
     ev.ctx,
-  ) as OffscreenCanvas;
-  return canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+  );
+  const sheet = toSheet(ev.layout, piece, ev.ctx);
+  const jpeg = (c: unknown) =>
+    (c as OffscreenCanvas).convertToBlob({ type: "image/jpeg", quality: 0.92 });
+  const p = await jpeg(piece);
+  return { piece: p, sheet: sheet === piece ? p : await jpeg(sheet) };
 }
 
 /** Pratinjau M02: hasil cetak dengan foto contoh bergaris. */
 export async function previewUrl(id: string): Promise<string> {
   const ev = await loadMingleEvent(id);
   const s = ev.layout.slots[0];
-  return URL.createObjectURL(await renderStrip(ev, samplePhoto(s?.w ?? 1200, s?.h ?? 800)));
+  return URL.createObjectURL((await renderStrip(ev, samplePhoto(s?.w ?? 1200, s?.h ?? 800))).piece);
 }

@@ -94,8 +94,9 @@ export const copy = {
         paths: [
           ["MENU", "Wi-Fi/NFC", "Nonaktif"],
           ["MENU", "Mati otomatis", "Nonaktif"],
+          ["Lensa", "MF", "Fokus ±1,5–2 m"],
         ],
-        why: "Canon EOS tidak perlu setelan USB khusus. Wi-Fi yang menyala membuat kabel USB tidak terbaca.",
+        why: "Wi-Fi yang menyala membuat kabel USB tidak terbaca. Fokus manual: AF lewat tablet lambat (3–5 detik). Masih menunggu? Matikan lalu nyalakan kamera.",
       },
       lumix: {
         label: "Lumix",

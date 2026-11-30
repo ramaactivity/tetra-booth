@@ -4,7 +4,7 @@ import { kv } from "@tetra/platform-capacitor";
 import { PairResponse, printPaper } from "@tetra/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadMingleEvent, type MingleEvent, renderStrip } from "./bundle";
-import { type CameraInfo, createSimulatedCamera } from "./camera";
+import { type CameraInfo, createCamera } from "./camera";
 import { type DeskState, startDesk } from "./desk";
 import { Camera } from "./screens/Camera";
 import { Desk } from "./screens/Desk";
@@ -44,8 +44,7 @@ type Screen =
 
 export function App() {
   const [screen, setScreen] = useState<Screen>({ name: "boot" });
-  // ponytail: kamera simulasi sampai plugin libgphoto2 native (MG3 bagian 2) tersambung.
-  const camera = useMemo(() => createSimulatedCamera(), []);
+  const camera = useMemo(() => createCamera(), []);
   const [recent, setRecent] = useState<string[]>([]);
   const [count, setCount] = useState(0);
   const [composing, setComposing] = useState(false);
@@ -105,18 +104,18 @@ export function App() {
     setComposing(true);
     const bitmap = await createImageBitmap(photo);
     const pickupCode = await nextPickupCode(s.event.id, s.device.shortCode);
-    const strip = await renderStrip(s.event, bitmap, pickupCode);
+    const { piece, sheet } = await renderStrip(s.event, bitmap, pickupCode);
     bitmap.close();
     // Cetak otomatis (setelan acara): langsung antre ke meja cetak, tanpa tombol Cetak.
     const session = newManifest(s.event.id, pickupCode, {
       autoPrint: s.event.settings.autoPrint,
       paper: printPaper(s.event.layout.paper),
     });
-    const url = URL.createObjectURL(strip);
+    const url = URL.createObjectURL(piece);
     // Tamu langsung melihat hasil; jepretan berikutnya menunggu sampai sesi ini tersimpan.
     setScreen({ ...s, name: "result", session, url });
     setComposing(false);
-    saving.current = saveSession(session, photo, strip);
+    saving.current = saveSession(session, photo, piece, sheet);
     await saving.current;
     setRecent((r) => [url, ...r].slice(0, 3));
     setCount((n) => n + 1);

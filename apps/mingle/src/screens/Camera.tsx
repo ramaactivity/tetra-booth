@@ -29,7 +29,12 @@ export function Camera({
     void kv.get("cameraBrand").then((b) => b && b in t.brands && setBrand(b as CameraBrand));
     let live = true;
     camera
-      .connect((s) => live && setStage(s))
+      .connect((s, b) => {
+        if (!live) return;
+        setStage(s);
+        // Kamera asli memberi tahu mereknya lewat USB: langkah setelan langsung sesuai kamera yang tercolok.
+        if (b) setBrand(b);
+      })
       .then((i) => {
         if (!live) return;
         setInfo(i);
