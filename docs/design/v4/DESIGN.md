@@ -1,6 +1,6 @@
 # Desain v4 "Lembut" — patokan semua aplikasi Tetra Booth
 
-Dipilih Rama 30 Nov 2026 (DECISIONS #341) setelah tiga putaran mockup: v3 (keluarga v2) 6/10 → tiga arah premium
+Dipilih Rama 30 Nov 2026 (DECISIONS #342) setelah tiga putaran mockup: v3 (keluarga v2) 6/10 → tiga arah premium
 (Galeri, Sinematik, **Lembut**) → alur lengkap Lembut 7/10 → dipoles 8/10 ("cukup MVP-nya"). Menggantikan v2
 (DECISIONS #45) **per layar**: layar yang dipindah memakai token & komponen di dokumen ini; layar yang belum dipindah
 tetap v2 sampai gilirannya. Tidak ada layar baru yang dibuat dengan gaya v2.

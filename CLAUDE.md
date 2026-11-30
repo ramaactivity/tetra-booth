@@ -29,7 +29,7 @@ Kamu sedang membangun Tetra Booth: platform photobooth (booth Windows + cloud + 
 - TypeScript `strict`, tanpa `any`. Validasi input di setiap batas (IPC, WebSocket, API) dengan zod dari `packages/shared`.
 - State sesi booth = state machine eksplisit, bukan kumpulan `useState`.
 - Semua teks UI dalam Bahasa Indonesia, dikumpulkan di satu file copy per app.
-- Desain semua surface (booth, Mingle, tamu, galeri, live, admin): **v4 "Lembut"** — `docs/design/v4/DESIGN.md` (DECISIONS #341) + mockup yang dirujuk di sana. Migrasi per layar: layar yang belum dipindah tetap v2 (`docs/08-DESIGN.md`, #45) sampai gilirannya; tidak ada layar baru bergaya v2. Token hanya dari `packages/ui/src/tokens.css`; setiap layar dibandingkan dengan mockup-nya sampai sama. Tanpa serif, gradient, emoji, glassmorphism, atau bayangan keras berlapis (v4 memakai bayangan lembut `shadow-soft/float/over`).
+- Desain semua surface (booth, Mingle, tamu, galeri, live, admin): **v4 "Lembut"** — `docs/design/v4/DESIGN.md` (DECISIONS #342) + mockup yang dirujuk di sana. Migrasi per layar: layar yang belum dipindah tetap v2 (`docs/08-DESIGN.md`, #45) sampai gilirannya; tidak ada layar baru bergaya v2. Token hanya dari `packages/ui/src/tokens.css`; setiap layar dibandingkan dengan mockup-nya sampai sama. Tanpa serif, gradient, emoji, glassmorphism, atau bayangan keras berlapis (v4 memakai bayangan lembut `shadow-soft/float/over`).
 - C#: .NET 10, nullable enabled, semua panggilan EDSDK lewat satu thread antrean.
 - Test: Vitest untuk TS, xUnit untuk C#, Playwright untuk alur web penting.
 

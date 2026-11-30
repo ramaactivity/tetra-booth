@@ -1,4 +1,4 @@
-/* Design tokens Tetra Booth v2 + v4 "Lembut" (#341, migrasi per layar). Sumber: design_handoff_tetra_booth_v2 (README + tokens.css), DECISIONS #27.
+/* Design tokens Tetra Booth v2 + v4 "Lembut" (#342, migrasi per layar). Sumber: design_handoff_tetra_booth_v2 (README + tokens.css), DECISIONS #27.
    UI memakai Plus Jakarta Sans + Geist Mono. Geist tetap dimuat: font default teks di strip cetak (template engine). */
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource/geist-mono/400.css";
@@ -24,7 +24,7 @@
   --muted: #8a8883;
   --line-soft: #d6d3cc;
 
-  /* v4 "Lembut" (DECISIONS #341, docs/design/v4/DESIGN.md): menggantikan v2 per layar. Nama berbeda dari v2
+  /* v4 "Lembut" (DECISIONS #342, docs/design/v4/DESIGN.md): menggantikan v2 per layar. Nama berbeda dari v2
      supaya layar yang belum dipindah tidak ikut berubah. */
   --canvas: #f2f3ef;
   --surface: #fcfcfa;
