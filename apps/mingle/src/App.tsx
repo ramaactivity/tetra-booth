@@ -7,6 +7,7 @@ import { loadMingleEvent, type MingleEvent, renderStrip } from "./bundle";
 import { type CameraInfo, createCamera } from "./camera";
 import { type DeskState, startDesk } from "./desk";
 import { Camera } from "./screens/Camera";
+import { Crew } from "./screens/Crew";
 import { Desk } from "./screens/Desk";
 import { Events } from "./screens/Events";
 import { Live } from "./screens/Live";
@@ -33,6 +34,7 @@ type Screen =
   | { name: "desk"; device: PairResponse }
   | { name: "camera"; device: PairResponse; event: MingleEvent }
   | { name: "live"; device: PairResponse; event: MingleEvent; info: CameraInfo }
+  | { name: "crew"; device: PairResponse; event: MingleEvent; info: CameraInfo }
   | {
       name: "result";
       device: PairResponse;
@@ -193,7 +195,21 @@ export function App() {
           desk={desk}
           composing={composing}
           onShoot={() => void camera.capture().then(shoot)}
-          onCrew={() => setScreen({ name: "events", device: screen.device })}
+          onCrew={() => setScreen({ ...screen, name: "crew" })}
+        />
+      )}
+      {screen.name === "crew" && (
+        <Crew
+          device={screen.device.name}
+          deviceToken={screen.device.token}
+          event={screen.event}
+          info={screen.info}
+          upload={upload}
+          desk={desk}
+          onBack={() => setScreen({ ...screen, name: "live" })}
+          onEvents={() => setScreen({ name: "events", device: screen.device })}
+          onDesk={() => setScreen({ name: "desk", device: screen.device })}
+          onReprint={() => printer.current?.kick()}
         />
       )}
       {screen.name === "result" && (

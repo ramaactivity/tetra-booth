@@ -1,8 +1,15 @@
 import { registerPlugin } from "@capacitor/core";
 import { files, kv } from "@tetra/platform-capacitor";
-import { HUB_FIND_PORT, HUB_HELLO, HUB_PORT, HubFound, HubStatus } from "@tetra/shared";
+import {
+  HUB_FIND_PORT,
+  HUB_HELLO,
+  HUB_PORT,
+  HubFound,
+  HubJobStates,
+  HubStatus,
+} from "@tetra/shared";
 import { z } from "zod";
-import { listAllSessions, type SessionManifest } from "./sessions";
+import { listAllSessions, printJobs, type SessionManifest } from "./sessions";
 
 /**
  * Meja cetak (MG5): tablet mengirim hasil cetak ke laptop printer Tetra Booth lewat WiFi lokal, memakai protokol
@@ -25,6 +32,52 @@ export type DeskState = { target: DeskTarget | null; check: DeskCheck; pending: 
 const KEY = "desk";
 // ponytail: satu kunci kv per sesi tercetak (ratusan per acara); pindah ke satu berkas per acara kalau Preferences melambat.
 const sentKey = (id: string) => `desk-sent:${id}`;
+/** Hasil akhir job dari laptop printer (`GET /jobs`): {status, error}; ditulis sekali saat final. */
+const doneKey = (id: string) => `desk-done:${id}`;
+const FINAL = new Set(["done", "reprinted", "failed", "dismissed"]);
+
+/** Status cetak satu job untuk mode crew (M07). */
+export type PrintState =
+  | { kind: "none" }
+  | { kind: "waiting" }
+  | { kind: "sent" }
+  | { kind: "done" }
+  | { kind: "failed"; error: string | null };
+
+export async function printState(jobId: string): Promise<PrintState> {
+  const done = await kv.get(doneKey(jobId));
+  if (done) {
+    const d = JSON.parse(done) as { status: string; error: string | null };
+    return d.status === "failed" || d.status === "dismissed"
+      ? { kind: "failed", error: d.error }
+      : { kind: "done" };
+  }
+  return (await kv.get(sentKey(jobId))) ? { kind: "sent" } : { kind: "waiting" };
+}
+
+/** Status cetak sesi = job terakhirnya (Cetak lagi menggantikan hasil sebelumnya). */
+export async function sessionPrint(m: SessionManifest): Promise<PrintState> {
+  const last = printJobs(m).at(-1);
+  return last ? printState(last) : { kind: "none" };
+}
+
+/** Tanyakan hasil job yang sudah terkirim tapi belum final (maks 100 per panggilan). */
+async function pollResults(d: DeskTarget, from: string, ids: string[]) {
+  const open: string[] = [];
+  for (const id of ids) if (!(await kv.get(doneKey(id)))) open.push(id);
+  if (!open.length) return;
+  try {
+    const r = await call(`${d.url}/jobs?ids=${open.slice(0, 100).join(",")}`, {
+      headers: headers(d.key, from),
+    });
+    if (!r.ok) return;
+    const st = HubJobStates.parse(await r.json());
+    for (const [id, s] of Object.entries(st))
+      if (FINAL.has(s.status)) await kv.set(doneKey(id), JSON.stringify(s));
+  } catch {
+    // Laptop printer tidak terjangkau: dicoba lagi di putaran berikutnya.
+  }
+}
 const TIMEOUT_MS = 4000;
 const POLL_MS = 5000;
 
@@ -98,7 +151,12 @@ export const loadDesk = async () => {
 export const saveDesk = (d: DeskTarget | null) => kv.set(KEY, JSON.stringify(d));
 
 /** Kirim satu lembar. true = diterima laptop printer (atau sudah pernah diterima). */
-async function send(d: DeskTarget, from: string, m: SessionManifest): Promise<boolean | "badkey"> {
+async function send(
+  d: DeskTarget,
+  from: string,
+  m: SessionManifest,
+  jobId: string,
+): Promise<boolean | "badkey"> {
   const data = await files.read(`sessions/${m.id}/strip.jpg`);
   let r: Response;
   try {
@@ -107,7 +165,7 @@ async function send(d: DeskTarget, from: string, m: SessionManifest): Promise<bo
       headers: {
         ...headers(d.key, from),
         "content-type": "image/jpeg",
-        "x-tetra-job": m.id,
+        "x-tetra-job": jobId,
         "x-tetra-copies": "1",
         "x-tetra-paper": m.paper,
         "x-tetra-label": m.pickupCode,
@@ -136,9 +194,13 @@ export function startDesk(from: () => string, onState: (s: DeskState) => void) {
     running = true;
     clearTimeout(timer);
     try {
-      const all = (await listAllSessions()).filter((m) => m.print === "queued").reverse();
-      const todo: SessionManifest[] = [];
-      for (const m of all) if (!(await kv.get(sentKey(m.id)))) todo.push(m);
+      const all = (await listAllSessions()).reverse();
+      const todo: { m: SessionManifest; job: string }[] = [];
+      const sent: string[] = [];
+      for (const m of all)
+        for (const job of printJobs(m))
+          if (await kv.get(sentKey(job))) sent.push(job);
+          else todo.push({ m, job });
       let target = await loadDesk();
       if (!target) return onState({ target, check: null, pending: todo.length });
       let check = await checkDesk(target.url, target.key, from());
@@ -153,13 +215,16 @@ export function startDesk(from: () => string, onState: (s: DeskState) => void) {
       }
       let left = todo.length;
       if (check && check !== "badkey")
-        for (const m of todo) {
-          const ok = await send(target, from(), m);
+        for (const { m, job } of todo) {
+          const ok = await send(target, from(), m, job);
           if (ok === "badkey") check = "badkey";
           if (ok !== true) break;
-          await kv.set(sentKey(m.id), "1");
+          await kv.set(sentKey(job), "1");
+          sent.push(job);
           left--;
         }
+      // Hasil cetak (selesai/gagal) untuk riwayat mode crew; yang terbaru dulu.
+      if (check && check !== "badkey") await pollResults(target, from(), sent.reverse());
       onState({ target, check, pending: left });
     } finally {
       running = false;

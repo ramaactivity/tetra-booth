@@ -5,7 +5,7 @@ import { copy } from "../copy";
 
 const t = copy.result;
 /** Halaman tamu `/s/{id}` (sama dengan booth); QR bisa di-scan sebelum foto terunggah (desain B02). */
-const GUEST_BASE = "https://booth.tetraphoto.com/s/";
+export const GUEST_BASE = "https://booth.tetraphoto.com/s/";
 
 /**
  * M05: hasil berbingkai + QR + nomor ambil cetakan (mockup v3, panel peach seperti A08). Kembali ke kamera sendiri

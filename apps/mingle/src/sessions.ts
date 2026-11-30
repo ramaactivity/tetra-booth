@@ -15,6 +15,8 @@ export const SessionManifest = z.object({
   createdAt: z.string(),
   /** Fotografer menekan Cetak (atau cetak otomatis acara); dikirim ke meja cetak oleh `desk.ts` (MG5). */
   print: z.enum(["no", "queued"]).default("no"),
+  /** Cetak lagi dari mode crew (M07): tiap kali = job baru `{id}-r{n}` (laptop printer menolak id yang sama). */
+  reprints: z.number().int().min(0).default(0),
   /** Kertas cetak dari layout acara (dikirim ke laptop printer). */
   paper: PaperSchema.default("4R"),
   /** Aset unggahan (hasil buildOutputs booth-core), dibuat sekali di belakang layar. */
@@ -49,6 +51,7 @@ export const newManifest = (
   pickupCode,
   createdAt: new Date().toISOString(),
   print: o.autoPrint ? "queued" : "no",
+  reprints: 0,
   paper: o.paper,
   uploaded: false,
 });
@@ -78,6 +81,17 @@ export async function updateManifest(id: string, patch: Partial<SessionManifest>
 }
 
 export const requestPrint = (id: string) => updateManifest(id, { print: "queued" });
+
+/** Cetak lagi (mode crew): tambah satu job cetak; dikirim antrean meja cetak seperti cetakan pertama. */
+export async function requestReprint(m: SessionManifest) {
+  await updateManifest(m.id, { reprints: m.reprints + 1 });
+}
+
+/** Job cetak sesi ini, urut: cetakan pertama (kalau ditandai Cetak), lalu tiap Cetak lagi. */
+export const printJobs = (m: SessionManifest) => [
+  ...(m.print === "queued" ? [m.id] : []),
+  ...Array.from({ length: m.reprints }, (_, i) => `${m.id}-r${i + 1}`),
+];
 
 /** Buang jepretan (mata tertutup dsb.). MG4: sesi yang sudah terunggah tidak dibuang dari sini. */
 export const discardSession = (id: string) => files.remove(dir(id));

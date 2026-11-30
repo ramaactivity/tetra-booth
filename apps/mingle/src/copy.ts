@@ -143,6 +143,72 @@ export const copy = {
       none: (left: number) => `${left} antre cetak`,
     },
   },
+  /** M07 mode crew (mockup v4 `docs/design/mingle/v4-lembut/m07-crew.html`). */
+  crew: {
+    title: "Mode crew",
+    lead: "Riwayat foto, cetak lagi, ganti acara, cek kamera dan meja cetak. Tamu tidak bisa masuk ke sini.",
+    forgot:
+      "Lupa PIN? Minta admin membuka Booth, pilih tablet ini, lalu Lupa PIN. Ketik kode 6 angka darurat yang dibacakan admin.",
+    pin: "PIN crew",
+    pinDigits: "4 angka",
+    newPin: "Buat PIN crew",
+    newPinLead: "Pertama kali masuk: buat PIN 4 angka untuk tablet ini. Bagikan hanya ke crew.",
+    resetLead: "Kode darurat diterima. Buat PIN baru 4 angka untuk tablet ini.",
+    wrong: "PIN salah. Coba lagi.",
+    enter: "Masuk",
+    save: "Simpan",
+    del: "Hapus",
+    back: "Kembali ke kamera",
+    toHistory: "Riwayat",
+    history: "Riwayat jepretan",
+    newest: "Terbaru dulu",
+    empty: "Belum ada jepretan di acara ini.",
+    count: (n: number) => `${n} foto`,
+    camera: "Tersambung",
+    desk: {
+      none: "Belum ada meja cetak",
+      noneSub: "Sambungkan supaya bisa mencetak",
+      ok: "Tersambung",
+      off: "Tidak terjangkau",
+      badkey: "Kode printer salah",
+      change: "Ubah",
+    },
+    upload: {
+      done: "Semua foto sudah di galeri tamu",
+      pending: (n: number) => `${n} foto menunggu unggah`,
+      offline: (n: number) => `${n} foto belum terunggah, tablet offline`,
+    },
+    switchEvent: "Ganti acara",
+    failedTitle: (code: string, more: number) =>
+      more ? `${code} dan ${more} lainnya belum tercetak` : `${code} belum tercetak`,
+    failedSub: (where: string, error: string | null) =>
+      `${error ? `${error} di ${where}` : `Gagal di ${where}`}. Bereskan printer dulu, lalu cetak lagi.`,
+    reprint: "Cetak lagi",
+    showQr: "Tampilkan QR lagi",
+    hideQr: "Sembunyikan QR",
+    pickup: "Nomor ambil",
+    chip: {
+      none: "Belum dicetak",
+      waiting: "Antre cetak",
+      sent: "Sedang dicetak",
+      done: "Tercetak",
+      failed: "Cetak gagal",
+    },
+    fact: {
+      none: "Belum dicetak.",
+      waiting: (desk: string | null) =>
+        desk
+          ? `Menunggu dikirim ke ${desk}.`
+          : "Belum ada meja cetak. Sambungkan dulu dari Riwayat.",
+      sent: (desk: string) => `Terkirim ke ${desk}, sedang dicetak.`,
+      done: "Sudah tercetak.",
+      failed: (error: string | null) =>
+        `Cetak gagal${error ? `: ${error}` : ""}. Belum ada lembar yang keluar.`,
+      uploaded: "Sudah di galeri tamu.",
+      notUploaded: "Belum terunggah ke galeri tamu.",
+      reprints: (n: number) => `Dicetak lagi ${n} kali.`,
+    },
+  },
   result: {
     scan: "Scan untuk simpan fotomu",
     pickup: "Nomor cetakanmu",

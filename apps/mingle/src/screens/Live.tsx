@@ -168,7 +168,13 @@ export function Live({
       </div>
 
       {recent.length > 0 && (
-        <div className="absolute right-[56px] bottom-[40px] size-[150px]">
+        // Ketuk tumpukan foto = mode crew (riwayat & cetak lagi, M07; masukan Rama 30 Nov).
+        <button
+          type="button"
+          aria-label={t.crew}
+          onClick={onCrew}
+          className="absolute right-[56px] bottom-[40px] size-[150px]"
+        >
           {recent
             .slice(0, 3)
             .reverse()
@@ -189,7 +195,7 @@ export function Live({
                 />
               </span>
             ))}
-        </div>
+        </button>
       )}
 
       {composing && (
