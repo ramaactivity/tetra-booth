@@ -7,7 +7,8 @@ Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + tes
 ## MG0 — Persiapan (tanpa kode fitur)
 - [x] Rama menyetujui jalur paralel Mingle (pengecualian aturan #11) → DECISIONS + ubah `CLAUDE.md` #11. _(30 Nov 2026, DECISIONS #328)_
 - [x] Rama mengecek versi Android & MIUI/HyperOS di tablet dan firmware GH5. _(30 Nov 2026: tablet ternyata **Xiaomi Pad 6**, Android 13, MIUI Pad Global 14.0.5, update tersedia; GH5 sudah firmware terbaru)_
-- [ ] Putuskan update tablet ke HyperOS sebelum MG1 atau tidak (saran: update sekarang supaya semua uji jalan di sistem final, lalu matikan update otomatis selama musim acara).
+- [x] Putuskan update tablet ke HyperOS sebelum MG1. _(30 Nov 2026: Rama pilih update dulu)_
+- [ ] Rama meng-update Pad 6 ke HyperOS, lalu mematikan update otomatis; catat versi HyperOS & Android barunya di sini sebelum MG1.
 - [ ] Claude memasang JDK, Android command-line tools, platform-tools (adb), dan NDK di Mac tanpa sudo; catat versinya.
 - [ ] Rama menyalakan USB debugging di Pad 6 (dipandu langkah demi langkah), tablet terdeteksi `adb devices`.
 
