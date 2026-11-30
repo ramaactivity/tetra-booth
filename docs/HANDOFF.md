@@ -293,6 +293,7 @@ Selesai: kata sandi admin, CORS R2, `CRON_SECRET` (cron menolak tanpa secret: 40
 
 | Tanggal | Mesin | Catatan |
 |---|---|---|
+| 2026-11-30 | Mac | Booth 0.6.50 dirilis (latest.json). Kritik alur tamu event (26/40) → `docs/reports/2026-11-30-kritik-alur-tamu-event.md`; cermin hasil foto kembali mati + 6 perbaikan alur tamu (DECISIONS #340); mockup v3 seluruh alur tamu sedang dibuat untuk dinilai Rama (`docs/design/booth-v3/`). |
 | 2026-11-30 | Mac | Mingle MG5 meja cetak: tablet mengirim ke printer bersama #261 (UDP + kode 4 angka, layar Meja cetak, status cetak di live view, label nomor ambil di antrean laptop). Diuji emulator → pusat printer asli: hash identik, putus-sambung tanpa dobel (DECISIONS #338, #339). Sisa MG5: uji Wi-Fi 10 menit dengan Pad 6 + DNP asli. |
 | 2026-11-30 | Mac | Riset pesaing OurBooth/Zabooth/LumaBooth → `docs/mingle/06-RISET-PESAING.md` (OurBooth = libgphoto2 2.5.34 + fd USB seperti #330; LumaBooth Android tanpa DSLR; rekomendasi menunggu Rama). MG4 selesai: admin pilih desain cetak Mingle + lama layar hasil + cetak otomatis, bundle `mingleLayout` (DECISIONS #337). Catatan: CI men-skip 74/77 e2e web, jalankan e2e admin lokal setelah ubah Pengaturan event. Berikutnya: MG5 meja cetak. |
 | 2026-11-30 | Mac | Mingle MG4 unggah: migrasi 0039 (source mingle), galeri/TV/ZIP ikut Mingle, antrean unggah tablet. Uji native ke produksi menemukan PUT biner CapacitorHttp merusak JPEG → body jadi `File`; ulang: 10/10 objek R2 cocok, halaman tamu tampil (DECISIONS #335). Sisa MG4: admin pilih frame Mingle + `events.settings.mingle`. |

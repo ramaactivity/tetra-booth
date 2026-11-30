@@ -28,7 +28,7 @@ const OFFSET_MID = 6.665;
 const DEFAULTS: DeviceSettings = {
   printOffsetY: OFFSET_MID,
   mirrorLiveView: true,
-  mirrorPhoto: true,
+  mirrorPhoto: false,
   afBeforeCapture: false,
   role: "booth",
 };

@@ -123,7 +123,9 @@ export function Review({
         </Button>
       </div>
       {big && zoom !== null && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center p-12">
+        // `fixed` di dalam Stage yang diskalakan = selebar kanvas Stage, bukan jendela: ukur pakai cqw/cqh (vw/vh
+        // ikut ukuran jendela asli lalu diskalakan lagi → terlalu kecil di 1366×768).
+        <div className="fixed inset-0 z-40 flex items-center justify-center p-12 [container-type:size]">
           <button
             type="button"
             aria-label={copy.review.back}
@@ -133,7 +135,7 @@ export function Review({
           <div
             style={{
               aspectRatio: aspects[zoom] ?? 1.5,
-              width: `min(92vw, calc(84vh * ${aspects[zoom] ?? 1.5}))`,
+              width: `min(100cqw, calc(88cqh * ${aspects[zoom] ?? 1.5}))`,
             }}
             className="pointer-events-none relative overflow-hidden rounded-[20px] border-[2.5px] border-white"
           >

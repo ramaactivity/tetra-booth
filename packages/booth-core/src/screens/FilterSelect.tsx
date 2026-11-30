@@ -12,16 +12,23 @@ import { Done, Logo } from "../ui";
 export function FilterSelect({
   photoUrl,
   filters,
+  onPick,
   onChoose,
   onBack,
 }: {
   photoUrl: string;
   filters: readonly string[];
+  /** Pilihan terakhir tamu: dipakai kalau waktu layar habis sebelum tamu menekan lanjut. */
+  onPick: (id: string) => void;
   onChoose: (id: string) => void;
   onBack: () => void;
 }) {
   const options = PHOTO_FILTERS.filter((f) => f.id === "normal" || filters.includes(f.id));
   const [picked, setPicked] = useState("normal");
+  const pick = (id: string) => {
+    setPicked(id);
+    onPick(id);
+  };
   return (
     <main className="flex h-full w-full flex-col gap-10 bg-paper px-[100px] py-16 portrait:px-12">
       <Logo />
@@ -37,7 +44,7 @@ export function FilterSelect({
               type="button"
               data-testid="filter-card"
               aria-pressed={on}
-              onClick={() => setPicked(f.id)}
+              onClick={() => pick(f.id)}
               style={{ ["--under" as string]: on ? "var(--mint)" : "#fff" }}
               className={`pressable layered relative flex flex-col gap-4 rounded-[28px] border-[2.5px] border-ink p-5 [--lx:10px] ${on ? "bg-mint-soft" : "bg-white"}`}
             >

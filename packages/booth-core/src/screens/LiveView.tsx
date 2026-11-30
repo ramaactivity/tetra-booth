@@ -88,9 +88,12 @@ export function LiveView({
         // Penghitung frame (tanpa render ulang): e2e memastikan live view tidak beku antar foto (#269).
         canvas.dataset.frames = String(Number(canvas.dataset.frames ?? 0) + 1);
         frameCb.current?.(frame);
+        // Piksel layar sungguhan: clientWidth masih satuan Stage (sebelum diskalakan), jadi di laptop 1920 skala 125%
+        // kanvas jadi ±56% lebih besar dari yang tampil. getBoundingClientRect sudah termasuk skala Stage.
         const dpr = window.devicePixelRatio || 1;
-        const cw = Math.round(canvas.clientWidth * dpr);
-        const ch = Math.round(canvas.clientHeight * dpr);
+        const box = canvas.getBoundingClientRect();
+        const cw = Math.round(box.width * dpr);
+        const ch = Math.round(box.height * dpr);
         if (canvas.width !== cw || canvas.height !== ch) {
           canvas.width = cw;
           canvas.height = ch;

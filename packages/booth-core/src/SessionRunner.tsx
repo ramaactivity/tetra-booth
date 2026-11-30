@@ -1,5 +1,5 @@
 import { filterCss, newSessionId, printPaper } from "@tetra/shared";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { composeStrip, designPreview, renderWebPiece, shotsPerSession } from "./compose";
 import { copy } from "./copy";
 import { CountdownRecorder, recorderMime } from "./countdownVideo";
@@ -231,8 +231,9 @@ export function SessionRunner({
   // biome-ignore lint/correctness/useExhaustiveDependencies: s.resumes memasang ulang timer preview setelah "Lanjut" (#254).
   useEffect(() => {
     const tapMs = fast ? FAST_TAP_MS : DEMO_TAP_MS;
-    const after = (ms: number, e: SessionEvent) => {
-      const t = setTimeout(() => dispatch(e), ms);
+    /** `e` boleh fungsi: event dibentuk saat waktu habis (mis. filter terakhir yang dipilih tamu). */
+    const after = (ms: number, e: SessionEvent | (() => SessionEvent)) => {
+      const t = setTimeout(() => dispatch(typeof e === "function" ? e() : e), ms);
       return () => clearTimeout(t);
     };
     switch (s.phase) {
@@ -266,10 +267,10 @@ export function SessionRunner({
       case "filter":
         return s.held
           ? undefined
-          : after(demo ? tapMs : cfg.reviewTimeoutSec * 1000, {
+          : after(demo ? tapMs : cfg.reviewTimeoutSec * 1000, () => ({
               type: "FILTER_CHOSEN",
-              filter: "normal",
-            });
+              filter: picked.current,
+            }));
       case "print_select":
         return demo ? after(tapMs, { type: "PRINTS_SELECTED", count: 1 }) : undefined;
       case "qr":
@@ -399,6 +400,12 @@ export function SessionRunner({
    * dulu (tanpa strip) supaya tetap ada di galeri — dulu hilang (audit 27 Nov). Sekali per sesi.
    */
   const finished = useRef<string | null>(null);
+  /** Filter terakhir yang diketuk tamu di layar filter (dipakai kalau waktu layar habis). */
+  const picked = useRef("normal");
+  // Tiap masuk layar filter mulai dari Normal (sama dengan layarnya), bukan sisa tamu/kunjungan sebelumnya.
+  useEffect(() => {
+    if (s.phase === "filter") picked.current = "normal";
+  }, [s.phase]);
   const finish = (st: SessionState, printed: number) => {
     const id = st.sessionId;
     const photos = st.photos.filter((x): x is Photo => x !== null);
@@ -519,12 +526,11 @@ export function SessionRunner({
         />
       )}
       {/* printing → qr satu layar (A8): jangan animasi masuk dua kali. */}
-      <div
+      <ScreenEnter
         key={s.phase === "printing" ? "qr" : gallery && s.phase === "attract" ? "gallery" : s.phase}
-        className="absolute inset-0 animate-[enter_250ms_ease-out]"
       >
         {screen()}
-      </div>
+      </ScreenEnter>
       {/* Photobox: jeda tidak ditawarkan karena memotong waktu sesi yang dibayar (#256). */}
       {(s.phase === "countdown" || s.phase === "preview") && !demo && s.deadline === null && (
         <PauseControl
@@ -684,7 +690,13 @@ export function SessionRunner({
         return <Paid amount={paidAmount} name={chosen?.name ?? ""} seconds={PAID_SEC} />;
       case "mirror":
         return (
-          <Mirror seconds={cfg.mirrorSec} live={live} onStart={send({ type: "MIRROR_DONE" })} />
+          <Mirror
+            key={s.resumes}
+            seconds={cfg.mirrorSec}
+            live={live}
+            held={s.held}
+            onStart={send({ type: "MIRROR_DONE" })}
+          />
         );
       case "countdown":
         return (
@@ -715,6 +727,9 @@ export function SessionRunner({
           <FilterSelect
             photoUrl={s.photos.find((x) => x)?.url ?? ""}
             filters={cfg.filters}
+            onPick={(filter) => {
+              picked.current = filter;
+            }}
             onChoose={(filter) => dispatch({ type: "FILTER_CHOSEN", filter })}
             onBack={() => dispatch({ type: "BACK" })}
           />
@@ -797,4 +812,22 @@ function useDesignPreviews(event: BoothEvent, active: boolean) {
     })();
   }, [active, event]);
   return urls;
+}
+
+/** Jeda sentuhan di awal tiap layar tamu: ketuk dobel tamu yang gugup tidak menekan tombol di layar berikutnya. */
+const ENTER_GUARD_MS = 300;
+
+function ScreenEnter({ children }: { children: ReactNode }) {
+  const [guard, setGuard] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setGuard(false), ENTER_GUARD_MS);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div
+      className={`absolute inset-0 animate-[enter_250ms_ease-out] ${guard ? "pointer-events-none" : ""}`}
+    >
+      {children}
+    </div>
+  );
 }

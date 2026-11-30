@@ -1038,7 +1038,7 @@ export const copy = {
         },
         mirrorPhoto: {
           label: "Cermin di hasil foto",
-          hint: "Hasil foto sama dengan yang tamu lihat di layar (tulisan ikut terbalik). Biasanya nyala.",
+          hint: "Hasil foto ikut terbalik seperti layar: tulisan di backdrop, logo, dan kaos tercetak terbalik. Biasanya mati.",
         },
       },
       afHint: "Kamera fokus ulang di awal tiap hitung mundur.",

@@ -28,15 +28,29 @@ export function ShotProgress({
   );
 }
 
+/**
+ * Tinggi kolom thumbnail yang aman. Kolom di tengah (540); Jeda mulai 908 px, Batal berakhir 112 px → setengah
+ * tinggi maks. 368 → 736, dikurangi jarak napas = 700.
+ */
+const THUMBS_SPACE = 700;
+
 /** Thumbnail samping: selesai = foto + ✓, aktif = butter, belum = putus-putus. */
 function Thumbs({ photos, index }: { photos: (Photo | null)[]; index: number }) {
-  const box = "flex h-[134px] w-[200px] items-center justify-center rounded-2xl border-ink";
+  // Muat di antara tombol Batal (atas, s.d. 112 px) dan Jeda (bawah, mulai 908 px) di kanvas 1080: desain 5+ foto
+  // dulu menabrak keduanya. Kotak mengecil sesuai jumlah foto, maks. 134 px seperti semula.
+  const gap = photos.length > 4 ? 12 : 18;
+  const h = Math.min(134, Math.floor((THUMBS_SPACE - gap * (photos.length - 1)) / photos.length));
+  const box = "flex items-center justify-center rounded-2xl border-ink";
   return (
-    <div className="absolute top-1/2 left-11 flex -translate-y-1/2 flex-col gap-[18px] portrait:hidden">
+    <div
+      style={{ gap }}
+      className="absolute top-1/2 left-11 flex -translate-y-1/2 flex-col portrait:hidden"
+    >
       {photos.map((p, i) => (
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: urutan slot tetap
           key={i}
+          style={{ height: h, width: Math.round((h * 200) / 134) }}
           className={`${box} ${
             i === index
               ? "border-[3px] bg-butter text-2xl font-extrabold"

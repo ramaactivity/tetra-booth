@@ -253,8 +253,9 @@ export const config: BoothConfig = {
   guestUrl: process.env.TETRA_GUEST_URL ?? "https://booth.tetraphoto.com",
   ...(device.webcamId ? { webcamId: device.webcamId } : {}),
   mirrorLiveView: device.mirrorLiveView ?? true,
-  // Bawaan nyala (Rama 14 Okt): hasil foto sama dengan yang tamu lihat di layar cermin.
-  mirrorPhoto: device.mirrorPhoto ?? true,
+  // Bawaan mati lagi (Rama 30 Nov, menggantikan 14 Okt): tulisan di backdrop, logo klien, dan kaos harus tercetak
+  // benar. Layar tetap cermin (mirrorLiveView); crew masih bisa menyalakan cermin hasil per booth.
+  mirrorPhoto: device.mirrorPhoto ?? false,
   ...(flags.value("role") === "stage" ? { role: "stage" as const } : {}),
   ...(flags.value("role") === "print" ? { role: "print" as const } : {}),
   ...(flags.value("role") === "display" ? { role: "display" as const } : {}),
@@ -322,7 +323,7 @@ export const deviceNow: DeviceSettings = {
   camera: config.camera,
   ...(device.webcamId ? { webcamId: device.webcamId } : {}),
   mirrorLiveView: config.mirrorLiveView ?? true,
-  mirrorPhoto: config.mirrorPhoto ?? true,
+  mirrorPhoto: config.mirrorPhoto ?? false,
   afBeforeCapture: !!device.afBeforeCapture,
   ...(config.camera === "hotfolder" && flags.value("hot-folder")
     ? { hotFolder: flags.value("hot-folder") }

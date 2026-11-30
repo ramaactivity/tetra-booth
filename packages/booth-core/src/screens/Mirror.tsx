@@ -12,17 +12,21 @@ const t = copy.mirror;
 export function Mirror({
   seconds,
   live,
+  held,
   onStart,
 }: {
   seconds: number;
   live: boolean;
+  /** Dialog Batal terbuka: timer sesi berhenti, angka ikut berhenti (lanjut = layar di-key ulang, mulai penuh). */
+  held: boolean;
   onStart: () => void;
 }) {
   const [left, setLeft] = useState(seconds);
   useEffect(() => {
+    if (held) return;
     const t = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [held]);
   return (
     <div className="absolute inset-0">
       <p className="absolute top-10 left-1/2 -translate-x-1/2 rounded-[22px] border-[2.5px] border-ink bg-butter/90 px-10 py-4 text-center text-[44px] leading-none font-extrabold tracking-[-0.02em] whitespace-nowrap">
