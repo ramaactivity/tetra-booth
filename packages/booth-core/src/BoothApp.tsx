@@ -245,21 +245,36 @@ export function BoothApp({
         )}
         {!p.printStation && <GuestPrinter event={event} />}
         {/* Stage (#178) belum mencetak: peringatan printer booth tidak relevan. */}
-        {alert && !p.stage && (
-          <p
-            className="absolute bottom-6 left-6 flex h-12 items-center gap-3 rounded-full bg-surface px-5 text-[20px] font-medium text-graphite shadow-soft"
-            role="status"
-            data-testid="printer-alert"
-          >
-            <span
-              className={`size-3 rounded-full ${alert.ok ? "bg-sage-deep" : "bg-blush-deep"}`}
-            />
-            {alert.message}
-          </p>
-        )}
+        {alert && !p.stage && <PrinterDot ok={!!alert.ok} message={alert.message} />}
         {!start && <UnsentNotice />}
         {notice}
       </Stage>
     </div>
+  );
+}
+
+/**
+ * Status printer diskret di layar tamu (mockup v4 11, #342): tamu hanya melihat titik kecil (hijau = aman, merah bata =
+ * perlu dicek), jadi tidak cemas atau memanggil crew di tengah sesi. Crew mengetuk titik → pesan tampil 5 detik.
+ * Pesan tetap ada untuk pembaca layar.
+ */
+function PrinterDot({ ok, message }: { ok: boolean; message: string }) {
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (!peek) return;
+    const t = setTimeout(() => setPeek(false), 5000);
+    return () => clearTimeout(t);
+  }, [peek]);
+  return (
+    <button
+      type="button"
+      data-testid="printer-alert"
+      aria-label={message}
+      onClick={() => setPeek(true)}
+      className={`absolute bottom-4 left-4 flex h-14 items-center gap-3 rounded-full px-4 text-[20px] font-medium text-graphite transition-colors ${peek ? "bg-surface shadow-soft" : ""}`}
+    >
+      <span className={`size-4 shrink-0 rounded-full ${ok ? "bg-sage-deep" : "bg-blush-deep"}`} />
+      <span className={peek ? "" : "sr-only"}>{message}</span>
+    </button>
   );
 }
