@@ -109,16 +109,15 @@ export function LiveView({
         if (aspect) {
           g.setTransform(1, 0, 0, 1, 0, 0);
           const r = guideRect(width, height, cw, ch, aspect, fit);
-          g.fillStyle = "rgba(29, 29, 27, 0.55)";
+          // v4: luar bingkai cetak diredupkan graphite 40%, garis tipis padat (bukan putus-putus tebal).
+          g.fillStyle = "rgba(35, 39, 43, 0.4)";
           g.fillRect(0, 0, cw, r.y);
           g.fillRect(0, r.y + r.h, cw, ch - r.y - r.h);
           g.fillRect(0, r.y, r.x, r.h);
           g.fillRect(r.x + r.w, r.y, cw - r.x - r.w, r.h);
-          g.strokeStyle = "#ffffff";
-          g.lineWidth = 4 * dpr;
-          g.setLineDash([18 * dpr, 12 * dpr]);
+          g.strokeStyle = "rgba(252, 252, 250, 0.85)";
+          g.lineWidth = 2 * dpr;
           g.strokeRect(r.x, r.y, r.w, r.h);
-          g.setLineDash([]);
         }
         const ov = overlayRef.current;
         if (ov?.grid || ov?.safe) {
@@ -165,7 +164,10 @@ export function LiveView({
       <canvas ref={ref} data-testid="liveview" className="absolute inset-0 h-full w-full bg-ink" />
       {/* Kamera tanpa live view (hot folder): arahkan tamu ke kamera. */}
       {!hasFrame && (
-        <p className="absolute bottom-36 left-1/2 -translate-x-1/2 rounded-full border-[2.5px] border-ink bg-white px-8 py-3.5 text-[26px] font-extrabold whitespace-nowrap">
+        <p
+          data-testid="no-live-hint"
+          className="absolute bottom-40 left-1/2 flex h-[72px] -translate-x-1/2 items-center rounded-full bg-surface px-9 text-[32px] font-medium whitespace-nowrap text-graphite shadow-over"
+        >
           {copy.countdown.lookAtCamera}
         </p>
       )}

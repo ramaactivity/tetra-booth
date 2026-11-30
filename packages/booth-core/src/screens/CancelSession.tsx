@@ -1,6 +1,7 @@
-import { Button } from "@tetra/ui";
 import { Play, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { copy } from "../copy";
+import { V4Button } from "../v4";
 
 const t = copy.cancel;
 
@@ -15,46 +16,53 @@ export function CancelButton({
   onClick,
 }: {
   disabled?: boolean;
-  /** Cek foto / filter: kiri atas dipakai logo tetra, kanan atas kosong (#283). */
+  /** Layar kertas (cek foto / filter): tombol kedua kecil di atas; tanpa ini = layar live view, kanan bawah (v4). */
   right?: boolean;
   onClick: () => void;
 }) {
   return (
-    <Button
-      variant="plain"
+    <V4Button
+      kind={right ? "secondary" : "live"}
+      small={right}
       disabled={disabled}
-      // Kiri atas: kanan atas dipakai angka hitung mundur (tertutup, Rama 15 Okt) dan hotspot crew.
-      className={`absolute top-10 z-20 h-[72px] rounded-[20px] bg-white/85! px-6 text-[24px] ${right ? "right-[120px]" : "left-10"}`}
+      // v4 (#342): live view = kanan bawah di samping Tunggu dulu (atas untuk cincin & info, wajah bebas);
+      // layar kertas = kanan atas (kiri atas dipakai logo), menjauhi hotspot crew 72 px di pojok.
+      className={`absolute z-20 ${right ? "top-10 right-[120px]" : "right-10 bottom-10"}`}
       onClick={onClick}
     >
-      <X size={24} strokeWidth={2.5} />
+      <X size={right ? 26 : 32} strokeWidth={2} />
       {t.button}
-    </Button>
+    </V4Button>
+  );
+}
+
+/** Kartu dialog v4 di atas layar yang diredupkan (batal & jeda). */
+export function DialogCard({ children }: { children: ReactNode }) {
+  return (
+    <div className="absolute inset-0 z-40 grid place-items-center bg-graphite/45">
+      <div className="w-[1040px] max-w-[calc(100%-96px)] rounded-[40px] bg-surface p-16 text-graphite shadow-float">
+        {children}
+      </div>
+    </div>
   );
 }
 
 /** Konfirmasi batal. Sesi ditahan selama tampil: timer berhenti, kamera tidak memotret. "Lanjut foto" = bawaan. */
 export function CancelConfirm({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
   return (
-    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-6 bg-ink/55">
-      <p className="rounded-[22px] border-[2.5px] border-ink bg-white px-10 py-5 text-center text-[42px] leading-tight font-extrabold">
-        {t.title}
-        <span className="mt-1 block text-[24px] font-semibold text-text-2">{t.sub}</span>
-      </p>
-      <div className="flex gap-6">
-        <Button
-          variant="plain"
-          className="h-[112px] w-[400px] rounded-3xl bg-white! text-[32px]"
-          onClick={onYes}
-        >
-          <X size={32} strokeWidth={2.5} />
+    <DialogCard>
+      <h2 className="text-[56px] leading-[1.08] font-semibold tracking-[-0.025em]">{t.title}</h2>
+      <p className="mt-4 text-[32px] leading-[1.4] text-graphite-2">{t.sub}</p>
+      <div className="mt-12 grid grid-cols-2 gap-5">
+        <V4Button kind="secondary" className="h-[120px]! text-blush-deep" onClick={onYes}>
+          <X size={32} strokeWidth={2} />
           {t.yes}
-        </Button>
-        <Button className="h-[112px] w-[400px] rounded-3xl text-[32px]" onClick={onNo}>
-          <Play size={30} strokeWidth={2.5} fill="currentColor" />
+        </V4Button>
+        <V4Button onClick={onNo}>
+          <Play size={32} strokeWidth={2} fill="currentColor" />
           {t.no}
-        </Button>
+        </V4Button>
       </div>
-    </div>
+    </DialogCard>
   );
 }

@@ -34,7 +34,7 @@ test("batal sesi lewat konfirmasi, hitung mundur tertahan; perbesar foto di cek 
     };
     await start();
 
-    // Posisi (#283): hitung mundur = kiri atas, tidak menutupi angka hitung mundur di kanan atas.
+    // Posisi v4 (#342): di live view Batal di kanan bawah, tidak menutupi cincin hitung mundur di tengah atas.
     const cancel = w.getByRole("button", { name: "Batal", exact: true });
     const overlap = (
       a: { x: number; y: number; width: number; height: number } | null,
@@ -48,7 +48,8 @@ test("batal sesi lewat konfirmasi, hitung mundur tertahan; perbesar foto di cek 
       b.y < a.y + a.height;
     const vw = await w.evaluate(() => window.innerWidth);
     const cdBox = await cancel.boundingBox();
-    expect((cdBox?.x ?? vw) < vw / 2).toBe(true);
+    const vh = await w.evaluate(() => window.innerHeight);
+    expect((cdBox?.x ?? 0) > vw / 2 && (cdBox?.y ?? 0) > vh / 2).toBe(true);
     expect(overlap(cdBox, await w.getByTestId("countdown-number").boundingBox())).toBe(false);
     // Batal → konfirmasi; hitung mundur (5 dtk) tertahan selama konfirmasi terbuka.
     await cancel.click();

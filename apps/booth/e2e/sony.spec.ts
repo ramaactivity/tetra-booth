@@ -82,7 +82,7 @@ for (const b of BODIES) {
       await start.click();
       await expect(w.getByText("Foto 1 dari 3")).toBeVisible();
       // Frame live view Sony sampai: petunjuk "Lihat ke kamera" (tanpa live view) tidak tampil.
-      await expect(w.getByText("Lihat ke kamera")).toBeHidden({ timeout: 5000 });
+      await expect(w.getByTestId("no-live-hint")).toBeHidden({ timeout: 5000 });
       await w.screenshot({ path: `test-results/sony-${b.fake}-countdown.png` });
       await expect(w.getByRole("heading", { name: "Cek fotonya dulu" })).toBeVisible({
         timeout: 30_000,
@@ -149,7 +149,7 @@ for (const b of BODIES) {
       await expect.poll(() => logs.join("")).toMatch(/\[camera\] shutterspeed = 1\/60/);
       await w.getByRole("button", { name: "50 Hz" }).click();
       // Live view kembali setelah Tes Jepret (LiveView dipasang ulang).
-      await expect(w.getByText("Lihat ke kamera")).toBeHidden({ timeout: 10_000 });
+      await expect(w.getByTestId("no-live-hint")).toBeHidden({ timeout: 10_000 });
       await w.screenshot({ path: `test-results/sony-${b.fake}-tes-jepret-shot.png` });
     } finally {
       await app.close();

@@ -109,7 +109,7 @@ export const copy = {
   mirror: {
     title: "Ngaca dulu, rapihin gaya!",
     start: "Siap, mulai!",
-    auto: (n: number) => `Mulai sendiri dalam ${n} detik`,
+    hint: "Kamera ada di atas layar. Hasil cetak nggak kebalik.",
     pause: "Tunggu dulu",
     paused: "Oke, kami tunggu",
     pausedSub: "Siapin gaya berikutnya, lalu tekan Lanjut",

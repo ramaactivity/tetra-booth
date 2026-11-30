@@ -47,14 +47,14 @@ test("canon (EDSDK palsu): live view dari Camera Service, 3 jepretan sampai laya
     await w.screenshot({ path: "test-results/canon-mirror.png" });
     await w.getByRole("button", { name: "Siap, mulai!" }).click();
     await expect(w.getByText("Foto 1 dari 3")).toBeVisible();
-    // Frame live view sampai: petunjuk "Lihat ke kamera" (tanpa live view) tidak tampil.
-    await expect(w.getByText("Lihat ke kamera")).toBeHidden({ timeout: 5000 });
-    // Angka hitung mundur di pojok kanan atas, tidak menutupi wajah di tengah live view.
+    // Frame live view sampai: petunjuk kamera-tanpa-live-view tidak tampil.
+    await expect(w.getByTestId("no-live-hint")).toBeHidden({ timeout: 5000 });
+    // v4 (#342): cincin hitung mundur di tengah atas dekat lensa, di atas area wajah.
     const num = w.getByTestId("countdown-number");
     await expect(num).toBeVisible({ timeout: 5000 });
     const box = await num.boundingBox();
     const vw = await w.evaluate(() => window.innerWidth);
-    expect(box && box.x > vw * 0.75 && box.y < 120).toBe(true);
+    expect(box && Math.abs(box.x + box.width / 2 - vw / 2) < 4 && box.y < 60).toBe(true);
     await w.screenshot({ path: "test-results/canon-liveview.png" });
     // #269: live view tetap mengalir di foto 2 & 3 (dulu loop frame berhenti setelah jepret pertama → beku).
     const frames = () => w.getByTestId("liveview").evaluate((c) => Number(c.dataset.frames ?? 0));
