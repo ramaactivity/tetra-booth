@@ -1,0 +1,11 @@
+@import "tailwindcss";
+@import "@tetra/ui/tokens.css";
+@source "../../../packages/booth-core/src/ui.tsx";
+
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}

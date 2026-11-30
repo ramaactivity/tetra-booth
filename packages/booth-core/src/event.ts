@@ -53,7 +53,10 @@ export function releaseEvent(e: BoothEvent) {
 }
 
 /** Muat bundle jadi event siap render: gambar di-decode, font didaftarkan ke document.fonts. */
-export async function loadEvent(bundle: EventBundle, events: BoothEvents): Promise<BoothEvent> {
+export async function loadEvent(
+  bundle: EventBundle,
+  events: Pick<BoothEvents, "asset">,
+): Promise<BoothEvent> {
   const images: Record<string, ImageBitmap> = {};
   const fonts: Record<string, string> = {};
   let imageUrl: string | undefined;

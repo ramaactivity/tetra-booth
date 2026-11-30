@@ -57,10 +57,10 @@ export function Steps({ total, current }: { total: number; current: number }) {
 /** Ukuran kanvas desain v2: semua ukuran px di layar booth mengacu ke sini. */
 const DESIGN = { long: 1920, short: 1080 };
 
-const fitStage = () => {
+const fitStage = (design: { long: number; short: number } = DESIGN) => {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const [dw, dh] = w >= h ? [DESIGN.long, DESIGN.short] : [DESIGN.short, DESIGN.long];
+  const [dw, dh] = w >= h ? [design.long, design.short] : [design.short, design.long];
   const scale = Math.min(w / dw, h / dh);
   return { scale, width: w / scale, height: h / scale };
 };
@@ -69,13 +69,20 @@ const fitStage = () => {
  * Layar booth di kanvas 1920×1080 (portrait 1080×1920) yang diskalakan ke layar sebenarnya
  * (1366×768, 1920 dengan scaling 125%, jendela dev). Sisi yang lebih panjang dari rasio desain melebar.
  */
-export function Stage({ children }: { children: ReactNode }) {
-  const [s, setS] = useState(fitStage);
+export function Stage({
+  children,
+  design = DESIGN,
+}: {
+  children: ReactNode;
+  /** Kanvas lain, mis. tablet Tetra Mingle 1280×800 (docs/mingle/02-DESIGN-NOTES). */
+  design?: { long: number; short: number };
+}) {
+  const [s, setS] = useState(() => fitStage(design));
   useEffect(() => {
-    const on = () => setS(fitStage());
+    const on = () => setS(fitStage(design));
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
-  }, []);
+  }, [design]);
   return (
     <div className="fixed inset-0 overflow-clip bg-paper">
       <div

@@ -1,0 +1,45 @@
+import { Capacitor } from "@capacitor/core";
+import { BoothEventsResponse, BundleManifest, PairResponse } from "@tetra/shared";
+
+// Tablet: alamat produksi (fetch lewat HTTP native, capacitor.config.ts). Browser dev: proxy Vite ke web lokal.
+const BASE =
+  import.meta.env.VITE_API_BASE ??
+  (Capacitor.isNativePlatform() ? "https://booth.tetraphoto.com" : "");
+
+/** `code` = kode error API booth ("invalid_code", "rate_limited"…), "offline", atau "server_error". */
+export class ApiError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
+async function call(path: string, init: RequestInit = {}): Promise<unknown> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, init);
+  } catch {
+    throw new ApiError("offline");
+  }
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(body?.error ?? "server_error");
+  }
+  return res.json();
+}
+
+const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
+
+export const api = {
+  pair: async (code: string) =>
+    PairResponse.parse(
+      await call("/api/booth/pair", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code }),
+      }),
+    ),
+  events: async (token: string) =>
+    BoothEventsResponse.parse(await call("/api/booth/events", auth(token))),
+  bundle: async (token: string, id: string) =>
+    BundleManifest.parse(await call(`/api/booth/events/${id}/bundle`, auth(token))),
+};

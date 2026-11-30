@@ -49,7 +49,9 @@ export async function deviceEvents(
   // Kolom ringan saja (bundle JSON diambil terpisah oleh route bundle), dipakai tiap polling booth.
   let q = db
     .from("events")
-    .select("id, name, mode, settings, bundle_version, all_devices, event_devices(device_id)")
+    .select(
+      "id, name, mode, settings, bundle_version, all_devices, event_devices(device_id), event_date, location, scheduled_start, scheduled_end",
+    )
     .eq("organization_id", device.organizationId);
   if (!opts.includeArchived) q = q.neq("status", "archived");
   if (opts.bundled) q = q.not("bundle", "is", null);

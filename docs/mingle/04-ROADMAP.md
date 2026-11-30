@@ -22,9 +22,9 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 **Selesai jika:** Rama sendiri bisa mencolok A7 III dan 60D ke Pad 6 lalu melihat live view dan foto masuk setelah jepret.
 
 ## MG2 — Kerangka app & perangkat
-- [ ] `apps/mingle` (Capacitor + React + token `packages/ui`), `packages/platform-capacitor` (storage, SQLite, keep-awake).
+- [x] `apps/mingle` (Capacitor + React + token `packages/ui`), `packages/platform-capacitor` (storage, SQLite, keep-awake). _(30 Nov 2026: kerangka + Android (Capacitor 8) jalan di emulator; platform-capacitor baru storage + file, SQLite & keep-awake di MG3 — DECISIONS #333.)_
 - [x] Migrasi aditif: `devices.kind`, ~~`event_layouts.surface`~~, `sessions.pickup_code` (+ tipe `packages/db`). _(30 Nov 2026: 0038 diterapkan; `event_layouts` tidak dipakai kode, frame Mingle lewat bundle di MG4 — DECISIONS #332. Admin bisa menambah "Tablet Mingle", pairing mengembalikan `kind`.)_
-- [ ] Pairing tablet (kode 6 digit) sebagai perangkat `mingle`; tarik acara & bundle frame Mingle; offline setelahnya.
+- [x] Pairing tablet (kode 6 digit) sebagai perangkat `mingle`; tarik acara & bundle frame Mingle; offline setelahnya. _(30 Nov 2026: M01 + M02 sesuai mockup, diuji browser & APK emulator ke produksi. Frame khusus Mingle = MG4; sementara pratinjau memakai desain Photo Stage/layout utama.)_
 - [x] Mockup M01–M05 disetujui Rama sebelum dikode (`02-DESIGN-NOTES.md`). _(30 Nov 2026: landscape disetujui sebagai MVP, nilai Rama 8/10 setelah 4 putaran (6,5 → 7 → 7,5 → 8). Sumber: `docs/design/mingle/Tetra Mingle M01-M05.html` + `screenshots/`. Portrait, foto contoh resolusi tinggi, dan pengembangan lanjutan menyusul.)_
 
 ## MG3 — Alur Mingle offline

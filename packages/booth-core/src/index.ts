@@ -12,3 +12,4 @@ export { StageHelper } from "./StageHelper";
 export { StageTv } from "./StageTv";
 export * from "./session";
 export type { StageTvState } from "./stage";
+export { Done, Logo, Stage } from "./ui";

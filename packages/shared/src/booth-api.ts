@@ -183,7 +183,18 @@ export const newerVersion = (a: string, b: string) => {
 
 /** GET /api/booth/events: event yang ditugaskan ke device ini. */
 export const BoothEventsResponse = z.object({
-  events: z.array(z.object({ id: z.uuid(), name: z.string(), bundleVersion: z.number().int() })),
+  events: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      bundleVersion: z.number().int(),
+      /** Untuk daftar acara Tetra Mingle (M02). Opsional: server lama tidak mengirim. */
+      date: z.string().optional(),
+      start: z.string().optional(),
+      end: z.string().optional(),
+      location: z.string().optional(),
+    }),
+  ),
 });
 export type BoothEventsResponse = z.infer<typeof BoothEventsResponse>;
 
