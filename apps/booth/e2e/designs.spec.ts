@@ -56,7 +56,7 @@ const CONFIG = {
   attract: { cta: "Ayo Foto!", samples: false, imageAssetId: "attract", brand: "@tetraphoto" },
   settings: {
     countdownSec: 1,
-    shotDelaySec: 0.2,
+    shotDelaySec: 1.2,
     maxPrints: 3,
     countdownSound: true,
     filters: ["bw", "warm"],
@@ -239,6 +239,10 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     await expect(w.getByText("Siap-siap, gaya pertama!")).toBeVisible();
     await w.waitForTimeout(1500);
     await w.screenshot({ path: "test-results/designs-guide.png" });
+    // Foto jeda layar penuh (Rama 30 Nov: versi berbingkai terlalu kecil).
+    await expect(w.getByTestId("photo-preview")).toBeVisible({ timeout: 20_000 });
+    await w.waitForTimeout(500);
+    await w.screenshot({ path: "test-results/designs-preview.png" });
     await expect(w.getByText("Oke gaya terakhir, cheers!")).toBeVisible({ timeout: 20_000 });
 
     // Momen strip (v4 #342) lalu cek foto dengan pilihan warna (#116: Normal + warna event).
