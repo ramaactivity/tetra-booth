@@ -26,34 +26,37 @@ export function GalleryQr({
       aria-modal
       aria-label={title}
       data-testid="gallery-qr"
-      className="fixed inset-0 z-30 flex items-center justify-center bg-ink/45"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-graphite/45"
       onClick={onClose}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: hanya menahan klik agar tidak menutup dialog */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: idem */}
       <div
-        className="layered relative flex w-[760px] flex-col items-center gap-6 rounded-[32px] border-[2.5px] border-ink bg-white p-11 text-center [--lx:10px]"
+        className="relative flex w-[760px] flex-col items-center gap-6 rounded-[40px] bg-surface p-12 text-center text-graphite shadow-float"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           aria-label={t.close}
           onClick={onClose}
-          className="pressable absolute top-6 right-6 flex size-14 items-center justify-center rounded-full border-2 border-ink bg-white"
+          className="absolute top-6 right-6 grid size-16 place-items-center rounded-full bg-press transition-transform duration-150 active:scale-[0.97]"
         >
-          <X size={28} strokeWidth={2.5} />
+          <X size={28} strokeWidth={2} />
         </button>
-        <h2 className="text-[40px] leading-tight font-extrabold tracking-[-0.03em]">{title}</h2>
-        <p className="text-2xl text-text-2">{t.hint}</p>
-        <div className="rounded-[24px] border-[2.5px] border-ink bg-white p-5">
+        <h2 className="text-[40px] leading-tight font-semibold tracking-[-0.015em]">{title}</h2>
+        <p className="text-[24px] text-graphite-2">{t.hint}</p>
+        <div className="rounded-[24px] bg-white p-5 shadow-[inset_0_0_0_2px_var(--hairline)]">
           <QrCode url={url} size={420} />
         </div>
-        <p className="max-w-full font-mono text-xl break-all" data-testid="gallery-qr-url">
+        <p
+          className="max-w-full text-[24px] break-all text-graphite-2"
+          data-testid="gallery-qr-url"
+        >
           {url}
         </p>
         {onCopy && (
-          <Button className="h-[76px] rounded-[18px] px-10 text-2xl" onClick={onCopy}>
+          <Button className="h-[76px] rounded-full px-10 text-[24px]" onClick={onCopy}>
             {t.copy}
           </Button>
         )}

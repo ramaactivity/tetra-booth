@@ -1,5 +1,4 @@
 import { printPaper } from "@tetra/shared";
-import { Button } from "@tetra/ui";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -31,13 +30,14 @@ import {
 import { usePlatform } from "../PlatformContext";
 import type { BoothStorage, SessionPiece } from "../platform";
 import { QrCode } from "../ui";
+import { V4Button } from "../v4";
 import { PRINT_SEC_PER_SHEET } from "./Qr";
 
 type Thumb = { url: string; w: number; h: number };
 type PrintState = { jobId: string; copies: number; state: "pending" | "done" | "failed" };
 
-/** Kartu grid: lebar gambar (px kanvas 1920) menurut bentuk potongan; tinggi baris seragam. */
-const cardWidth = (aspect: number) => (aspect < 0.5 ? 156 : aspect <= 1 ? 212 : 300);
+/** Kartu grid v4: lebar gambar (px kanvas 1920) menurut bentuk potongan, cukup besar untuk dikenali dari 1 m. */
+const cardWidth = (aspect: number) => (aspect < 0.5 ? 196 : aspect <= 1 ? 360 : 540);
 const SWIPE_PX = 80;
 /** Lembar maks. sekali tekan Cetak lagi (= batas `copies` IPC) saat cetak ulang tidak dibatasi. */
 const MAX_PER_PRESS = 10;
@@ -221,53 +221,51 @@ export function Gallery({
   return (
     <div
       ref={root}
-      className="relative h-full w-full overflow-hidden bg-paper"
+      className="relative h-full w-full overflow-hidden bg-canvas text-graphite"
       onPointerDownCapture={touch}
       onWheelCapture={touch}
     >
       <main inert={current !== undefined} className="flex h-full w-full flex-col">
-        <header className="flex shrink-0 items-start gap-10 px-[72px] pt-12 pb-7">
-          <Button
-            variant="secondary"
-            className="h-[88px] shrink-0 rounded-[24px] pr-8 pl-6 text-[28px]"
-            onClick={onClose}
-          >
-            <ArrowLeft size={34} strokeWidth={2.5} />
-            {copy.gallery.home}
-          </Button>
-          <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
-            <div className="flex items-center gap-5">
-              <h1 className="truncate text-[56px] leading-[1.05] font-extrabold tracking-[-0.04em]">
+        <header className="flex shrink-0 flex-col gap-6 px-10 pt-14 pb-6">
+          <div className="flex items-center justify-between gap-6">
+            <V4Button kind="secondary" small onClick={onClose}>
+              <ArrowLeft size={26} strokeWidth={2} />
+              {copy.gallery.home}
+            </V4Button>
+            {/* Galeri online acara (#240): hanya galeri publik, jadi galeri klien tidak terbuka ke tamu. Offline pun QR tampil. */}
+            {publicUrl && (
+              <V4Button kind="secondary" small onClick={() => setShowQr(true)}>
+                <QrCodeIcon size={26} strokeWidth={2} />
+                {copy.galleryQr.guestButton}
+              </V4Button>
+            )}
+          </div>
+          <div className="flex items-end justify-between gap-10">
+            <div className="min-w-0">
+              <h1 className="truncate text-[56px] leading-[1.05] font-semibold tracking-[-0.025em]">
                 {copy.gallery.title(event.name)}
               </h1>
-              {meta.total > 0 && (
-                <span className="shrink-0 rounded-full border-2 border-ink bg-butter px-5 py-1.5 text-2xl font-bold">
-                  {copy.gallery.count(meta.total)}
-                </span>
-              )}
+              <p className="mt-2 text-[32px] text-graphite-2">
+                {meta.total > 0 && (
+                  <span className="text-graphite tabular-nums">
+                    {copy.gallery.count(meta.total)} ·{" "}
+                  </span>
+                )}
+                {copy.gallery.sub}
+              </p>
             </div>
-            <p className="text-[26px] font-medium text-text-2">{copy.gallery.sub}</p>
           </div>
-          {/* Galeri online acara (#240): hanya galeri publik, jadi galeri klien tidak terbuka ke tamu. Offline pun QR tampil. */}
-          {publicUrl && (
-            <Button
-              className="h-[88px] shrink-0 rounded-[24px] px-8 text-[28px]"
-              onClick={() => setShowQr(true)}
-            >
-              <QrCodeIcon size={34} strokeWidth={2.5} />
-              {copy.galleryQr.guestButton}
-            </Button>
-          )}
         </header>
 
         {meta.hours.length > 1 && (
-          <nav className="flex shrink-0 gap-3.5 overflow-x-auto px-[72px] pb-6">
+          <nav className="flex shrink-0 gap-3 overflow-x-auto px-10 pb-8">
             {[null, ...meta.hours.map((h) => h.hour)].map((h) => (
               <button
                 key={h ?? "latest"}
                 type="button"
                 onClick={() => jump(h)}
-                className={`pressable h-[72px] shrink-0 rounded-full border-[2.5px] border-ink px-7 text-[26px] font-bold ${chip === h ? "bg-mint" : "bg-white"}`}
+                aria-pressed={chip === h}
+                className={`h-[72px] shrink-0 rounded-full px-8 text-[24px] font-medium tabular-nums transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] ${chip === h ? "bg-graphite text-[#f6f7f3]" : "bg-surface shadow-[inset_0_0_0_2px_var(--hairline)]"}`}
               >
                 {h === null ? copy.gallery.latest : hourLabel(h)}
               </button>
@@ -275,22 +273,19 @@ export function Gallery({
           </nav>
         )}
 
-        <div
-          ref={scroller}
-          className="min-h-0 flex-1 overflow-y-auto border-t-[2.5px] border-ink bg-white/40 px-[72px] pt-8 pb-16"
-        >
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-10 pt-2 pb-16">
           {list.length === 0 ? (
             <Empty loading={loading} />
           ) : (
             byHour(list).map((g) => (
-              <section key={g.hour} id={`gallery-h-${g.hour}`} className="mb-12">
-                <h2 className="mb-6 flex items-baseline gap-4 text-[30px] font-extrabold tracking-[-0.02em]">
+              <section key={g.hour} id={`gallery-h-${g.hour}`} className="mb-14">
+                <h2 className="mb-6 flex items-baseline gap-4 text-[40px] font-semibold tracking-[-0.015em] tabular-nums">
                   {copy.gallery.hour(hourLabel(g.hour))}
-                  <span className="text-[22px] font-semibold text-text-2">
+                  <span className="text-[24px] font-normal text-graphite-2">
                     {copy.gallery.count(meta.hours.find((h) => h.hour === g.hour)?.n ?? 0)}
                   </span>
                 </h2>
-                <div className="flex flex-wrap gap-x-9 gap-y-8">
+                <div className="flex flex-wrap gap-x-10 gap-y-12">
                   {g.pieces.map((x) => (
                     <button
                       key={x.sessionId}
@@ -298,12 +293,12 @@ export function Gallery({
                       data-testid="gallery-card"
                       aria-label={copy.gallery.session(clock(x.completedAt))}
                       onClick={() => setOpen(x.sessionId)}
-                      className="pressable flex flex-col items-center gap-3"
+                      className="flex flex-col items-start gap-4 transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
                       style={{ width: cardW }}
                     >
                       <span
                         style={{ height: Math.round(cardW / aspect) }}
-                        className="layered flex w-full items-center justify-center overflow-hidden rounded-[14px] border-[2.5px] border-ink bg-white [--lx:6px]"
+                        className="flex w-full items-center justify-center overflow-hidden rounded-md bg-print shadow-float"
                       >
                         {thumbs[x.sessionId] ? (
                           <img
@@ -313,10 +308,10 @@ export function Gallery({
                             className="h-full w-full animate-[fade_200ms_ease-out] object-contain motion-reduce:animate-none"
                           />
                         ) : (
-                          <span className="stripes h-full w-full" />
+                          <span className="h-full w-full bg-press" />
                         )}
                       </span>
-                      <span className="font-mono text-[22px] text-text-3">
+                      <span className="text-[24px] text-graphite-2 tabular-nums">
                         {clock(x.completedAt)}
                       </span>
                     </button>
@@ -327,7 +322,7 @@ export function Gallery({
           )}
           <div ref={sentinel} />
           {cursor && list.length > 0 && (
-            <p className="py-6 text-center text-2xl font-medium text-text-2">{copy.gallery.more}</p>
+            <p className="py-6 text-center text-[24px] text-graphite-2">{copy.gallery.more}</p>
           )}
         </div>
       </main>
@@ -360,13 +355,13 @@ export function Gallery({
 function Empty({ loading }: { loading: boolean }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-5 text-center">
-      <span className="flex size-[120px] items-center justify-center rounded-[32px] border-[2.5px] border-dashed border-ink bg-sky">
+      <span className="flex size-[120px] items-center justify-center rounded-full bg-sage">
         <Images size={56} strokeWidth={2} />
       </span>
-      <p className="text-[40px] font-extrabold tracking-[-0.03em]">
+      <p className="text-[56px] font-semibold tracking-[-0.025em]">
         {loading ? copy.gallery.loading : copy.gallery.empty}
       </p>
-      {!loading && <p className="text-[26px] font-medium text-text-2">{copy.gallery.emptyBody}</p>}
+      {!loading && <p className="text-[32px] text-graphite-2">{copy.gallery.emptyBody}</p>}
     </div>
   );
 }
@@ -474,9 +469,9 @@ function Detail({
   const swipe = useRef<number | null>(null);
 
   return (
-    <div className="absolute inset-0 z-20 flex animate-[fade_180ms_ease-out] bg-paper motion-reduce:animate-none">
+    <div className="absolute inset-0 z-20 flex animate-[fade_180ms_ease-out] bg-canvas text-graphite motion-reduce:animate-none">
       <section
-        className="relative flex min-w-0 flex-1 touch-pan-y items-center justify-center bg-mint-soft px-[150px] py-14"
+        className="relative m-10 mr-0 flex min-w-0 flex-1 touch-pan-y items-center justify-center rounded-[40px] bg-sage px-[150px] py-14"
         onPointerDown={(e) => {
           swipe.current = e.clientX;
         }}
@@ -498,7 +493,7 @@ function Detail({
               src={thumb.url}
               alt=""
               draggable={false}
-              className="layered absolute max-h-full max-w-full rounded-[12px] border-[2.5px] border-ink bg-white object-contain [--lx:12px] [--under:#fff]"
+              className="absolute max-h-full max-w-full rounded-md bg-print object-contain shadow-float"
             />
           )}
           {full && (
@@ -508,44 +503,38 @@ function Detail({
               draggable={false}
               data-testid="gallery-full"
               onLoad={() => setShown(true)}
-              className={`layered max-h-full max-w-full rounded-[12px] border-[2.5px] border-ink bg-white object-contain transition-opacity duration-200 [--lx:12px] [--under:#fff] ${shown ? "opacity-100" : "opacity-0"}`}
+              className={`max-h-full max-w-full rounded-md bg-print object-contain shadow-float transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
             />
           )}
         </div>
         <Arrow side="left" disabled={!hasPrev} label={copy.gallery.prev} onClick={() => onMove(-1)}>
-          <ChevronLeft size={48} strokeWidth={2.5} />
+          <ChevronLeft size={44} strokeWidth={2} />
         </Arrow>
         <Arrow side="right" disabled={!hasNext} label={copy.gallery.next} onClick={() => onMove(1)}>
-          <ChevronRight size={48} strokeWidth={2.5} />
+          <ChevronRight size={44} strokeWidth={2} />
         </Arrow>
       </section>
 
-      <aside className="flex w-[640px] shrink-0 flex-col gap-8 border-l-[2.5px] border-ink px-14 py-12">
-        <div className="flex gap-4">
-          <Button
-            variant="secondary"
-            className="h-[84px] flex-1 rounded-[22px] pr-6 pl-5 text-[26px]"
+      <aside className="flex w-[640px] shrink-0 flex-col gap-10 px-10 pt-14 pb-10">
+        <div className="flex gap-3">
+          <V4Button
+            kind="secondary"
+            small
             onClick={panel === "menu" ? onAll : () => setPanel("menu")}
           >
-            <ArrowLeft size={30} strokeWidth={2.5} />
+            <ArrowLeft size={26} strokeWidth={2} />
             {panel === "menu" ? copy.gallery.all : copy.gallery.back}
-          </Button>
-          <Button
-            variant="plain"
-            className="h-[84px] flex-1 rounded-[22px] px-5 text-[26px]"
-            onClick={onHome}
-          >
+          </V4Button>
+          <V4Button kind="secondary" small onClick={onHome}>
             {copy.gallery.home}
-          </Button>
+          </V4Button>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <h2 className="text-[52px] leading-[1.05] font-extrabold tracking-[-0.04em]">
+        <div className="flex flex-col gap-3">
+          <h2 className="text-[56px] leading-[1.05] font-semibold tracking-[-0.025em] tabular-nums">
             {copy.gallery.session(clock(piece.completedAt))}
           </h2>
-          <p className="text-[26px] font-medium text-text-2">
-            {copy.gallery.printed(piece.printCount)}
-          </p>
+          <p className="text-[32px] text-graphite-2">{copy.gallery.printed(piece.printCount)}</p>
         </div>
 
         <div
@@ -555,15 +544,15 @@ function Detail({
           {panel === "menu" && (
             <>
               <Action
-                icon={<QrIcon size={44} strokeWidth={2.25} />}
-                tint="bg-sky"
+                icon={<QrIcon size={40} strokeWidth={2} />}
+                tint="bg-sage"
                 title={copy.gallery.scan}
                 body={copy.gallery.scanBody}
                 onClick={() => setPanel("qr")}
               />
               <Action
-                icon={<Printer size={44} strokeWidth={2.25} />}
-                tint="bg-peach"
+                icon={<Printer size={40} strokeWidth={2} />}
+                tint="bg-blush-soft"
                 title={copy.gallery.reprint}
                 body={
                   max === null
@@ -581,13 +570,13 @@ function Detail({
           )}
           {panel === "qr" && (
             <div className="flex flex-col items-center gap-6 text-center">
-              <div className="layered rounded-[32px] border-[2.5px] border-ink bg-white p-6 [--lx:10px] [--under:var(--sky)]">
+              <div className="rounded-[40px] bg-surface p-8 shadow-soft">
                 <QrCode url={`${guestBaseUrl}/s/${piece.sessionId}`} size={360} />
               </div>
-              <p className="text-[34px] font-extrabold tracking-[-0.02em]">
+              <p className="text-[40px] font-semibold tracking-[-0.015em]">
                 {copy.gallery.scanTitle}
               </p>
-              <p className="text-[24px] font-medium text-text-2">{copy.gallery.scanSub}</p>
+              <p className="text-[24px] text-graphite-2">{copy.gallery.scanSub}</p>
             </div>
           )}
           {panel === "print" &&
@@ -596,49 +585,45 @@ function Detail({
             ) : left === 0 ? (
               <p
                 role="status"
-                className="rounded-[24px] border-[2.5px] border-dashed border-ink bg-coral px-8 py-7 text-[30px] leading-snug font-bold"
+                className="rounded-[40px] bg-blush-soft px-10 py-8 text-[32px] leading-snug font-medium text-blush-deep"
               >
                 {copy.gallery.limit}
               </p>
             ) : (
               <>
-                <p className="text-[34px] font-extrabold tracking-[-0.02em]">
+                <p className="text-[40px] font-semibold tracking-[-0.015em]">
                   {copy.gallery.reprintTitle}
                 </p>
-                <div className="layered flex items-center self-start rounded-[28px] border-[2.5px] border-ink bg-white">
+                <div className="flex items-center gap-6 self-start">
                   <button
                     type="button"
                     aria-label={copy.print.less}
-                    className="flex size-[112px] items-center justify-center border-r-[2.5px] border-ink disabled:text-muted"
+                    className="grid size-[104px] place-items-center rounded-full bg-press transition-transform duration-150 active:scale-[0.97] disabled:opacity-35"
                     disabled={n <= 1}
                     onClick={() => setN(n - 1)}
                   >
-                    <Minus size={44} strokeWidth={2.5} />
+                    <Minus size={40} strokeWidth={2} />
                   </button>
-                  <span className="w-[150px] text-center text-[84px] leading-none font-extrabold tracking-[-0.04em]">
+                  <span className="w-[120px] text-center text-[84px] leading-none font-semibold tracking-[-0.035em] tabular-nums">
                     {n}
                   </span>
                   <button
                     type="button"
                     aria-label={copy.print.more}
-                    className="flex size-[112px] items-center justify-center rounded-r-[26px] border-l-[2.5px] border-ink bg-mint disabled:bg-white disabled:text-muted"
+                    className="grid size-[104px] place-items-center rounded-full bg-press transition-transform duration-150 active:scale-[0.97] disabled:opacity-35"
                     disabled={n >= left}
                     onClick={() => setN(n + 1)}
                   >
-                    <Plus size={44} strokeWidth={2.5} />
+                    <Plus size={40} strokeWidth={2} />
                   </button>
                 </div>
-                <p className="text-[24px] font-medium text-text-2">
+                <p className="text-[24px] text-graphite-2">
                   {max === null ? copy.gallery.reprintAny : copy.gallery.reprintBody(left)}
                 </p>
-                <Button
-                  className="mt-auto h-[112px] rounded-[26px] text-[34px]"
-                  disabled={sending}
-                  onClick={() => void reprint()}
-                >
-                  <Printer size={38} strokeWidth={2.5} />
+                <V4Button className="mt-auto" disabled={sending} onClick={() => void reprint()}>
+                  <Printer size={36} strokeWidth={2} />
                   {copy.gallery.reprintGo(n)}
-                </Button>
+                </V4Button>
               </>
             ))}
         </div>
@@ -666,7 +651,7 @@ function Arrow({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={`pressable layered absolute top-1/2 flex size-[96px] -translate-y-1/2 items-center justify-center rounded-full border-[2.5px] border-ink bg-white [--lx:6px] disabled:invisible ${side === "left" ? "left-10" : "right-10"}`}
+      className={`absolute top-1/2 grid size-[96px] -translate-y-1/2 place-items-center rounded-full bg-surface shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:invisible ${side === "left" ? "left-10" : "right-10"}`}
     >
       {children}
     </button>
@@ -690,16 +675,14 @@ function Action({
     <button
       type="button"
       onClick={onClick}
-      className="pressable layered flex items-center gap-7 rounded-[28px] border-[2.5px] border-ink bg-white p-6 text-left [--lx:8px]"
+      className="flex items-center gap-7 rounded-[40px] bg-surface p-7 text-left shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
     >
-      <span
-        className={`flex size-[96px] shrink-0 items-center justify-center rounded-[22px] border-[2.5px] border-ink ${tint}`}
-      >
+      <span className={`grid size-[96px] shrink-0 place-items-center rounded-full ${tint}`}>
         {icon}
       </span>
       <span className="flex min-w-0 flex-col gap-1">
-        <span className="text-[36px] font-extrabold tracking-[-0.02em]">{title}</span>
-        <span className="text-[24px] leading-snug font-medium text-text-2">{body}</span>
+        <span className="text-[40px] font-semibold tracking-[-0.015em]">{title}</span>
+        <span className="text-[24px] leading-snug text-graphite-2">{body}</span>
       </span>
     </button>
   );
@@ -710,33 +693,28 @@ function PrintStatus({ print }: { print: PrintState }) {
   if (print.state === "failed")
     return (
       <div role="status" className="flex flex-col gap-4">
-        <span className="flex size-[88px] items-center justify-center rounded-[24px] border-[3px] border-dashed border-ink bg-peach text-[44px] font-extrabold">
+        <span className="grid size-[88px] place-items-center rounded-full bg-blush-soft text-[40px] font-semibold text-blush-deep">
           !
         </span>
-        <p className="text-[40px] leading-[1.1] font-extrabold tracking-[-0.03em]">
+        <p className="text-[56px] leading-[1.05] font-semibold tracking-[-0.025em]">
           {copy.print.delayed}
         </p>
-        <p className="text-[24px] leading-normal font-medium text-text-2">
-          {copy.print.delayedBody}
-        </p>
+        <p className="text-[24px] leading-normal text-graphite-2">{copy.print.delayedBody}</p>
       </div>
     );
   const done = print.state === "done";
   return (
-    <div
-      role="status"
-      className="flex flex-col gap-4 rounded-3xl border-[2.5px] border-ink bg-white px-8 py-7"
-    >
-      <span className="text-[34px] font-extrabold tracking-[-0.02em]">
+    <div role="status" className="flex flex-col gap-5 rounded-[40px] bg-sage px-10 py-9">
+      <span className="text-[40px] font-semibold tracking-[-0.015em]">
         {done ? copy.print.done : copy.print.busy}
       </span>
-      <div className="h-[22px] overflow-hidden rounded-[11px] border-2 border-ink bg-paper">
+      <div className="h-3 overflow-hidden rounded-full bg-surface">
         <div
           style={{ animationDuration: `${print.copies * PRINT_SEC_PER_SHEET}s` }}
-          className={`h-full border-r-2 border-ink bg-mint ${done ? "w-full" : "w-0 animate-[fill_linear_forwards]"}`}
+          className={`h-full rounded-full bg-sage-deep ${done ? "w-full" : "w-0 animate-[fill_linear_forwards]"}`}
         />
       </div>
-      <span className="text-[24px] font-medium text-text-2">
+      <span className="text-[24px] text-graphite-2">
         {done
           ? copy.print.take(print.copies)
           : copy.print.eta(print.copies, print.copies * PRINT_SEC_PER_SHEET)}
