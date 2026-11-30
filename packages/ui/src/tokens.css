@@ -1,4 +1,4 @@
-/* Design tokens Tetra Booth v2. Sumber: design_handoff_tetra_booth_v2 (README + tokens.css), DECISIONS #27.
+/* Design tokens Tetra Booth v2 + v4 "Lembut" (#341, migrasi per layar). Sumber: design_handoff_tetra_booth_v2 (README + tokens.css), DECISIONS #27.
    UI memakai Plus Jakarta Sans + Geist Mono. Geist tetap dimuat: font default teks di strip cetak (template engine). */
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource/geist-mono/400.css";
@@ -23,6 +23,23 @@
   --text-3: #3a3936;
   --muted: #8a8883;
   --line-soft: #d6d3cc;
+
+  /* v4 "Lembut" (DECISIONS #341, docs/design/v4/DESIGN.md): menggantikan v2 per layar. Nama berbeda dari v2
+     supaya layar yang belum dipindah tidak ikut berubah. */
+  --canvas: #f2f3ef;
+  --surface: #fcfcfa;
+  --graphite: #23272b;
+  --graphite-2: #5a6166;
+  --hairline: #e1e4de;
+  --press: #eef0eb;
+  --sage: #d9e8df;
+  --sage-2: #c3dacb;
+  --sage-deep: #3c705b;
+  --cream: #efe3bf;
+  --blush: #f1d6c6;
+  --blush-soft: #f7e7dd;
+  --blush-deep: #9a5536;
+  --print: #fafaf7;
 }
 
 @theme inline {
@@ -43,6 +60,25 @@
   --color-text-3: var(--text-3);
   --color-muted: var(--muted);
   --color-line-soft: var(--line-soft);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-graphite: var(--graphite);
+  --color-graphite-2: var(--graphite-2);
+  --color-hairline: var(--hairline);
+  --color-press: var(--press);
+  --color-sage: var(--sage);
+  --color-sage-2: var(--sage-2);
+  --color-sage-deep: var(--sage-deep);
+  --color-cream: var(--cream);
+  --color-blush: var(--blush);
+  --color-blush-soft: var(--blush-soft);
+  --color-blush-deep: var(--blush-deep);
+  --color-print: var(--print);
+  /* v4: bayangan lembut (permukaan, kertas melayang, kendali di atas live view). */
+  --shadow-soft: 0 1px 2px rgb(35 45 40 / 0.05), 0 12px 32px -12px rgb(35 45 40 / 0.14);
+  --shadow-float: 0 2px 6px rgb(35 45 40 / 0.05), 0 40px 80px -28px rgb(35 55 45 / 0.3);
+  --shadow-over: 0 2px 6px rgb(20 20 25 / 0.14), 0 20px 48px -14px rgb(20 20 25 / 0.4);
+  --ease-soft: cubic-bezier(0.23, 1, 0.32, 1);
   --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
 }
