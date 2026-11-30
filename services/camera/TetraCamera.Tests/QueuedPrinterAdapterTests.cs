@@ -26,6 +26,13 @@ public class QueuedPrinterAdapterTests
         }
 
         protected override PrinterStatus ReadStatus() => Status;
+
+        // Lembar diserahkan ke spooler tapi tidak keluar (DNP error, uji 30 Nov).
+        protected override void AwaitPrinted(PrintJob job, CancellationToken ct)
+        {
+            if (job.JobId.StartsWith("macet", StringComparison.Ordinal))
+                throw new PrintFailure(PrintErrors.PrinterError, "lembar tidak tercetak: kertas habis");
+        }
     }
 
     private static PrintJob Job(string id) => new(id, "C:/x.png", 1, "4R");
@@ -47,6 +54,18 @@ public class QueuedPrinterAdapterTests
         await a.SubmitAsync(Job("j1"));
         await WaitFor<PrintDoneEvent>(a, e => e.JobId == "j1");
         Assert.Equal(PrintJobState.Done, (await a.GetJobStatusAsync("j1")).State);
+    }
+
+    [Fact]
+    public async Task Diserahkan_ke_spooler_tapi_tidak_tercetak_jadi_failed_bukan_done()
+    {
+        await using var a = new FakeAdapter();
+        await a.SubmitAsync(Job("macet-1"));
+        var e = await WaitFor<PrintFailedEvent>(a, e => e.JobId == "macet-1");
+        Assert.Equal(PrintErrors.PrinterError, e.Code);
+        Assert.Contains("kertas habis", e.Message);
+        Assert.DoesNotContain(a.Events.OfType<PrintDoneEvent>(), d => d.JobId == "macet-1");
+        Assert.Equal(PrintJobState.Failed, (await a.GetJobStatusAsync("macet-1")).State);
     }
 
     [Fact]

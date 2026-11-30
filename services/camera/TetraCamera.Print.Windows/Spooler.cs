@@ -44,6 +44,49 @@ internal static class Spooler
         finally { ClosePrinter(h); }
     }
 
+    /// <summary>Satu job di antrean printer (EnumJobs level 1).</summary>
+    public sealed record Job(uint Status, string? StatusText);
+
+    private static readonly (uint Flag, string Text)[] JobErrors =
+    [
+        (0x2, "error"), (0x4, "dibatalkan"), (0x20, "printer offline"), (0x40, "kertas habis"),
+        (0x100, "dihapus"), (0x200, "ditolak driver"), (0x400, "butuh tindakan operator"),
+    ];
+
+    /// <summary>Job dengan nama dokumen ini di antrean, atau null kalau sudah tidak ada (tercetak/dihapus).</summary>
+    public static Job? FindJob(string printerName, string document)
+    {
+        if (!OpenPrinter(printerName, out var h, IntPtr.Zero)) return null;
+        try
+        {
+            EnumJobs(h, 0, 255, 1, IntPtr.Zero, 0, out var needed, out _);
+            if (needed == 0) return null;
+            var buf = Marshal.AllocHGlobal((int)needed);
+            try
+            {
+                if (!EnumJobs(h, 0, 255, 1, buf, needed, out _, out var count)) return null;
+                var size = Marshal.SizeOf<JobInfo1>();
+                for (var i = 0; i < count; i++)
+                {
+                    var j = Marshal.PtrToStructure<JobInfo1>(buf + i * size);
+                    if (j.pDocument == document) return new Job(j.Status, j.pStatus);
+                }
+                return null;
+            }
+            finally { Marshal.FreeHGlobal(buf); }
+        }
+        finally { ClosePrinter(h); }
+    }
+
+    /// <summary>Alasan job tidak jalan (teks driver + flag), atau null kalau job normal.</summary>
+    public static string? JobError(Job job)
+    {
+        var flags = Describe(job.Status, JobErrors);
+        if (flags.Count == 0) return null;
+        if (!string.IsNullOrWhiteSpace(job.StatusText)) flags.Insert(0, job.StatusText.Trim());
+        return string.Join(", ", flags.Distinct());
+    }
+
     public static PrinterStatus ToStatus(Info? info, string printerName)
     {
         if (info is null)
@@ -88,6 +131,34 @@ internal static class Spooler
         public uint cJobs;
         public uint AveragePPM;
     }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct JobInfo1
+    {
+        public uint JobId;
+        public string? pPrinterName;
+        public string? pMachineName;
+        public string? pUserName;
+        public string? pDocument;
+        public string? pDatatype;
+        public string? pStatus;
+        public uint Status;
+        public uint Priority;
+        public uint Position;
+        public uint TotalPages;
+        public uint PagesPrinted;
+        public SystemTime Submitted;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SystemTime
+    {
+        public ushort Year, Month, DayOfWeek, Day, Hour, Minute, Second, Milliseconds;
+    }
+
+    [DllImport("winspool.drv", EntryPoint = "EnumJobsW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool EnumJobs(IntPtr hPrinter, uint firstJob, uint noJobs, uint level, IntPtr pJob, uint cbBuf,
+        out uint pcbNeeded, out uint pcReturned);
 
     [DllImport("winspool.drv", EntryPoint = "OpenPrinterW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool OpenPrinter(string pPrinterName, out IntPtr phPrinter, IntPtr pDefault);

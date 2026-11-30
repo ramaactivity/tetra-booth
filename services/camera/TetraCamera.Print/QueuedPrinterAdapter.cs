@@ -34,6 +34,12 @@ public abstract class QueuedPrinterAdapter : IPrinterAdapter, IAsyncDisposable
     /// <summary>Cetak satu job sampai diserahkan ke spooler/driver. Gagal → lempar <see cref="PrintFailure"/>.</summary>
     protected abstract void PrintCore(PrintJob job, CancellationToken ct);
 
+    /// <summary>
+    /// Setelah diserahkan ke spooler: tunggu hasil sebenarnya (lembar keluar). Lembar tidak tercetak → lempar
+    /// <see cref="PrintFailure"/>. Bawaan: diserahkan = selesai (adapter tanpa antrean OS).
+    /// </summary>
+    protected virtual void AwaitPrinted(PrintJob job, CancellationToken ct) { }
+
     /// <summary>Baca status printer saat ini (cepat, tanpa efek samping).</summary>
     protected abstract PrinterStatus ReadStatus();
 
@@ -104,6 +110,8 @@ public abstract class QueuedPrinterAdapter : IPrinterAdapter, IAsyncDisposable
                     Journal?.MarkSpooling(job.JobId);
                     PrintCore(job, _stop.Token);
                     Journal?.MarkSpooled(job.JobId);
+                    // DNP error setelah diserahkan ke spooler dulu tetap tercatat done (uji Pad 6 30 Nov, DECISIONS #344).
+                    AwaitPrinted(job, _stop.Token);
                     _jobs[job.JobId] = new PrintJobStatus(PrintJobState.Done, null);
                     Emit(new PrintDoneEvent(job.JobId));
                 }

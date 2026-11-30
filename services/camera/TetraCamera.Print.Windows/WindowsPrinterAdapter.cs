@@ -49,12 +49,42 @@ public sealed class WindowsPrinterAdapter : QueuedPrinterAdapter
             ? new PrinterStatus(PrinterState.Unavailable, null, "printer belum dikonfigurasi (--printer)")
             : Spooler.ToStatus(Spooler.TryGet(_options.PrinterName), _options.PrinterName);
 
-    protected override void PrintCore(PrintJob job, CancellationToken ct)
-    {
-        // 2x6x2: antrean kedua yang dialognya diset potong 2 inci (DECISIONS #52), kalau dikonfigurasi.
-        var name = job.Paper == Presets.TwoBySixByTwo && !string.IsNullOrEmpty(_options.Printer2x6x2)
+    // 2x6x2: antrean kedua yang dialognya diset potong 2 inci (DECISIONS #52), kalau dikonfigurasi.
+    private string? PrinterFor(PrintJob job) =>
+        job.Paper == Presets.TwoBySixByTwo && !string.IsNullOrEmpty(_options.Printer2x6x2)
             ? _options.Printer2x6x2
             : _options.PrinterName;
+
+    /// <summary>
+    /// Pantau job di antrean Windows sampai hilang. Hilang dengan pengamatan terakhir tanpa error = tercetak; hilang
+    /// saat error (dihapus driver/operator) = gagal. Error lalu dibereskan dan lembar keluar tetap selesai, jadi
+    /// tidak ada cetak ulang ganda. Selama printer error job menunggu (status printer tampil di crew).
+    /// </summary>
+    protected override void AwaitPrinted(PrintJob job, CancellationToken ct)
+    {
+        var name = PrinterFor(job);
+        if (_options.OutputDirectory is not null || string.IsNullOrEmpty(name)) return; // cetak ke file: tanpa antrean
+        var doc = $"Tetra {job.JobId}";
+        string? lastError = null;
+        while (!ct.IsCancellationRequested)
+        {
+            var found = Spooler.FindJob(name, doc);
+            if (found is null)
+            {
+                if (lastError is null) return;
+                throw new PrintFailure(PrintErrors.PrinterError, $"lembar tidak tercetak: {lastError}");
+            }
+            var printer = Spooler.ToStatus(Spooler.TryGet(name), name);
+            lastError = Spooler.JobError(found)
+                ?? (printer.State == PrinterState.Ready ? null : printer.Message ?? "printer error");
+            ct.WaitHandle.WaitOne(TimeSpan.FromSeconds(1));
+        }
+        ct.ThrowIfCancellationRequested(); // app ditutup saat menunggu: bukan "selesai"
+    }
+
+    protected override void PrintCore(PrintJob job, CancellationToken ct)
+    {
+        var name = PrinterFor(job);
         if (string.IsNullOrEmpty(name))
             throw new PrintFailure(PrintErrors.PrinterUnavailable, "printer belum dikonfigurasi (--printer)");
 
