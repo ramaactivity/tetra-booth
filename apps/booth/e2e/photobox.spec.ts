@@ -215,7 +215,7 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
 
     // Tanpa bypass (FSD §1.12): cloud gagal membuat QRIS → "hubungi crew", tidak ada jalan ke sesi foto.
     paymentsDown = true;
-    await w.getByRole("button", { name: "Selesai" }).click({ timeout: 60_000 });
+    await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
     await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
     await w.waitForTimeout(1000); // tombol mulai aktif setelah START_GUARD_MS
     await w.getByRole("button", { name: /sentuh untuk mulai/i }).click();

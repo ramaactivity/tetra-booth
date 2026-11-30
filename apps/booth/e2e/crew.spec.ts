@@ -58,7 +58,7 @@ const session = async (w: Page) => {
   await start.click();
   await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 30_000 });
   await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
-  await w.getByRole("button", { name: "Selesai" }).click({ timeout: 60_000 });
+  await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
 };
 const openCrew = async (w: Page) => {
   const hot = w.getByTestId("crew-hotspot");

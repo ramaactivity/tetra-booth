@@ -180,11 +180,10 @@ export const copy = {
   },
   qr: {
     brand: (b: string) => `Jangan lupa tag ${b}`,
-    title: "Scan untuk simpan fotomu",
+    title: "Scan, simpan di HP",
     sub: "Strip dan foto original ada di sini",
     chips: ["Strip", "Original"],
-    offline: "Foto akan tersedia setelah terkirim — QR tetap bisa di-scan sekarang",
-    done: "Selesai",
+    done: "Giliran berikutnya",
     back: "Kembali ke awal dalam",
     sec: "detik",
   },

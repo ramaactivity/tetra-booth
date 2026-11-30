@@ -23,7 +23,7 @@ const session = async (w: Page) => {
   // Ngaca 20 dtk + hitung mundur 5 dtk × 3 + cermin foto: di runner CI sesi bisa > 30 dtk (sama dengan webcam.spec).
   await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 60_000 });
   await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
-  await w.getByRole("button", { name: "Selesai" }).click({ timeout: 60_000 });
+  await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
 };
 
 test("galeri tamu: lihat foto, scan QR, cetak lagi sampai batas", async () => {

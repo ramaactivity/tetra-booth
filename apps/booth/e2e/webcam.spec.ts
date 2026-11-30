@@ -26,7 +26,7 @@ const session = async (w: Page) => {
   // Hitung mundur bawaan 5 dtk (#241) × 3 foto: di laptop sibuk sesi bisa > 30 dtk.
   await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 60_000 });
   await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
-  await w.getByRole("button", { name: "Selesai" }).click({ timeout: 60_000 });
+  await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
 };
 
 test("webcam: track mati dibuka ulang; layar kamera bermasalah tetap bisa masuk crew", async () => {

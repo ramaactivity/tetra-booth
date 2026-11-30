@@ -789,6 +789,10 @@ export function SessionRunner({
             seconds={cfg.qrScreenSec}
             print={s.print}
             brand={event.attract?.brand}
+            photoUrl={s.photos[0]?.url}
+            photoFilter={filterCss(s.filter)}
+            eventName={event.name}
+            date={event.date}
             onZoom={(open) => dispatch({ type: open ? "HOLD" : "RELEASE" })}
             onDone={send({ type: "FINISH" })}
           />

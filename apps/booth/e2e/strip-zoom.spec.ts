@@ -36,10 +36,10 @@ test("ketuk hasil foto berframe di pilih cetak & QR → layar penuh, Tutup = kem
     await zoom("print-select-zoom");
     await w.getByRole("button", { name: /cetak sekarang/i }).click();
     // Selama foto diperbesar di layar QR, hitung mundur kembali ke awal berhenti; ditutup = mulai lagi penuh.
-    // v4 (#342): sisa detik ada di lencana tombol Selesai.
+    // v4 (#342): sisa detik ada di lencana tombol Giliran berikutnya.
     const left = () =>
       w
-        .getByRole("button", { name: /Selesai/ })
+        .getByRole("button", { name: /Giliran berikutnya/ })
         .getByTestId("knob")
         .textContent();
     await expect.poll(left, { timeout: 15_000 }).toMatch(/^\d+$/);
@@ -49,7 +49,7 @@ test("ketuk hasil foto berframe di pilih cetak & QR → layar penuh, Tutup = kem
     expect(Number(await left())).toBe(45);
     await zoom("qr-zoom");
     await w.screenshot({ path: "test-results/qr-strip.png" });
-    await w.getByRole("button", { name: "Selesai" }).click();
+    await w.getByRole("button", { name: "Giliran berikutnya" }).click();
     await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
   } finally {
     await app.close();

@@ -147,7 +147,7 @@ test("tajamkan foto lama: sesi tanpa piece@2x dirender ulang & strip_web diungga
     expect(existsSync(web)).toBe(true);
     rmSync(web);
 
-    await w.getByRole("button", { name: "Selesai" }).click({ timeout: 60_000 });
+    await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
     await expect(start).toBeVisible();
     for (let i = 0; i < 5; i++) await w.getByTestId("crew-hotspot").click();
     await typePin(w, "2468");

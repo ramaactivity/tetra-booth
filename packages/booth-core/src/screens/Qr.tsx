@@ -1,4 +1,4 @@
-import { Check, Printer } from "lucide-react";
+import { Check, Maximize2, Printer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { copy } from "../copy";
 import { QrCode } from "../ui";
@@ -22,6 +22,10 @@ export function Qr({
   onDone,
   brand,
   onZoom,
+  photoUrl,
+  photoFilter,
+  eventName,
+  date,
 }: {
   url: string;
   /** Tanpa strip (compose gagal) = tanpa cetak, hanya QR. */
@@ -36,6 +40,11 @@ export function Qr({
   brand?: string | undefined;
   /** Foto diperbesar dibuka/ditutup: sesi ditahan supaya tidak kembali ke awal saat tamu melihat. */
   onZoom?: (open: boolean) => void;
+  /** Foto rombongan di kartu pulang (mockup v4 09): foto pertama sesi, dengan warna pilihan tamu. */
+  photoUrl?: string | undefined;
+  photoFilter?: string | undefined;
+  eventName: string;
+  date: string;
 }) {
   const [left, setLeft] = useState(seconds);
   useEffect(() => {
@@ -89,61 +98,81 @@ export function Qr({
   }
 
   const printing = sheets > 0;
+  // Kartu pulang: foto rombongan + pita nama; diketuk = strip utuh layar penuh (strip-zoom).
+  const card = (
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-[40px] bg-surface text-left shadow-soft">
+      <div className="relative min-h-0 flex-1 bg-press">
+        {photoUrl && (
+          <img
+            src={photoUrl}
+            alt=""
+            style={{ filter: photoFilter }}
+            className="h-full w-full object-cover"
+          />
+        )}
+        {stripUrl && (
+          <span className="absolute right-6 bottom-6 grid size-16 place-items-center rounded-full bg-surface text-graphite shadow-soft">
+            <Maximize2 size={26} strokeWidth={2} />
+          </span>
+        )}
+      </div>
+      <div className="flex h-[120px] shrink-0 items-center justify-between gap-8 px-12">
+        <span className="truncate text-[40px] font-semibold tracking-[-0.015em]">{eventName}</span>
+        <span className="shrink-0 text-[24px] text-graphite-2">{date}</span>
+      </div>
+    </div>
+  );
   return (
     <main className="relative h-full w-full bg-canvas text-graphite">
-      {stripUrl && (
-        <section className="absolute top-10 bottom-10 left-10 flex w-[600px] items-center justify-center rounded-[40px] bg-sage p-12 portrait:static portrait:m-10 portrait:h-[40%] portrait:w-auto">
-          <StripZoom
-            src={stripUrl}
-            onZoom={onZoom}
-            className="max-h-[900px] max-w-[460px] min-h-0 rounded-md bg-print object-contain shadow-float portrait:max-h-full"
-          />
-        </section>
-      )}
-      <section
-        className={`absolute top-10 right-10 flex gap-10 ${stripUrl ? "left-[720px]" : "left-10 justify-center"} portrait:static portrait:flex-col portrait:px-10`}
-      >
-        <div className="w-[540px] shrink-0">
-          {qrCard(copy.qr.title)}
-          {brand && (
-            <p className="mt-5 text-center text-[24px] font-medium text-graphite-2">
-              {copy.qr.brand(brand)}
-            </p>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-6">
-          {/* Status cetak apa adanya (bukan bar progres tebakan). */}
-          <div className="rounded-[40px] bg-sage px-10 py-9">
-            <div className="flex items-center gap-5">
-              <span className="grid size-16 shrink-0 place-items-center rounded-full bg-surface">
-                {printing && print === "done" ? (
-                  <Check size={32} strokeWidth={2.25} className="text-sage-deep" />
-                ) : (
-                  <Printer size={32} strokeWidth={2} />
-                )}
-              </span>
-              <div>
-                <p className="text-[40px] font-semibold tracking-[-0.015em]">
-                  {!printing
-                    ? copy.print.skipped
-                    : print === "done"
-                      ? copy.print.done
-                      : copy.print.busy}
-                </p>
-                <p className="text-[24px] text-graphite-2">
-                  {!printing
-                    ? copy.print.skippedBody
-                    : print === "done"
-                      ? copy.print.take(sheets)
-                      : copy.print.eta(sheets, sheets * PRINT_SEC_PER_SHEET)}
-                </p>
-              </div>
-            </div>
-          </div>
-          <p className="px-2 text-[24px] leading-[1.45] text-graphite-2">{copy.qr.offline}</p>
-        </div>
+      <section className="absolute top-10 bottom-10 left-10 flex w-[1120px] portrait:static portrait:m-10 portrait:h-[40%] portrait:w-auto">
+        {stripUrl ? (
+          <StripZoom src={stripUrl} onZoom={onZoom} className="" frameClass="h-full w-full">
+            {card}
+          </StripZoom>
+        ) : (
+          card
+        )}
       </section>
-      <div className="absolute right-10 bottom-[72px]">{done}</div>
+      <section className="absolute top-10 right-10 bottom-[72px] left-[1200px] flex flex-col gap-6 portrait:static portrait:px-10">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 rounded-[40px] bg-surface px-10 shadow-soft">
+          <h2 className="text-[32px] font-medium whitespace-nowrap">{copy.qr.title}</h2>
+          <QrCode url={url} size={340} />
+          {brand && <p className="text-[24px] text-graphite-2">{copy.qr.brand(brand)}</p>}
+        </div>
+        {/* Status cetak apa adanya (bukan bar progres tebakan). */}
+        <div className="flex items-center gap-6 rounded-[40px] bg-sage px-9 py-8">
+          <span className="grid size-[72px] shrink-0 place-items-center rounded-full bg-surface">
+            {printing && print === "done" ? (
+              <Check size={30} strokeWidth={2.25} className="text-sage-deep" />
+            ) : (
+              <Printer size={30} strokeWidth={2} />
+            )}
+          </span>
+          <div className="min-w-0">
+            <p className="text-[32px] font-medium">
+              {!printing
+                ? copy.print.skipped
+                : print === "done"
+                  ? copy.print.done
+                  : copy.print.busy}
+            </p>
+            <p className="text-[24px] text-graphite-2">
+              {!printing
+                ? copy.print.skippedBody
+                : print === "done"
+                  ? copy.print.take(sheets)
+                  : copy.print.eta(sheets, sheets * PRINT_SEC_PER_SHEET)}
+            </p>
+          </div>
+        </div>
+        <V4Button
+          onClick={onDone}
+          knob={<Knob left={left} total={seconds} />}
+          className="w-full shrink-0 justify-between! pl-14"
+        >
+          {copy.qr.done}
+        </V4Button>
+      </section>
     </main>
   );
 }

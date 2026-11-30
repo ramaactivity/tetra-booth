@@ -79,7 +79,7 @@ test("polaroid dua sisi berbeda: 2 foto, 2 potong, GIF ada", async () => {
       .evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight]);
     expect(nat).toEqual([1200, 1800]);
     await cetak.click();
-    await w.getByRole("button", { name: "Selesai" }).click({ timeout: 60_000 });
+    await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
     const sid = readdirSync(join(data, "sessions")).find((d) => !d.startsWith("_")) ?? "";
     const out = join(data, "sessions", sid, "out");
     await expect.poll(() => existsSync(join(out, "animation.gif")), { timeout: 30_000 }).toBe(true);

@@ -265,7 +265,7 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     await w.waitForTimeout(600);
     await w.screenshot({ path: "test-results/designs-print.png" });
     await w.getByRole("button", { name: /cetak sekarang/i }).click();
-    await expect(w.getByRole("heading", { name: "Scan untuk simpan fotomu" })).toBeVisible({
+    await expect(w.getByRole("heading", { name: "Scan, simpan di HP" })).toBeVisible({
       timeout: 15_000,
     });
     await w.waitForTimeout(600);

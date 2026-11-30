@@ -1,7 +1,7 @@
-import { Button } from "@tetra/ui";
 import { X, ZoomIn } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { copy } from "../copy";
+import { V4Button } from "../v4";
 
 /**
  * Hasil foto berframe di layar pilih cetak & QR: ketuk → layar penuh (masukan Rama 27 Nov 2026).
@@ -12,6 +12,7 @@ export function StripZoom({
   className,
   frameClass = "",
   onZoom,
+  children,
 }: {
   src: string;
   /** Kelas ukuran gambar kecilnya (sama seperti sebelum bisa diperbesar). */
@@ -19,6 +20,8 @@ export function StripZoom({
   /** Kelas tambahan tombol pembungkus, mis. `portrait:h-full` supaya `max-h-full` gambar tetap terhitung. */
   frameClass?: string;
   onZoom?: ((open: boolean) => void) | undefined;
+  /** Pemicu sendiri (mis. kartu foto layar akhir) menggantikan gambar kecil + label. */
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const toggle = (v: boolean) => {
@@ -33,12 +36,16 @@ export function StripZoom({
         onClick={() => toggle(true)}
         className={`relative inline-flex min-h-0 shrink-0 cursor-zoom-in items-center p-0 ${frameClass}`}
       >
-        <img src={src} alt="" className={className} />
-        <span className="pointer-events-none absolute -bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 py-1.5 text-lg font-bold whitespace-nowrap portrait:px-2.5">
-          <ZoomIn size={20} strokeWidth={2.5} />
-          {/* Layar berdiri: strip sempit di tepi kiri, label teks terpotong → ikon saja. */}
-          <span className="portrait:hidden">{copy.stripZoom.hint}</span>
-        </span>
+        {children ?? (
+          <>
+            <img src={src} alt="" className={className} />
+            <span className="pointer-events-none absolute -bottom-6 left-1/2 flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-surface px-5 text-[24px] font-medium whitespace-nowrap text-graphite shadow-soft portrait:px-3">
+              <ZoomIn size={22} strokeWidth={2} />
+              {/* Layar berdiri: strip sempit di tepi kiri, label teks terpotong → ikon saja. */}
+              <span className="portrait:hidden">{copy.stripZoom.hint}</span>
+            </span>
+          </>
+        )}
       </button>
       {open && (
         <div
@@ -48,22 +55,18 @@ export function StripZoom({
           <button
             type="button"
             aria-label={copy.stripZoom.back}
-            className="absolute inset-0 bg-ink/85"
+            className="absolute inset-0 bg-graphite/85"
             onClick={() => toggle(false)}
           />
           <img
             src={src}
             alt=""
-            className="pointer-events-none relative max-h-full max-w-full rounded-[14px] border-[2.5px] border-white bg-white object-contain"
+            className="pointer-events-none relative max-h-full max-w-full rounded-md bg-print object-contain shadow-float"
           />
-          <Button
-            variant="plain"
-            className="absolute top-10 right-10 h-[88px] rounded-[22px] bg-white! px-8 text-[28px]"
-            onClick={() => toggle(false)}
-          >
-            <X size={28} strokeWidth={2.5} />
+          <V4Button kind="live" className="absolute top-10 right-10" onClick={() => toggle(false)}>
+            <X size={28} strokeWidth={2} />
             {copy.stripZoom.close}
-          </Button>
+          </V4Button>
         </div>
       )}
     </>
