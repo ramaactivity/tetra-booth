@@ -2,8 +2,8 @@
 
 Dipilih Rama 30 Nov 2026 (DECISIONS #342) setelah tiga putaran mockup: v3 (keluarga v2) 6/10 → tiga arah premium
 (Galeri, Sinematik, **Lembut**) → alur lengkap Lembut 7/10 → dipoles 8/10 ("cukup MVP-nya"). Menggantikan v2
-(DECISIONS #45) **per layar**: layar yang dipindah memakai token & komponen di dokumen ini; layar yang belum dipindah
-tetap v2 sampai gilirannya. Tidak ada layar baru yang dibuat dengan gaya v2.
+(DECISIONS #45). Sejak #349 token v2 dijembatani ke nilai v4 (semua halaman senada); halaman dirombak satu per satu ke
+bentuk v4 (pill, kerangka layar, komponen di dokumen ini). Kode baru memakai nama token v4; tidak ada layar baru gaya v2.
 
 Sumber visual (bandingkan sampai sama):
 - Booth, alur tamu event: `docs/design/booth-v4/C-lembut/alur-lengkap.html` + `jpg-alur/` (16 layar 1920×1080).

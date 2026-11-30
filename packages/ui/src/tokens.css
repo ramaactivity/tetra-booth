@@ -1,4 +1,5 @@
-/* Design tokens Tetra Booth v2 + v4 "Lembut" (#342, migrasi per layar). Sumber: design_handoff_tetra_booth_v2 (README + tokens.css), DECISIONS #27.
+/* Design tokens Tetra Booth v4 "Lembut" (#342) + jembatan v2 → v4 (#349): nama token v2 tetap ada supaya kode lama
+   jalan, tetapi nilainya kini warna v4, jadi semua halaman yang belum dirombak ikut senada. Sumber: design_handoff_tetra_booth_v2 (README + tokens.css), DECISIONS #27.
    UI memakai Plus Jakarta Sans + Geist Mono. Geist tetap dimuat: font default teks di strip cetak (template engine). */
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource/geist-mono/400.css";
@@ -7,25 +8,25 @@
 @source "./";
 
 :root {
-  --ink: #1d1d1b;
-  --paper: #f8f7f4;
-  --butter: #f8d98b;
-  --mint: #8edccb;
-  --mint-soft: #d6f1ea;
-  --lavender: #cec8f6;
-  --peach: #fce3c6;
-  --sky: #d6eef8;
-  --coral: #f7d5cc;
-  --coral-strong: #e8836f;
-  --green: #5db978;
-  --neutral: #efede8;
-  --text-2: #5f5e5a;
-  --text-3: #3a3936;
-  --muted: #8a8883;
-  --line-soft: #d6d3cc;
+  /* Token v2 → nilai v4 (jembatan #349). Kode baru memakai nama v4 di bawah. */
+  --ink: #23272b; /* graphite */
+  --paper: #f2f3ef; /* canvas */
+  --butter: #efe3bf; /* cream */
+  --mint: #c3dacb; /* sage-2 */
+  --mint-soft: #d9e8df; /* sage */
+  --lavender: #f7e7dd; /* blush-soft */
+  --peach: #f7e7dd; /* blush-soft */
+  --sky: #eef0eb; /* press */
+  --coral: #f1d6c6; /* blush */
+  --coral-strong: #9a5536; /* blush-deep: teks putih tetap terbaca */
+  --green: #3c705b; /* sage-deep */
+  --neutral: #eef0eb; /* press */
+  --text-2: #5a6166; /* graphite-2 */
+  --text-3: #3d4347;
+  --muted: #8a9095;
+  --line-soft: #e1e4de; /* hairline */
 
-  /* v4 "Lembut" (DECISIONS #342, docs/design/v4/DESIGN.md): menggantikan v2 per layar. Nama berbeda dari v2
-     supaya layar yang belum dipindah tidak ikut berubah. */
+  /* v4 "Lembut" (DECISIONS #342, docs/design/v4/DESIGN.md). */
   --canvas: #f2f3ef;
   --surface: #fcfcfa;
   --graphite: #23272b;
@@ -83,23 +84,42 @@
   --font-mono: "Geist Mono", ui-monospace, monospace;
 }
 
-/* Kartu berlapis (ciri utama v2): lapisan kedua bergaris di belakang.
-   --lx = offset, --lb = tebal border elemen, --under = warna lapisan belakang. */
+/* Jembatan #349: kelas v2 "kartu berlapis" kini bayangan lembut v4 (tanpa lapisan bergaris di belakang). */
 @utility layered {
-  box-shadow:
-    var(--lx, 8px) var(--lx, 8px) 0 calc(var(--lb, 2.5px) * -1) var(--under, var(--paper)),
-    var(--lx, 8px) var(--lx, 8px) 0 0 var(--ink);
+  box-shadow: var(--shadow-soft);
 }
 
-/* Efek tekan: geser ke lapisan belakang. */
+/* Jembatan #349: efek tekan v4 = mengecil halus (bukan geser ke lapisan belakang). */
 @utility pressable {
-  transition:
-    transform 0.1s ease-out,
-    box-shadow 0.1s ease-out;
+  transition: transform 160ms var(--ease-soft);
   &:active:not(:disabled) {
-    transform: translate(4px, 4px);
-    box-shadow: 0 0 0 0 var(--ink);
+    transform: scale(0.97);
   }
+}
+
+/* Jembatan #349, di luar layer supaya menang atas utilitas Tailwind:
+   garis tinta tebal v2 → garis tipis hairline v4 (hover/fokus tetap graphite lewat kelas hover:/focus:),
+   tebal huruf 700/800 v2 → 600 (skala v4). */
+.border-ink {
+  border-color: var(--hairline);
+}
+.border-ink:is(
+  [class~="border-[2.5px]"],
+  [class~="border-[3px]"],
+  [class~="border-[4px]"],
+  .border-4
+) {
+  border-width: 2px;
+}
+.font-bold,
+.font-extrabold,
+.font-black {
+  font-weight: 600;
+}
+/* Jembatan #349: angka mono v2 (jam, timer, kode) → sans dengan angka tabular (v4). */
+.font-mono {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Placeholder foto bergaris (sebelum foto asli ada). */
