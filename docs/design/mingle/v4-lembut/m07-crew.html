@@ -146,18 +146,18 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .mini { height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--canvas); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); }
 .side .grow { flex: 1; }
 .side .btn-quiet { align-self: flex-start; }
-.grid-wrap { position: absolute; left: 416px; right: 32px; top: 88px; bottom: 128px; border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); padding: 22px 22px 0; overflow: hidden; }
-.grid-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 6px 16px; }
+.grid-wrap { position: absolute; left: 416px; right: 32px; top: 88px; bottom: 120px; border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); padding: 18px 18px 0; overflow: hidden; }
+.grid-head { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 6px 10px; }
 .grid-head b { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
 .grid-head span { font-size: 15px; font-weight: 500; color: var(--ink-2); }
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
-.shot { border-radius: 22px; background: var(--canvas); padding: 8px 8px 10px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.shot { border-radius: 22px; background: var(--canvas); padding: 7px 7px 8px; }
 .shot.on { background: var(--mint); box-shadow: inset 0 0 0 2.5px var(--mint-deep); }
-.shot i { display: block; aspect-ratio: 3 / 2; border-radius: 14px; background-size: cover; background-position: 50% 30%; }
-.shot p { margin-top: 8px; padding: 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.shot p b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
-.chip { height: 28px; padding: 0 10px 0 8px; border-radius: 999px; background: var(--surface); display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.chip svg.i { font-size: 15px; }
+.shot i { display: block; aspect-ratio: 16 / 10; border-radius: 14px; background-size: cover; background-position: 50% 30%; }
+.shot p { margin-top: 6px; padding: 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.shot p b { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.chip { height: 32px; padding: 0 12px 0 9px; border-radius: 999px; background: var(--surface); display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.chip svg.i { font-size: 17px; }
 .chip.ok svg.i { color: var(--mint-deep); }
 .chip.bad { background: var(--blush-soft); color: var(--blush-deep); }
 .grid-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
@@ -170,12 +170,21 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .d-card small { display: block; font-size: 15px; font-weight: 500; color: var(--ink-2); }
 .d-card .no { display: block; margin-top: 2px; font-size: 56px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.05; }
 .facts { margin-top: 16px; display: grid; gap: 10px; }
-.fact { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; font-size: 16px; font-weight: 500; line-height: 1.4; color: var(--ink-2); }
+.fact { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; font-size: 17px; font-weight: 500; line-height: 1.4; color: var(--ink-2); }
 .fact svg.i { font-size: 20px; margin-top: 1px; color: var(--mint-deep); }
 .fact.bad svg.i { color: var(--blush-deep); }
 .fact b { color: var(--ink); font-weight: 600; }
 .d-side .btn-quiet { justify-content: center; }
 .back { position: absolute; left: 40px; top: 22px; }
+.alert { border-radius: 30px; background: var(--blush-soft); display: grid; grid-template-columns: 52px minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 10px 10px 10px 12px; }
+.alert .ic { width: 52px; height: 52px; border-radius: 999px; background: var(--surface); color: var(--blush-deep); display: grid; place-items: center; font-size: 24px; }
+.alert b { display: block; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; color: #5E321F; }
+.alert small { display: block; margin-top: 2px; font-size: 15px; font-weight: 500; color: var(--blush-deep); }
+.alert .btn-primary { height: 60px; font-size: 18px; padding: 0 8px 0 24px; gap: 14px; }
+.alert .btn-primary .knob { width: 44px; height: 44px; font-size: 19px; }
+.ok-line { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-size: 16px; font-weight: 500; color: var(--ink-2); }
+.ok-line svg.i { font-size: 20px; color: var(--mint-deep); }
+.m07-text .alert { margin-top: 34px; max-width: 520px; grid-template-columns: 52px minmax(0,1fr); }
 
 .caption { font-size: 16px; font-weight: 500; color: #4B5257; padding-top: 28px; }
 .caption b { font-weight: 600; color: var(--ink); }
@@ -215,7 +224,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 </svg>
 
 <!-- ===================== M07a PIN ===================== -->
-<p class="caption"><b>M07a Masuk mode crew.</b> Dari tombol crew di live view atau ketuk tumpukan foto. PIN 4 angka milik tablet ini; pertama kali = buat PIN.</p>
+<p class="caption"><b>M07a Masuk mode crew.</b> Dari tombol crew di live view atau ketuk tumpukan foto. PIN 4 angka milik tablet ini; pertama kali = buat PIN. Masalah yang menunggu crew sudah tampil sebelum PIN.</p>
 <section class="board" id="m07a">
   <header class="top">
     <div class="brand">Mingle <div class="tri" aria-hidden="true"><span></span><span></span><span></span></div></div>
@@ -224,6 +233,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <div class="m07-text">
     <h1 class="h1">Mode crew</h1>
     <p class="lead">Riwayat foto, cetak lagi, ganti acara, cek kamera dan meja cetak. Tamu tidak bisa masuk ke sini.</p>
+    <div class="alert"><span class="ic"><svg class="i"><use href="#i-alert"/></svg></span><span><b>1 cetakan gagal, perlu dicetak lagi</b><small>M5-10 · kertas habis di Booth Rama</small></span></div>
     <p class="hint"><svg class="i"><use href="#i-info"/></svg><span>Lupa PIN? Minta admin membuka <b>Booth</b>, pilih tablet ini, lalu <b>Lupa PIN</b>. Ketik kode 6 angka darurat yang dibacakan admin.</span></p>
   </div>
   <div class="foot-l">
@@ -246,7 +256,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 </section>
 
 <!-- ===================== M07b Riwayat ===================== -->
-<p class="caption"><b>M07b Riwayat.</b> Kiri: kondisi kamera, meja cetak, unggahan, masing-masing dengan satu tindakan. Kanan: semua jepretan acara ini, terbaru dulu; status cetak tertulis (gagal = blush). Ketuk foto untuk detail.</p>
+<p class="caption"><b>M07b Riwayat.</b> Yang bermasalah dibuka di atas riwayat dengan tindakannya (Cetak lagi); yang sehat diringkas di kiri. Riwayat terbaru dulu, status cetak tertulis. Ketuk foto untuk detail.</p>
 <section class="board" id="m07b">
   <header class="top">
     <div class="brand">Mingle <div class="tri" aria-hidden="true"><span></span><span></span><span></span></div></div>
@@ -256,12 +266,13 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
     <h1 class="h1">Wedding Andi &amp; Sari</h1>
     <p class="sub">Sabtu, 12 Desember 2026 · 128 foto</p>
     <div class="row"><span class="ic"><svg class="i"><use href="#i-cam"/></svg></span><span><b>Canon EOS 60D</b><small>Tersambung · baterai 76%</small></span><span></span></div>
-    <div class="row warn"><span class="ic"><svg class="i"><use href="#i-print"/></svg></span><span><b>Meja cetak</b><small>1 cetak gagal · Booth Rama</small></span><button class="mini">Ubah</button></div>
-    <div class="row"><span class="ic"><svg class="i"><use href="#i-cloud"/></svg></span><span><b>Galeri tamu</b><small>Semua foto sudah terunggah</small></span><span></span></div>
+    <div class="row"><span class="ic"><svg class="i"><use href="#i-print"/></svg></span><span><b>Booth Rama</b><small>Meja cetak tersambung</small></span><button class="mini">Ubah</button></div>
+    <p class="ok-line"><svg class="i"><use href="#i-ccheck"/></svg>Semua foto sudah di galeri tamu</p>
     <span class="grow"></span>
     <button class="btn btn-quiet"><svg class="i"><use href="#i-swap"/></svg>Ganti acara</button>
   </aside>
   <div class="grid-wrap">
+    <div class="alert"><span class="ic"><svg class="i"><use href="#i-alert"/></svg></span><span><b>M5-10 belum tercetak</b><small>Kertas habis di Booth Rama. Isi kertas dulu, lalu cetak lagi.</small></span><button class="btn btn-primary">Cetak lagi <span class="knob"><svg class="i"><use href="#i-print"/></svg></span></button></div>
     <div class="grid-head"><b>Riwayat jepretan</b><span>Terbaru dulu</span></div>
     <div class="grid">
       <div class="shot"><i style="background-image:url('../foto/rombongan.jpg');background-position:50% 40%"></i><p><b>M5-13</b><span class="chip ok"><svg class="i"><use href="#i-print"/></svg>Tercetak</span></p></div>
@@ -271,7 +282,6 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
       <div class="shot"><i style="background-image:url('../foto/pengantin.jpg');background-position:50% 30%"></i><p><b>M5-9</b><span class="chip ">Belum dicetak</span></p></div>
       <div class="shot"><i style="background-image:url('../foto/rombongan.jpg');background-position:30% 40%"></i><p><b>M5-8</b><span class="chip ok"><svg class="i"><use href="#i-print"/></svg>Tercetak</span></p></div>
     </div>
-    <span class="grid-fade"></span>
   </div>
   <div class="foot-r">
     <button class="btn btn-primary" style="width:404px;justify-content:space-between">Kembali ke kamera <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button>
@@ -295,6 +305,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
       <div class="facts">
         <p class="fact bad"><svg class="i"><use href="#i-alert"/></svg><span><b>Cetak gagal</b> di Booth Rama: kertas habis. Belum ada lembar yang keluar.</span></p>
         <p class="fact"><svg class="i"><use href="#i-ccheck"/></svg><span><b>Sudah di galeri tamu</b> sejak 20.45.</span></p>
+        <p class="fact"><svg class="i"><use href="#i-print"/></svg><span>Dicetak lagi <b>0 kali</b>.</span></p>
       </div>
     </div>
     <button class="btn btn-quiet"><svg class="i"><use href="#i-qr"/></svg>Tampilkan QR lagi</button>
