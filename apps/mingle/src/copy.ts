@@ -73,6 +73,8 @@ export const copy = {
       title: "Colok kabel USB ke kamera dan tablet",
       why: "Pakai kabel data, bukan kabel cas. Nyalakan kamera setelah kabel terpasang.",
     },
+    /** Tablet Huawei (HarmonyOS 4.3, uji 30 Nov): Galeri membuka diri saat kamera dicolok dan memegang USB-nya. */
+    busy: "Kalau Galeri atau aplikasi lain terbuka sendiri saat kamera dicolok, tutup aplikasi itu dari daftar aplikasi terbaru.",
     permission: {
       title: "Izinkan akses USB",
       why: "Di jendela Android yang muncul, centang Selalu, lalu tekan OK.",

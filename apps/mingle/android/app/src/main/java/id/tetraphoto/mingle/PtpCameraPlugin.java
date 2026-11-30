@@ -12,6 +12,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -50,7 +51,7 @@ public class PtpCameraPlugin extends Plugin {
     private UsbDeviceConnection conn;
     private File photoDir;
     private volatile boolean wanted, running, live, permPending;
-    private volatile long permRetryAt;
+    private volatile long permRetryAt, permAskedAt;
     private volatile PluginCall captureCall;
     private String lastState = "";
 
@@ -87,7 +88,8 @@ public class PtpCameraPlugin extends Plugin {
         if (old != null) for (File f : old) if (f.lastModified() < System.currentTimeMillis() - 86_400_000L) f.delete();
         IntentFilter f = new IntentFilter(ACTION_PERM);
         f.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
-        getContext().registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED);
+        // ContextCompat: flag NOT_EXPORTED baru ada di Android 13; tablet Huawei HarmonyOS 4.3 = Android 12.
+        ContextCompat.registerReceiver(getContext(), receiver, f, ContextCompat.RECEIVER_NOT_EXPORTED);
         cam.execute(() -> {
             int n = PtpNative.init(getContext().getApplicationInfo().nativeLibraryDir, photoDir.getAbsolutePath(), false);
             Log.i(TAG, n > 0 ? "libgphoto2 siap, kenal " + n + " model" : "libgphoto2 gagal: " + PtpNative.lastError());
@@ -133,8 +135,13 @@ public class PtpCameraPlugin extends Plugin {
         }
         if (!usb.hasPermission(d)) {
             state("permission", null, d.getVendorId());
-            if (permPending || SystemClock.elapsedRealtime() < permRetryAt) return;
+            long now = SystemClock.elapsedRealtime();
+            // Dialog izin bisa "tertelan" app lain (Galeri Huawei membuka diri saat kamera dicolok, uji 30 Nov):
+            // tanpa jawaban 10 s = tanya lagi.
+            if (permPending && now - permAskedAt < 10_000) return;
+            if (now < permRetryAt) return;
             permPending = true;
+            permAskedAt = now;
             PendingIntent pi = PendingIntent.getBroadcast(getContext(), 0,
                     new Intent(ACTION_PERM).setPackage(getContext().getPackageName()), PendingIntent.FLAG_MUTABLE);
             usb.requestPermission(d, pi);

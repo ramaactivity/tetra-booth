@@ -17,7 +17,7 @@ LIBTOOL_SHA=f81f5860666b0bc7d84baddefa60d1cb9fa6fceb2398cc3baca6afaa60266675
 GPHOTO_VER=2.5.34
 GPHOTO_SHA=51993f5d9bfb6b4e5925cbbe5883085791bff6f81bcacb8ffe1b783ce76d586a
 
-API=33 # Android 13, versi minimal Mingle (00-BRIEF)
+API=31 # Android 12: versi minimal Mingle sejak tablet Huawei HarmonyOS 4.3 (DECISIONS #347)
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # autotools tidak tahan spasi di path (folder repo "TETRA BOOTH APP"), jadi build di luar repo.
 WORK="${WORK:-${TMPDIR:-/tmp}/tetra-ptp-android}"

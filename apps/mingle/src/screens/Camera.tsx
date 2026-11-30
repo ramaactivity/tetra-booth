@@ -82,7 +82,10 @@ export function Camera({
           ))}
         <div className="mt-[26px] grid w-[600px] grid-cols-[24px_1fr] gap-3 rounded-[18px] border-2 border-dashed border-ink bg-sky px-5 py-4 text-[17px] leading-[1.45] font-semibold text-text-3">
           <Info size={22} strokeWidth={2.25} />
-          {head.why}
+          <span>
+            {head.why}
+            {stage === "mode" && ` ${t.busy}`}
+          </span>
         </div>
       </div>
       <div className="layered absolute top-[140px] right-10 w-[464px] rounded-[32px] border-[2.5px] border-ink bg-white px-7 pt-[26px] pb-7 [--lx:10px] [--under:var(--sky)]">
