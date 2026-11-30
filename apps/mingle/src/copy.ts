@@ -189,6 +189,20 @@ export const copy = {
       offline: (n: number) => `${n} foto belum terunggah, tablet offline`,
     },
     switchEvent: "Ganti acara",
+    app: {
+      title: (v: string) => `Tetra Mingle ${v}`,
+      idle: "Cek versi baru",
+      checking: "Memeriksa…",
+      latest: "Sudah versi terbaru",
+      available: (v: string) => `Versi ${v} tersedia`,
+      allowSub: "Izinkan pasang update dulu",
+      downloading: (pct: number) => `Mengunduh ${pct}%`,
+      installing: "Ikuti layar pasang Android",
+      error: "Gagal memeriksa, coba lagi",
+      check: "Periksa",
+      update: "Perbarui",
+      allow: "Izinkan",
+    },
     failedTitle: (code: string, more: number) =>
       more ? `${code} dan ${more} lainnya belum tercetak` : `${code} belum tercetak`,
     failedSub: (where: string, error: string | null) =>

@@ -9,7 +9,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { BoothRelease } from "@tetra/shared";
+import { BoothRelease, MingleRelease } from "@tetra/shared";
 
 const env = (k: string) => {
   const v = process.env[k];
@@ -155,6 +155,14 @@ export async function boothRelease(channel: "latest" | "stable" | "general" = "l
   return r.success ? r.data : null;
 }
 export const latestBoothRelease = () => boothRelease("latest");
+
+/** Rilis APK Tetra Mingle terbaru (ditulis scripts/publish-mingle.mjs). */
+export async function mingleRelease() {
+  const stream = await getStream("dev-builds/mingle-latest.json").catch(() => undefined);
+  if (!stream) return null;
+  const r = MingleRelease.safeParse(await new Response(stream).json().catch(() => null));
+  return r.success ? r.data : null;
+}
 
 /**
  * Rilis bertahap (audit 27 Nov): `latest.json` = rilis terbaru (booth pilot), `general.json` = versi untuk semua

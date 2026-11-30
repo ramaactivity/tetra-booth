@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+// Versi = apps/mingle/package.json (satu sumber): 0.1.2 → versionCode 102. Update APK lewat mode crew butuh versionCode naik.
+def mingleVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def (vMaj, vMin, vPatch) = mingleVersion.tokenize('.').collect { it as int }
+
 android {
     namespace = "id.tetraphoto.mingle"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +11,8 @@ android {
         applicationId "id.tetraphoto.mingle"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode vMaj * 10000 + vMin * 100 + vPatch
+        versionName mingleVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // libgphoto2 hanya dirakit untuk arm64 (packages/capacitor-ptp-camera/android/native/build.sh).
         ndk { abiFilters 'arm64-v8a' }
@@ -23,8 +27,21 @@ android {
     sourceSets.main.java.srcDirs += '../../../../packages/capacitor-ptp-camera/android/src/main/java'
     // libgphoto2 memuat camlib dari nativeLibraryDir lewat dlopen per file → harus diekstrak ke disk.
     packagingOptions { jniLibs { useLegacyPackaging = true } }
+    // Kunci rilis di luar repo (~/.gradle/gradle.properties: MINGLE_STORE_FILE dst., DECISIONS #348). Semua APK rilis
+    // wajib kunci yang sama, kalau tidak Android menolak update.
+    signingConfigs {
+        release {
+            if (project.hasProperty('MINGLE_STORE_FILE')) {
+                storeFile file(MINGLE_STORE_FILE)
+                storePassword MINGLE_STORE_PASSWORD
+                keyAlias MINGLE_KEY_ALIAS
+                keyPassword MINGLE_STORE_PASSWORD
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig project.hasProperty('MINGLE_STORE_FILE') ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

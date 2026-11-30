@@ -3,6 +3,7 @@ import {
   AssetsResponse,
   BoothEventsResponse,
   BundleManifest,
+  MingleUpdateResponse,
   PairResponse,
   type SessionUpsert,
   SignResponse,
@@ -50,6 +51,9 @@ export const api = {
         body: JSON.stringify({ code }),
       }),
     ),
+  /** Rilis APK terbaru (mode crew "Periksa pembaruan"). */
+  update: async (token: string) =>
+    MingleUpdateResponse.parse(await call("/api/booth/mingle-update", auth(token))),
   events: async (token: string) =>
     BoothEventsResponse.parse(await call("/api/booth/events", auth(token))),
   bundle: async (token: string, id: string) =>

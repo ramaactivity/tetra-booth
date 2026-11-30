@@ -95,6 +95,19 @@ export const BoothRelease = z.object({
   blockmapKey: z.string().min(1).optional(),
 });
 export type BoothRelease = z.infer<typeof BoothRelease>;
+
+/** Rilis APK Tetra Mingle di R2 (`dev-builds/mingle-latest.json`, DECISIONS #348). */
+export const MingleRelease = z.object({
+  version: z.string().regex(/^\d+\.\d+\.\d+$/),
+  /** Android versionCode = mayor×10000 + minor×100 + patch; update hanya kalau lebih besar dari yang terpasang. */
+  versionCode: z.number().int().positive(),
+  key: z.string().min(1),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  size: z.number().int().positive(),
+});
+export type MingleRelease = z.infer<typeof MingleRelease>;
+export const MingleUpdateResponse = MingleRelease.extend({ url: z.url() });
+export type MingleUpdateResponse = z.infer<typeof MingleUpdateResponse>;
 /** Booth lama mengabaikan `blockmapUrl` (z.object membuang kunci tak dikenal). */
 export const BoothUpdateResponse = BoothRelease.extend({
   url: z.url(),

@@ -11,6 +11,7 @@ import {
   Clock,
   CloudUpload,
   Delete,
+  Download,
   Info,
   Lock,
   Maximize2,
@@ -32,6 +33,13 @@ import {
   requestReprint,
   type SessionManifest,
 } from "../sessions";
+import {
+  allowInstall,
+  checkUpdate,
+  installedVersion,
+  installUpdate,
+  type UpdateCheck,
+} from "../update";
 import type { UploadState } from "../upload";
 import { GUEST_BASE } from "./Result";
 
@@ -360,6 +368,7 @@ export function Crew({
               ? t.upload.offline(upload.pending)
               : t.upload.pending(upload.pending)}
         </p>
+        <AppRow token={deviceToken} />
         <span className="flex-1" />
         <Btn icon={<ArrowLeftRight size={21} />} onClick={onEvents} className="self-start">
           {t.switchEvent}
@@ -423,6 +432,73 @@ export function Crew({
         {t.back}
       </Btn>
     </section>
+  );
+}
+
+type AppState =
+  | { kind: "idle" | "checking" | "installing" }
+  | { kind: "downloading"; pct: number }
+  | UpdateCheck;
+
+/** Versi aplikasi + update dari mode crew: hanya saat crew menekan, tidak pernah otomatis (DECISIONS #348). */
+function AppRow({ token }: { token: string }) {
+  const a = t.app;
+  const [version, setVersion] = useState("");
+  const [st, setSt] = useState<AppState>({ kind: "idle" });
+  useEffect(() => {
+    void installedVersion().then(setVersion, () => setVersion("?"));
+  }, []);
+  const check = async () => {
+    setSt({ kind: "checking" });
+    setSt(await checkUpdate(token));
+  };
+  const update = async () => {
+    if (st.kind !== "available") return;
+    if (!st.canInstall) {
+      await allowInstall();
+      return;
+    }
+    try {
+      await installUpdate(st.release, (pct) => setSt({ kind: "downloading", pct }));
+      setSt({ kind: "installing" });
+    } catch {
+      setSt({ kind: "error", code: "download" });
+    }
+  };
+  const sub =
+    st.kind === "checking"
+      ? a.checking
+      : st.kind === "latest"
+        ? a.latest
+        : st.kind === "available"
+          ? st.canInstall
+            ? a.available(st.version)
+            : a.allowSub
+          : st.kind === "downloading"
+            ? a.downloading(st.pct)
+            : st.kind === "installing"
+              ? a.installing
+              : st.kind === "error"
+                ? a.error
+                : a.idle;
+  const busy = st.kind === "checking" || st.kind === "downloading";
+  return (
+    <Row
+      icon={<Download size={22} />}
+      warn={st.kind === "error"}
+      title={a.title(version)}
+      sub={sub}
+      action={
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void (st.kind === "available" ? update() : check())}
+          className={`h-12 rounded-full px-4 text-[15px] font-semibold active:scale-[0.97] disabled:opacity-40 ${st.kind === "available" ? "bg-graphite text-[#f6f7f3]" : "bg-canvas"}`}
+        >
+          {st.kind === "available" ? (st.canInstall ? a.update : a.allow) : a.check}
+        </button>
+      }
+    />
   );
 }
 
