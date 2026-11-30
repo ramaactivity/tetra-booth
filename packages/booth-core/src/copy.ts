@@ -157,6 +157,7 @@ export const copy = {
     skip: "Tidak Cetak",
     skipped: "Tidak dicetak",
     skippedBody: "Fotomu tetap bisa diunduh lewat QR",
+    keepQr: "Fotonya tetap bisa disimpan lewat QR.",
     less: "Kurangi",
     more: "Tambah",
     busy: "Sedang mencetak…",

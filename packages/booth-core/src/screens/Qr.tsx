@@ -1,7 +1,8 @@
-import { Button } from "@tetra/ui";
+import { Check, Printer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { copy } from "../copy";
 import { QrCode } from "../ui";
+import { Knob, V4Button } from "../v4";
 import { StripZoom } from "./StripZoom";
 
 /** Perkiraan waktu keluar per lembar (DNP ±8–15 s). ponytail: konstanta, ganti dengan status spooler kalau ada. */
@@ -44,118 +45,105 @@ export function Qr({
     return () => clearInterval(t);
   }, [counting, seconds]);
 
+  const done = (
+    <V4Button onClick={onDone} knob={<Knob left={left} total={seconds} />}>
+      {copy.qr.done}
+    </V4Button>
+  );
+  const qrCard = (title: string) => (
+    <div className="flex flex-col items-center gap-6 rounded-[40px] bg-surface px-10 pt-9 pb-10 shadow-soft">
+      <h2 className="text-[32px] font-semibold tracking-[-0.015em] whitespace-nowrap">{title}</h2>
+      <QrCode url={url} size={340} />
+    </div>
+  );
+
+  // Cetakan tertunda (A11, mockup v4 10): tenang, jujur, tetap ada jalan keluar.
   if (stripUrl && print === "failed") {
     return (
-      <main className="grid h-full w-full grid-cols-2 bg-paper portrait:grid-cols-1">
-        <section className="flex flex-col justify-center gap-8 px-[110px] py-24 portrait:px-16 portrait:py-12">
-          <span className="flex size-[120px] items-center justify-center rounded-[32px] border-[3px] border-dashed border-ink bg-peach text-[60px] font-extrabold">
-            !
-          </span>
-          <h1 className="text-[72px] leading-[1.05] font-extrabold tracking-[-0.035em]">
+      <main className="relative h-full w-full bg-canvas text-graphite">
+        <section className="absolute top-10 bottom-10 left-10 flex w-[1040px] flex-col justify-center rounded-[40px] bg-blush-soft px-20 portrait:static portrait:m-10 portrait:w-auto portrait:py-16">
+          <h1 className="text-[84px] leading-[1.02] font-semibold tracking-[-0.035em] text-balance">
             {copy.print.delayed}
           </h1>
-          <p className="text-[30px] leading-normal font-medium text-text-2">
+          <p className="mt-6 max-w-[820px] text-[32px] leading-[1.4] text-graphite-2">
             {copy.print.delayedBody}
           </p>
-          <div className="overflow-hidden rounded-[22px] border-[2.5px] border-ink bg-white text-[26px]">
-            <div className="flex justify-between px-7 py-[22px]">
-              <span className="font-semibold">{copy.print.queue}</span>
-              <span className="font-mono">{copy.print.sheets(sheets)}</span>
+          <dl className="mt-12 flex gap-16 text-[32px]">
+            <div>
+              <dt className="text-[24px] text-graphite-2">{copy.print.queue}</dt>
+              <dd className="mt-1 font-semibold tabular-nums">{copy.print.sheets(sheets)}</dd>
             </div>
-            <div className="flex justify-between border-t-2 border-dashed border-ink px-7 py-[22px]">
-              <span className="font-semibold">{copy.print.status}</span>
-              <span className="font-bold">{copy.print.waitCrew}</span>
+            <div>
+              <dt className="text-[24px] text-graphite-2">{copy.print.status}</dt>
+              <dd className="mt-1 font-semibold text-blush-deep">{copy.print.waitCrew}</dd>
             </div>
-          </div>
+          </dl>
         </section>
-        <section className="flex flex-col items-center justify-center gap-7 border-l-[2.5px] border-ink bg-sky portrait:border-t-[2.5px] portrait:border-l-0">
-          <h2 className="text-[44px] font-extrabold tracking-[-0.03em]">{copy.print.scanWhile}</h2>
-          <div className="layered rounded-[32px] border-[2.5px] border-ink bg-white p-7 [--lx:10px] [--under:var(--sky)]">
-            <QrCode url={url} size={356} />
-          </div>
-          <p className="text-2xl font-semibold text-text-3">{copy.print.digital}</p>
+        <section className="absolute top-10 right-10 left-[1120px] portrait:static portrait:px-10">
+          {qrCard(copy.print.scanWhile)}
+          <p className="mt-5 text-center text-[24px] text-graphite-2">{copy.print.digital}</p>
         </section>
+        <div className="absolute right-10 bottom-[72px]">{done}</div>
       </main>
     );
   }
 
   const printing = sheets > 0;
-  // Kolom kanan: satu sumbu tengah dengan lebar sama untuk kartu QR dan tombol, supaya rapi (masukan Rama).
   return (
-    <main
-      className={`grid h-full w-full bg-paper ${stripUrl ? "grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] portrait:grid-cols-1 portrait:grid-rows-[auto_1fr]" : ""}`}
-    >
+    <main className="relative h-full w-full bg-canvas text-graphite">
       {stripUrl && (
-        <section className="flex min-h-0 flex-col items-center justify-center gap-10 border-r-[2.5px] border-ink bg-peach px-20 py-16 portrait:flex-row portrait:border-r-0 portrait:border-b-[2.5px] portrait:p-12">
+        <section className="absolute top-10 bottom-10 left-10 flex w-[600px] items-center justify-center rounded-[40px] bg-sage p-12 portrait:static portrait:m-10 portrait:h-[40%] portrait:w-auto">
           <StripZoom
             src={stripUrl}
             onZoom={onZoom}
-            className="layered max-h-[600px] max-w-[440px] min-h-0 rounded-[10px] border-[2.5px] border-ink bg-white object-contain [--lx:10px] [--under:#fff] portrait:max-h-[420px] portrait:max-w-[280px]"
+            className="max-h-[900px] max-w-[460px] min-h-0 rounded-md bg-print object-contain shadow-float portrait:max-h-full"
           />
-          {printing ? (
-            <div className="flex w-[480px] flex-col gap-4 rounded-3xl border-[2.5px] border-ink bg-white px-8 py-7 portrait:w-auto portrait:flex-1">
-              <span className="text-[32px] font-extrabold tracking-[-0.02em]">
-                {print === "done" ? copy.print.done : copy.print.busy}
-              </span>
-              <div className="h-[22px] overflow-hidden rounded-[11px] border-2 border-ink bg-paper">
-                <div
-                  style={{ animationDuration: `${sheets * PRINT_SEC_PER_SHEET}s` }}
-                  className={`h-full border-r-2 border-ink bg-mint ${print === "done" ? "w-full" : "w-0 animate-[fill_linear_forwards]"}`}
-                />
-              </div>
-              <span className="text-[22px] font-medium text-text-2">
-                {print === "done"
-                  ? copy.print.take(sheets)
-                  : copy.print.eta(sheets, sheets * PRINT_SEC_PER_SHEET)}
-              </span>
-            </div>
-          ) : (
-            <div className="flex w-[480px] flex-col gap-2 rounded-3xl border-[2.5px] border-dashed border-ink bg-white px-8 py-6 text-center portrait:w-auto portrait:flex-1">
-              <span className="text-[30px] font-extrabold tracking-[-0.02em]">
-                {copy.print.skipped}
-              </span>
-              <span className="text-[22px] font-medium text-text-2">{copy.print.skippedBody}</span>
-            </div>
-          )}
         </section>
       )}
-      <section className="flex min-h-0 flex-col items-center justify-center gap-7 px-20 py-12 portrait:px-12">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <h1 className="text-[64px] leading-[1.05] font-extrabold tracking-[-0.04em] text-balance">
-            {copy.qr.title}
-          </h1>
-          <p className="text-[26px] font-medium text-text-2">{copy.qr.sub}</p>
+      <section
+        className={`absolute top-10 right-10 flex gap-10 ${stripUrl ? "left-[720px]" : "left-10 justify-center"} portrait:static portrait:flex-col portrait:px-10`}
+      >
+        <div className="w-[540px] shrink-0">
+          {qrCard(copy.qr.title)}
           {brand && (
-            <p className="rounded-full border-2 border-ink bg-butter px-5 py-1.5 text-2xl font-bold">
+            <p className="mt-5 text-center text-[24px] font-medium text-graphite-2">
               {copy.qr.brand(brand)}
             </p>
           )}
         </div>
-        <div className="flex w-[420px] flex-col items-center gap-5">
-          <div className="layered w-full rounded-[32px] border-[2.5px] border-ink bg-white p-7 [--lx:10px]">
-            <QrCode url={url} size={356} />
-          </div>
-          <div className="flex gap-2.5">
-            {copy.qr.chips.map((c) => (
-              <span
-                key={c}
-                className="rounded-full border-2 border-dashed border-ink bg-white px-5 py-1.5 text-lg font-bold"
-              >
-                {c}
+        <div className="flex min-w-0 flex-1 flex-col gap-6">
+          {/* Status cetak apa adanya (bukan bar progres tebakan). */}
+          <div className="rounded-[40px] bg-sage px-10 py-9">
+            <div className="flex items-center gap-5">
+              <span className="grid size-16 shrink-0 place-items-center rounded-full bg-surface">
+                {printing && print === "done" ? (
+                  <Check size={32} strokeWidth={2.25} className="text-sage-deep" />
+                ) : (
+                  <Printer size={32} strokeWidth={2} />
+                )}
               </span>
-            ))}
+              <div>
+                <p className="text-[40px] font-semibold tracking-[-0.015em]">
+                  {!printing
+                    ? copy.print.skipped
+                    : print === "done"
+                      ? copy.print.done
+                      : copy.print.busy}
+                </p>
+                <p className="text-[24px] text-graphite-2">
+                  {!printing
+                    ? copy.print.skippedBody
+                    : print === "done"
+                      ? copy.print.take(sheets)
+                      : copy.print.eta(sheets, sheets * PRINT_SEC_PER_SHEET)}
+                </p>
+              </div>
+            </div>
           </div>
-          <p className="text-center text-lg leading-snug font-medium text-text-3">
-            {copy.qr.offline}
-          </p>
-          <Button className="mt-1 h-24 w-full rounded-3xl text-[30px]" onClick={onDone}>
-            {copy.qr.done}
-          </Button>
-          <span className="text-xl font-medium text-text-2">
-            {copy.qr.back} <span className="font-mono text-ink">{left}</span> {copy.qr.sec}
-          </span>
+          <p className="px-2 text-[24px] leading-[1.45] text-graphite-2">{copy.qr.offline}</p>
         </div>
       </section>
+      <div className="absolute right-10 bottom-[72px]">{done}</div>
     </main>
   );
 }

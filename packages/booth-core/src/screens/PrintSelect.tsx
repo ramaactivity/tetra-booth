@@ -1,8 +1,8 @@
-import { Button } from "@tetra/ui";
-import { Minus, Plus, Sparkle } from "lucide-react";
+import { Minus, Plus, Printer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 import { rupiah } from "../format";
+import { Knob, V4Button } from "../v4";
 import { PhotoboxSteps } from "./LayoutSelect";
 import { StripZoom } from "./StripZoom";
 
@@ -35,121 +35,113 @@ export function PrintSelect({
     const t = setTimeout(() => select.current(photobox ? 1 : 0), PRINT_SELECT_IDLE_MS);
     return () => clearTimeout(t);
   }, [n, photobox, zoomed]);
+  // Sisa detik sebelum waktu habis (lencana di tombol yang terjadi kalau tamu diam, desain v4).
+  const total = PRINT_SELECT_IDLE_MS / 1000;
+  const [left, setLeft] = useState(total);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: n & zoomed memulai ulang hitungan, sama dengan timer di atas
+  useEffect(() => {
+    setLeft(total);
+    if (zoomed) return;
+    const t = setInterval(() => setLeft((x) => Math.max(0, x - 1)), 1000);
+    return () => clearInterval(t);
+  }, [n, zoomed, total]);
   const step =
-    "flex size-[150px] items-center justify-center border-dashed border-ink disabled:text-muted";
+    "grid size-[104px] place-items-center rounded-full bg-press text-graphite transition-transform duration-150 active:scale-[0.97] active:bg-sage disabled:opacity-35";
   return (
-    <main className="grid h-full w-full grid-cols-2 bg-paper portrait:grid-cols-1 portrait:grid-rows-[45%_1fr]">
+    <main className="relative h-full w-full bg-canvas text-graphite portrait:flex portrait:flex-col">
       <section
-        className={`flex items-center justify-center border-r-[2.5px] border-ink p-16 ${photobox ? "bg-lavender" : "bg-mint-soft"} portrait:border-r-0 portrait:border-b-[2.5px]`}
+        className={`absolute top-10 bottom-10 left-10 flex w-[600px] items-center justify-center rounded-[40px] p-12 ${photobox ? "bg-blush-soft" : "bg-sage"} portrait:static portrait:m-10 portrait:h-[42%] portrait:w-auto`}
       >
         <StripZoom
           src={stripUrl}
           onZoom={setZoomed}
           frameClass="portrait:h-full"
-          className="layered max-h-[840px] max-w-[560px] rounded-[10px] border-[2.5px] border-ink bg-white [--lx:14px] [--under:#fff] portrait:max-h-full"
+          className="max-h-[900px] max-w-[460px] rounded-md bg-print shadow-float portrait:max-h-full"
         />
       </section>
-      <section
-        className={`flex flex-col justify-center px-[110px] portrait:px-16 portrait:py-10 ${photobox ? "gap-6 pt-[150px] pb-12" : "gap-10 py-20"}`}
-      >
-        {photobox ? (
-          <PhotoboxSteps current={3} />
-        ) : (
-          <span className="self-start rounded-full border-2 border-ink bg-mint-soft px-[18px] py-2 text-xl font-bold">
-            {copy.print.mode}
-          </span>
-        )}
-        <h1
-          className={`leading-none font-extrabold tracking-[-0.04em] ${photobox ? "text-[68px]" : "max-w-[9ch] text-[80px]"}`}
-        >
+      <section className="absolute top-14 right-10 left-[720px] flex flex-col portrait:static portrait:px-16 portrait:py-6">
+        {photobox && <PhotoboxSteps current={3} />}
+        <h1 className="mt-14 text-[84px] leading-[1.02] font-semibold tracking-[-0.035em]">
           {copy.print.title}
         </h1>
-        <div className="layered flex items-center self-start rounded-[32px] border-[2.5px] border-ink bg-white">
+        {!photobox && <p className="mt-4 text-[32px] text-graphite-2">{copy.print.free(max)}</p>}
+        <div className="mt-12 flex items-center gap-6 self-start rounded-full bg-surface p-3 shadow-soft">
           <button
             type="button"
             aria-label={copy.print.less}
-            className={`${step} border-r-[2.5px]`}
+            className={step}
             disabled={n <= 1}
             onClick={() => setN(n - 1)}
           >
-            <Minus size={56} strokeWidth={2.5} />
+            <Minus size={44} strokeWidth={2} />
           </button>
-          <span className="w-[200px] text-center text-[120px] leading-none font-extrabold tracking-[-0.04em]">
+          <span className="w-[120px] text-center text-[84px] leading-none font-semibold tracking-[-0.035em] tabular-nums">
             {n}
           </span>
           <button
             type="button"
             aria-label={copy.print.more}
-            className={`${step} rounded-r-[30px] border-l-[2.5px] bg-mint disabled:bg-white`}
+            className={step}
             disabled={n >= max}
             onClick={() => setN(n + 1)}
           >
-            <Plus size={56} strokeWidth={2.5} />
+            <Plus size={44} strokeWidth={2} />
           </button>
         </div>
         {photobox ? (
+          <div className="mt-10 overflow-hidden rounded-[40px] bg-surface text-[32px] shadow-soft">
+            <div className="flex justify-between px-10 py-6">
+              <span>{copy.photobox.includedLine}</span>
+              <span className="text-graphite-2">{rupiah(0)}</span>
+            </div>
+            {n > 1 && (
+              <div className="flex justify-between border-t-2 border-hairline px-10 py-6">
+                <span>{copy.payment.extraLine(n - 1, rupiah(extraPrice))}</span>
+                <span>{rupiah((n - 1) * extraPrice)}</span>
+              </div>
+            )}
+            <div className="flex justify-between border-t-2 border-hairline bg-blush-soft px-10 py-6 font-semibold">
+              <span>{copy.photobox.extraTotal}</span>
+              <span data-testid="extra-total">{rupiah((n - 1) * extraPrice)}</span>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-8 text-[32px] text-graphite-2">{copy.print.keepQr}</p>
+        )}
+      </section>
+      {/* Satu aksi utama kanan bawah; lencana waktu di tombol yang terjadi kalau tamu diam. */}
+      <div className="absolute right-10 bottom-[72px] flex items-center gap-5 portrait:right-16">
+        {photobox ? (
           <>
-            <div className="overflow-hidden rounded-[24px] border-[2.5px] border-ink bg-white text-[28px]">
-              <div className="flex justify-between px-7 py-5">
-                <span>{copy.photobox.includedLine}</span>
-                <span className="text-text-2">{rupiah(0)}</span>
-              </div>
-              {n > 1 && (
-                <div className="flex justify-between border-t-2 border-dashed border-ink px-7 py-5">
-                  <span>{copy.payment.extraLine(n - 1, rupiah(extraPrice))}</span>
-                  <span>{rupiah((n - 1) * extraPrice)}</span>
-                </div>
-              )}
-              <div className="flex justify-between border-t-[2.5px] border-ink bg-peach px-7 py-5 text-[34px] font-extrabold">
-                <span>{copy.photobox.extraTotal}</span>
-                <span data-testid="extra-total">{rupiah((n - 1) * extraPrice)}</span>
-              </div>
-            </div>
-            {/* Satu aksi utama: 1 lembar (sudah dibayar) = cetak langsung; tambah lembar = bayar tambahan. */}
-            <div className="flex gap-6">
-              {n > 1 && (
-                <Button
-                  variant="secondary"
-                  className="h-[116px] flex-1 rounded-[26px] text-[30px]"
-                  onClick={() => onSelect(1)}
-                >
-                  {copy.photobox.printOne}
-                </Button>
-              )}
-              <Button
-                className="h-[116px] flex-[1.4] rounded-[26px] text-[34px]"
-                onClick={() => onSelect(n)}
-              >
-                {n > 1 ? copy.photobox.payPrint : copy.photobox.printPaid}
-              </Button>
-            </div>
+            {n > 1 && (
+              <V4Button kind="secondary" onClick={() => onSelect(1)}>
+                {copy.photobox.printOne}
+              </V4Button>
+            )}
+            <V4Button
+              onClick={() => onSelect(n)}
+              knob={n > 1 ? undefined : <Knob left={left} total={total} />}
+            >
+              <Printer size={36} strokeWidth={2} />
+              {n > 1 ? copy.photobox.payPrint : copy.photobox.printPaid}
+            </V4Button>
           </>
         ) : (
           <>
-            <p className="flex items-center gap-[18px] rounded-[20px] border-2 border-dashed border-ink bg-white px-6 py-5 text-[28px] font-bold">
-              <span className="flex size-[52px] items-center justify-center rounded-[14px] border-2 border-dashed border-ink bg-mint-soft">
-                <Sparkle size={26} strokeWidth={1.5} fill="currentColor" />
-              </span>
-              {copy.print.free(max)}
-            </p>
-            <div className="flex gap-6">
-              <Button
-                variant="secondary"
-                className="h-[116px] flex-1 rounded-[26px] text-[32px]"
-                onClick={() => onSelect(0)}
-              >
-                {copy.print.skip}
-              </Button>
-              <Button
-                className="h-[116px] flex-[1.6] rounded-[26px] text-[34px]"
-                onClick={() => onSelect(n)}
-              >
-                {copy.print.print}
-              </Button>
-            </div>
+            <V4Button
+              kind="secondary"
+              onClick={() => onSelect(0)}
+              knob={<Knob left={left} total={total} quiet />}
+            >
+              {copy.print.skip}
+            </V4Button>
+            <V4Button onClick={() => onSelect(n)}>
+              <Printer size={36} strokeWidth={2} />
+              {copy.print.print}
+            </V4Button>
           </>
         )}
-      </section>
+      </div>
     </main>
   );
 }

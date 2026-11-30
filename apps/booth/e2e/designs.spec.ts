@@ -257,7 +257,14 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     await expect(w.getByRole("heading", { name: "Mau cetak berapa?" })).toBeVisible({
       timeout: 15_000,
     });
+    await w.waitForTimeout(600);
+    await w.screenshot({ path: "test-results/designs-print.png" });
     await w.getByRole("button", { name: /cetak sekarang/i }).click();
+    await expect(w.getByRole("heading", { name: "Scan untuk simpan fotomu" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await w.waitForTimeout(600);
+    await w.screenshot({ path: "test-results/designs-qr.png" });
     await expect
       .poll(() => sessions[0], { timeout: 30_000 })
       .toMatchObject({ eventId: EVENT, photoCount: 2 });

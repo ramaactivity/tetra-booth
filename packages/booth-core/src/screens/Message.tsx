@@ -1,24 +1,25 @@
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { copy } from "../copy";
 import { CrewHotspot, useCrewKeys } from "../crew/CrewEntry";
-import { Done } from "../ui";
 
-/** Kartu tenang berlapis di tengah layar dengan spinner (A10). */
+/** Kartu tenang di tengah layar dengan spinner (v4: permukaan lembut, tanpa garis tinta). */
 function Card({ children }: { children: ReactNode }) {
   return (
-    <div className="layered relative flex w-[1180px] max-w-[calc(100%-96px)] flex-col items-center gap-[30px] rounded-[40px] border-[3px] border-ink bg-white p-[72px] text-center [--lb:3px] [--lx:14px]">
-      <div className="size-[132px] animate-spin rounded-full border-[9px] border-[#e4e2dc] border-t-ink" />
+    <div className="relative flex w-[1180px] max-w-[calc(100%-96px)] flex-col items-center gap-8 rounded-[40px] bg-surface p-[72px] text-center shadow-soft">
+      <div className="size-[120px] animate-spin rounded-full border-[8px] border-hairline border-t-sage-deep" />
       {children}
     </div>
   );
 }
 
-const title = "text-[68px] leading-[1.1] font-extrabold tracking-[-0.035em]";
+const title =
+  "text-[84px] leading-[1.02] font-semibold tracking-[-0.035em] text-balance text-graphite";
 
 /** Layar satu kalimat (menyusun strip). */
 export function Message({ children }: { children: ReactNode }) {
   return (
-    <main className="flex h-full w-full items-center justify-center bg-paper">
+    <main className="flex h-full w-full items-center justify-center bg-canvas">
       <Card>
         <h1 className={title}>{children}</h1>
       </Card>
@@ -45,28 +46,29 @@ export function CameraError({
 }) {
   useCrewKeys(onCrew);
   return (
-    <main className="relative flex h-full w-full flex-col items-center justify-center gap-7 overflow-hidden bg-paper">
-      <div className="absolute -top-[180px] -left-[180px] size-[640px] rounded-full bg-sky" />
+    <main className="relative flex h-full w-full flex-col items-center justify-center gap-7 overflow-hidden bg-canvas">
       <Card>
         <h1 className={title}>{copy.camera.preparing}</h1>
-        <p className="text-[28px] font-medium text-text-2">
+        <p className="text-[32px] text-graphite-2">
           {copy.camera.retrying}{" "}
           {attempt > 0 && attempt <= SHOW_ATTEMPTS && (
             <span className="font-mono">{copy.camera.attempt(attempt)}</span>
           )}
         </p>
-        <p className="flex items-center gap-4 rounded-[20px] border-2 border-dashed border-ink bg-mint-soft px-7 py-[18px] text-[28px] font-bold">
-          <Done size={40} />
+        <p className="flex items-center gap-4 rounded-full bg-sage py-4 pr-9 pl-5 text-[32px] font-medium text-graphite">
+          <span className="grid size-12 place-items-center rounded-full bg-sage-deep text-white">
+            <Check size={26} strokeWidth={2.5} />
+          </span>
           {copy.camera.safe}
         </p>
       </Card>
       {afHint && (
         <div
           data-testid="camera-af-hint"
-          className="relative w-[1180px] max-w-[calc(100%-96px)] rounded-[22px] border-2 border-ink bg-peach px-7 py-4 text-[24px]"
+          className="relative w-[1180px] max-w-[calc(100%-96px)] rounded-[40px] bg-blush-soft px-10 py-6 text-[24px] text-graphite"
         >
-          <p className="font-bold">{copy.camera.afTitle}</p>
-          <ol className="mt-1.5 list-decimal pl-8 font-medium">
+          <p className="font-semibold">{copy.camera.afTitle}</p>
+          <ol className="mt-1.5 list-decimal pl-8 text-graphite-2">
             {copy.camera.afSteps.map((x) => (
               <li key={x}>{x}</li>
             ))}
@@ -75,7 +77,7 @@ export function CameraError({
       )}
       <p
         data-testid="camera-help"
-        className={`absolute right-[72px] bottom-[52px] font-semibold ${attempt > SHOW_ATTEMPTS ? "rounded-full border-2 border-ink bg-butter px-6 py-2 text-[28px] text-ink" : "text-[22px] text-text-2"}`}
+        className={`absolute right-10 bottom-12 font-medium ${attempt > SHOW_ATTEMPTS ? "rounded-full bg-cream px-8 py-3 text-[32px] text-graphite" : "text-[24px] text-graphite-2"}`}
       >
         {copy.camera.help}
       </p>
