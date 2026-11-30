@@ -162,6 +162,8 @@ export const copy = {
     del: "Hapus",
     back: "Kembali ke kamera",
     toHistory: "Riwayat",
+    prev: "Foto lebih baru",
+    next: "Foto lebih lama",
     history: "Riwayat jepretan",
     newest: "Terbaru dulu",
     empty: "Belum ada jepretan di acara ini.",
@@ -169,7 +171,7 @@ export const copy = {
     camera: "Tersambung",
     desk: {
       none: "Belum ada meja cetak",
-      noneSub: "Sambungkan supaya bisa mencetak",
+      noneSub: "Belum bisa mencetak",
       ok: "Tersambung",
       off: "Tidak terjangkau",
       badkey: "Kode printer salah",

@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   Camera as CameraIcon,
+  ChevronLeft,
+  ChevronRight,
   CircleAlert,
   CircleCheck,
   CloudUpload,
@@ -235,12 +237,22 @@ export function Crew({
     );
 
   if (view.name === "shot") {
-    const s = shots.find((x) => x.m.id === view.id);
+    const i = shots.findIndex((x) => x.m.id === view.id);
+    const s = shots[i];
     if (!s) return null;
+    // Riwayat urut terbaru dulu: kiri = lebih baru, kanan = lebih lama (masukan Rama 30 Nov).
+    const go = (d: number) => {
+      const n = shots[i + d];
+      return n ? () => setView({ name: "shot", id: n.m.id }) : undefined;
+    };
     return (
       <Detail
+        key={s.m.id}
         shot={s}
+        pos={`${i + 1} / ${shots.length}`}
         deskName={deskName}
+        onPrev={go(-1)}
+        onNext={go(1)}
         onBack={() => setView({ name: "home" })}
         onReprint={() => void reprint(s.m)}
       />
@@ -382,12 +394,19 @@ function Row({
 
 function Detail({
   shot,
+  pos,
   deskName,
+  onPrev,
+  onNext,
   onBack,
   onReprint,
 }: {
   shot: Shot;
+  pos: string;
   deskName: string | null;
+  /** Foto lebih baru / lebih lama; undefined di ujung riwayat. */
+  onPrev: (() => void) | undefined;
+  onNext: (() => void) | undefined;
   onBack: () => void;
   onReprint: () => void;
 }) {
@@ -411,7 +430,7 @@ function Detail({
       <Btn icon={<ArrowLeft size={21} />} onClick={onBack} className="absolute top-[22px] left-10">
         {t.toHistory}
       </Btn>
-      <div className="absolute top-[104px] bottom-[128px] left-8 grid w-[780px] place-items-center rounded-[44px] bg-sage p-8">
+      <div className="absolute top-[104px] bottom-[128px] left-8 grid w-[780px] place-items-center rounded-[44px] bg-sage px-[104px] py-8">
         {shot.url && (
           <img
             src={shot.url}
@@ -419,6 +438,24 @@ function Detail({
             className="max-h-full max-w-full rounded-md bg-print shadow-float"
           />
         )}
+        {[
+          { on: onPrev, icon: <ChevronLeft size={30} />, side: "left-5", label: t.prev },
+          { on: onNext, icon: <ChevronRight size={30} />, side: "right-5", label: t.next },
+        ].map((b) => (
+          <button
+            key={b.side}
+            type="button"
+            aria-label={b.label}
+            disabled={!b.on}
+            onClick={b.on}
+            className={`absolute top-1/2 ${b.side} grid size-16 -translate-y-1/2 place-items-center rounded-full bg-surface text-graphite shadow-soft transition-transform duration-150 active:scale-[0.94] disabled:opacity-0`}
+          >
+            {b.icon}
+          </button>
+        ))}
+        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-surface px-4 py-1.5 text-[15px] font-semibold text-graphite-2 tabular-nums">
+          {pos}
+        </span>
       </div>
       <div className="absolute top-[104px] right-8 left-[844px] grid gap-3.5">
         {qr ? (
