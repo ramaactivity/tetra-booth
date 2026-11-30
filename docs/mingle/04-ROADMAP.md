@@ -1,0 +1,60 @@
+# 04 — Roadmap Tetra Mingle
+
+Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + test hijau, uji jalur asli (tablet + kamera beneran bila menyentuh kamera), centang di sini, catat keputusan di `docs/DECISIONS.md`, update `docs/HANDOFF.md`, commit + push.
+
+**Gerbang:** tidak ada kode Mingle sebelum Rama menyetujui pengecualian aturan #11 (`00-BRIEF.md` "Yang perlu diputuskan Rama" no. 1).
+
+## MG0 — Persiapan (tanpa kode fitur)
+- [ ] Rama menyetujui jalur paralel Mingle (pengecualian aturan #11) → DECISIONS + ubah `CLAUDE.md` #11.
+- [ ] Rama mengecek versi Android & MIUI/HyperOS di Xiaomi Pad 5 (Setelan → Tentang tablet) dan firmware GH5 (harus ≥ 2.3; kalau kurang, update dulu).
+- [ ] Claude memasang JDK, Android command-line tools, platform-tools (adb), dan NDK di Mac tanpa sudo; catat versinya.
+- [ ] Rama menyalakan USB debugging di Pad 5 (dipandu langkah demi langkah), tablet terdeteksi `adb devices`.
+
+## MG1 — Bukti kamera di Android (risiko terbesar dulu)
+App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` + app contoh.
+- [ ] Bangun libusb + libgphoto2 untuk Android (arm64) dengan tambalan fd (`libusb_wrap_sys_device`).
+- [ ] Colok **Sony A7 III** → deteksi model → live view tampil di layar → jepret dari tombol kamera → JPEG penuh tersimpan di tablet. Catat fps live view dan waktu jepret → file.
+- [ ] Ulangi dengan **Canon 60D** (kamera tertua, colokan mini-USB).
+- [ ] Kalau Sony tidak jalan lewat libgphoto2: putuskan port protokol Sony Tetra ke Kotlin (DECISIONS), lalu ulangi.
+
+**Selesai jika:** Rama sendiri bisa mencolok A7 III dan 60D ke Pad 5 lalu melihat live view dan foto masuk setelah jepret.
+
+## MG2 — Kerangka app & perangkat
+- [ ] `apps/mingle` (Capacitor + React + token `packages/ui`), `packages/platform-capacitor` (storage, SQLite, keep-awake).
+- [ ] Migrasi aditif: `devices.kind`, `event_layouts.surface`, `sessions.pickup_code` (+ tipe `packages/db`).
+- [ ] Pairing tablet (kode 6 digit) sebagai perangkat `mingle`; tarik acara & bundle frame Mingle; offline setelahnya.
+- [ ] Mockup M01–M05 disetujui Rama sebelum dikode (`02-DESIGN-NOTES.md`).
+
+## MG3 — Alur Mingle offline
+- [ ] M03 panduan sambung kamera per merek + label "Teruji Tetra"/"Didukung, belum diuji".
+- [ ] M04 live view MJPEG + bingkai frame di atasnya + strip status fotografer.
+- [ ] Jepret dari tombol kamera → `template-engine` render (variabel `{pickup_code}`) → M05 hasil + QR + nomor pendek → kembali ke live view.
+- [ ] Simpan sesi & aset ke SQLite dalam satu transaksi; tidak ada langkah yang menunggu jaringan.
+
+**Selesai jika:** 100 jepretan beruntun tanpa internet di Pad 5, jumlah sesi = jumlah jepretan, jepret → hasil ≤ 3 detik.
+
+## MG4 — Unggah & galeri
+- [ ] Antrean unggah memakai API booth (`03-TSD.md` §4.2), idempotent, berhenti saat offline.
+- [ ] Sesi Mingle muncul di galeri tamu, galeri acara, galeri klien, dan TV live bersama sesi booth.
+- [ ] Admin: pilih frame Mingle per acara (`surface = 'mingle'`) dan setelan `events.settings.mingle`.
+
+## MG5 — Meja cetak (Air Station)
+- [ ] Mode stasiun di Tetra Booth laptop: server LAN + mDNS + pemasangan tablet.
+- [ ] Tombol "Cetak" di M05 → job ke stasiun → DNP; antrean di tablet kalau stasiun hilang; nomor pendek tercetak.
+- [ ] Uji cabut Wi-Fi 10 menit → job menyusul tercetak tanpa dobel.
+
+## MG6 — Uji semua kamera Rama & acara percontohan
+- [ ] Jalankan matriks `05-KAMERA.md` untuk delapan kamera; ubah statusnya jadi "Teruji Tetra" satu per satu.
+- [ ] Uji baterai: acara simulasi 3 jam (layar terang + live view) di Pad 5; uji hub USB-C yang bisa ngecas sambil OTG.
+- [ ] Checklist acara Mingle (pola `docs/CHECKLIST-EVENT.md`): setelan MIUI "Tanpa batasan", Sony USB Power Supply mati, mode USB per kamera, router lokal.
+- [ ] Satu acara percontohan (internal/teman) sebelum klien.
+
+**Selesai jika:** satu acara nyata berjalan dengan Pad 5 + kamera Rama + meja cetak, tanpa foto hilang, semua sesi masuk galeri.
+
+## Nanti (urut prioritas, dijadwalkan setelah MG6)
+1. iPad: ImageCaptureCore, Sony dulu lalu Canon (`03-ARSITEKTUR.md` §3.3).
+2. FTP tanpa kabel (A7 III, A7 IV).
+3. Mode tanpa live view untuk kamera yang belum didukung live view-nya.
+4. AI retouch di tablet (uji berpasangan dengan Piufoto dulu).
+5. Rilis Play Store (US$25) / App Store (US$99/tahun).
+6. Cari foto pakai wajah (sejalan "Temukan Foto Saya" Fase 5).

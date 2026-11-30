@@ -14,6 +14,7 @@ Platform photobooth end-to-end milik Tetra Photobooth: aplikasi booth di Windows
 | 6 | [06-DATA-MODEL.md](06-DATA-MODEL.md) | Skema Postgres, SQLite lokal, struktur R2 |
 | 7 | [07-ROADMAP.md](07-ROADMAP.md) | Fase 0–8 + kriteria selesai |
 | 8 | [08-DESIGN.md](08-DESIGN.md) | Desain v2 (token, komponen, pemetaan layar); referensi PNG & markup di [design/v2/](design/v2/) |
+| – | [mingle/00-BRIEF.md](mingle/00-BRIEF.md) | Tetra Mingle (tablet keliling): brief, spesifikasi, desain, arsitektur, roadmap, kamera (00–05) |
 
 Aturan kerja untuk Claude Code ada di `/CLAUDE.md` (root repo).
 
