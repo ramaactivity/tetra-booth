@@ -8,7 +8,7 @@ Bedah aplikasi pesaing untuk Tetra Mingle (permintaan Rama 30 Nov 2026). Tujuann
 |---|---|---|---|
 | **OurBooth** (Android 3.0.7, paket `com.thomasalfa.photobooth`) | `ourbooth-huawei.apk` + 25 screenshot Rama + situs/dokumen | unzip, tabel string DEX, **jadx 1.5.7**, `strings` di library native | Lengkap. Kode diacak (R8), sebagian method tidak terbaca; library native hanya dibaca simbol & string. Screenshot menunjukkan versi live 3.3.3 (APK sedikit lebih lama). |
 | **Zabooth** (Windows 1.8.11) | `Zabooth-Setup.exe` (Inno Setup 6.7.0) + 15 screenshot tablet + panduan di zabooth.com | Installer dibongkar dengan Python (LZMA) tanpa dijalankan; DLL .NET dibaca string-nya | Windows lengkap. **APK Android tidak didapat** (semua mirror menolak/404); Android dari panduan resmi + screenshot. |
-| **LumaBooth** (Lumasoft) | ±35 artikel bantuan, catatan rilis, halaman harga, bundle JS dasbor publik; APK 1.2.1 (XAPK dari Rama) | Baca dokumen + bundle publik; APK dibongkar jadx (susulan) | Dokumen sangat lengkap. Hasil bongkar APK: lihat bagian LumaBooth. |
+| **LumaBooth** (Lumasoft) | ±35 artikel bantuan, catatan rilis, halaman harga, bundle JS dasbor publik; APK 1.2.1 (XAPK dari Rama) | Baca dokumen + bundle publik; APK dibongkar jadx | Lengkap. APK = Kotlin + Jetpack Compose, kode diacak R8 tapi nama kelas model tetap terbaca. |
 
 **Craft Anything** (github.com/storytold/craft-anything, Apache/MIT, ±46 ribu bintang, rilis Mac ditandatangani & dinotarisasi): CLI 0.6.1 dicoba. Mengenali installer Zabooth (Delphi + Inno Setup) tapi tidak bisa mengeluarkan isinya; untuk APK, jadx setara. Fitur "bikin ulang aplikasi" tidak dipakai (tidak menembus kamera/printer native, dan memakai kuota Claude). Cocok sebagai alat bantu cadangan.
 
@@ -27,7 +27,7 @@ Bedah aplikasi pesaing untuk Tetra Mingle (permintaan Rama 30 Nov 2026). Tujuann
 | Antrean cetak bernomor di meja | Ya (`pickup_code` M1-127) | Tidak ada | Tidak ada | Tidak ada |
 | Database | Supabase (Postgres + Auth) | **Supabase** + API sendiri `api.ourbooth.app` | PHP sendiri `zabooth.cloud` | **Firebase** (Auth + Realtime DB) |
 | Penyimpanan foto | Cloudflare R2 | **R2** (presign lewat Cloudflare Worker) | Server sendiri (14 hari) | Backblaze B2 + Bunny CDN |
-| Penyimpanan lokal | Folder sesi + manifest | Room (SQLite) + MMKV + WorkManager | Cache + antrean unggah | Antrean offline |
+| Penyimpanan lokal | Folder sesi + manifest | Room (SQLite) + MMKV + WorkManager | Cache + antrean unggah | Room (SQLite) + DataStore; antrean unggah hanya jalan saat aplikasi terbuka |
 | QR sebelum unggah selesai | Ya (ID dibuat di tablet) | Tidak jelas | Tidak ("tersedia setelah diunggah") | **Tidak** (QR muncul ±2 dtk setelah unggah) |
 | Pembayaran tamu | Midtrans (sandbox) | QRIS lewat akun **DOKU** milik penyewa | QRIS **DOKU** (halaman bayar DOKU di-scrape) | Stripe (langganan), tanpa QRIS |
 | Harga | — (dipakai internal) | Rp99–289 rb/bln | Rp95–450 rb/bln | US$19,99/bln (2 perangkat) |
@@ -112,6 +112,15 @@ Bedah aplikasi pesaing untuk Tetra Mingle (permintaan Rama 30 Nov 2026). Tujuann
 - Antrean berbagi offline dengan SMS idempoten; QR baru muncul setelah unggah (±2 dtk); QR offline = 2 kode (gabung Wi-Fi lokal, lalu unduh). **LumaShare** menarik file dari booth lewat jaringan lokal dulu ("50–100× lebih cepat"), cloud sebagai cadangan.
 - Bug yang pernah mereka alami: sesi pertama memakai layout bawaan karena layout acara belum terunduh (v1.1.2).
 
+### Hasil bongkar APK Android 1.2.1
+- **Kotlin + Jetpack Compose** (Hilt, Room, CameraX, Retrofit, Firebase). LumaBooth Android adalah *flavor* dari kode LumaShare Android.
+- **Tidak ada kode kamera luar sama sekali**, termasuk yang disembunyikan: tanpa izin USB host, tanpa libgphoto2/libusb/UVC; sumber media hanya kamera bawaan. Setelan `roaming_photographer_mode` ikut disinkron dari cloud tapi **tidak dipakai** oleh kode mana pun (kemungkinan direncanakan, untuk kamera bawaan).
+- **Printer:** klien IPP open source `de.gmuth.ipp` (ipp-client-kotlin) + pencarian mDNS `_ipp._tcp` / `_ipps._tcp`; status sibuk/error/batal dibedakan.
+- **Protokol tablet → LumaBooth Assistant:** mDNS `_lumabooth-assistant._tcp`; cek hidup `GET /ping` (status hijau); cetak `POST /print_with_file` (multipart JPEG + jumlah salinan + geser x/y + skala). **Tanpa token, tanpa nomor job, tanpa endpoint status job** — hanya berhasil/gagal.
+- **Unggah:** minta URL presign ke `w.fotoshare.co` → PUT langsung ke Backblaze B2 (file + thumbnail) → daftarkan → baru dapat ID → link `fotoshare.co/i/<id>`. Ini sebabnya QR mereka telat. Antrean di Room (`status`, `retry_count`, `retry_at`, `last_error`) tapi **tanpa WorkManager**, jadi berhenti kalau aplikasi ditutup.
+- QR offline: server HTTP kecil (NanoHTTPD) di tablet menyajikan halaman unduh lewat Wi-Fi lokal.
+- **Celah keamanan mereka:** kunci privat *service account* Google Cloud (untuk kirim log) ikut di dalam APK. Dicatat saja, tidak dipakai.
+
 ### Tampilan & harga
 - Bagus: layar berbagi (cetakan besar di kiri, kolom tombol bulat di kanan), editor layar dengan undo/redo + panel layer, pemilih template dengan chip kategori.
 - Kurang: editor layout tanpa snapping, dialog tamu hitam polos, QR telat, setelan di tablet lewat WebView yang butuh internet, banyak rilis hanya memperbaiki sinkron.
@@ -143,7 +152,7 @@ Status: **usulan, menunggu persetujuan Rama** sebelum mengubah kode. Item yang s
 7. Flash: peringatan kalau live view kamera menyala saat pakai speedlight (Godox) dan saat fokus gagal.
 
 ### P2 — meja cetak (MG5, sudah di roadmap)
-8. **Status "terhubung" hijau di tablet dan di meja cetak**, mDNS `_tetra-station._tcp` + **cadangan ketik IP**, peringatan kalau Wi-Fi venue memblok antar-perangkat (isolasi AP) → bawa travel router.
+8. **Status "terhubung" hijau di tablet dan di meja cetak**, mDNS `_tetra-station._tcp` + **cadangan ketik IP**, peringatan kalau Wi-Fi venue memblok antar-perangkat (isolasi AP) → bawa travel router. Bentuk protokolnya mirip LumaBooth Assistant (`GET /ping`, `POST` job multipart) **plus yang mereka tidak punya**: token pemasangan, id job idempoten, nomor ambil, dan endpoint status job.
 9. **Status "hasil tidak pasti → jangan kirim ulang otomatis"** (OurBooth & Zabooth) di samping antrean idempoten.
 10. **Cetak tidak pernah menunggu unggahan** (LumaBooth 1.2.0).
 11. **Kebijakan cetak per acara** di `events.settings.mingle`: cetak otomatis, batas cetak acara, batas salinan per tamu (dari LumaBooth). Dua printer bergantian = nanti.
