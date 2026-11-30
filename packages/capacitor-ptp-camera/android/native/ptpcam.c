@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define TAG "TetraPtp"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
@@ -29,11 +30,15 @@ static int fail(const char *what, int r) {
 }
 
 // Unduh satu file dari kamera ke out_dir; kembalikan path penuh (heap) atau NULL.
+// Nama diberi awalan waktu (ms): libgphoto2 menamai capt0000.jpg dan nomornya mulai dari 0
+// lagi setiap kamera disambung ulang, jadi tanpa awalan foto lama tertimpa.
 static char *download(const char *folder, const char *name) {
   CameraFile *f;
   char path[1024];
+  struct timespec ts;
   int r;
-  snprintf(path, sizeof path, "%s/%s", out_dir, name);
+  clock_gettime(CLOCK_REALTIME, &ts);
+  snprintf(path, sizeof path, "%s/%lld_%s", out_dir, (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000, name);
   if ((r = gp_file_new(&f)) < GP_OK) { fail("gp_file_new", r); return NULL; }
   r = gp_camera_file_get(cam, folder, name, GP_FILE_TYPE_NORMAL, f, ctx);
   if (r >= GP_OK) r = gp_file_save(f, path);

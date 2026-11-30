@@ -58,7 +58,7 @@ Satu akun, satu acara: acara yang sama bisa punya booth laptop dan beberapa tabl
 - ~~Versi Android tablet~~ → Xiaomi Pad 6, Android 13, MIUI 14.0.5; ada update tersedia (kemungkinan HyperOS/Android 14). Versi Android minimal app: 13.
 - ~~Firmware GH5~~ → sudah versi terbaru kata Rama (≥ 2.3, syarat libgphoto2 terpenuhi).
 - ~~Apakah libgphoto2 terbaru mendukung live view A7 II/A7 III/A7 IV~~ → tercantum (jepret + live view) di libgphoto2 2.5.34 `library.c`; tinggal dibuktikan dengan kamera asli di MG1. Pertanyaan awal: apakah libgphoto2 terbaru mendukung live view A7 II/A7 III/A7 IV dalam mode PC Remote (tabel lama gPhoto belum mencantumkan). Kalau tidak, pakai protokol Sony milik Tetra (`PLAN-SONY.md`) yang di-port ke Kotlin.
-- Hub USB-C yang bisa ngecas sambil OTG di Pad 6.
+- Hub USB-C yang bisa ngecas sambil OTG di Pad 6. _(Riset 30 Nov 2026: tidak ada laporan uji Pad 6 + hub; FAQ Xiaomi hanya menyarankan hub dengan input daya sendiri dan menyebut pengisian lewat hub lebih lambat. Uji dulu hub USB-C ber-PD-in yang sudah ada; beli hanya kalau gagal. Ukur juga apakah baterai Pad 6 cukup untuk acara 2–3 jam tanpa hub — mungkin hub tidak perlu.)_
 - Kualitas AI retouch di tablet vs Piufoto (uji berpasangan dengan 100 koin gratis Piufoto). Bukan milestone awal.
 
 ## Sumber riset

@@ -50,6 +50,9 @@ public class MainActivity extends Activity {
     private File photoDir;
     private File logFile;
     private long showPhotoUntil;
+    private long detachedAt; // K6: kapan kabel dicabut
+    private int photoCount;   // K5: jumlah foto masuk sejak app dibuka
+    private static final java.util.Set<Integer> CAMERA_VENDORS = java.util.Set.of(0x054c, 0x04a9, 0x04da, 0x04b0, 0x04cb);
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -59,7 +62,9 @@ public class MainActivity extends Activity {
                 else say("Izin USB ditolak. Tekan Sambungkan lagi.");
             } else if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(i.getAction())) {
                 running = false;
-                say("Kabel kamera dicabut. Colok lagi lalu tekan Sambungkan.");
+                detachedAt = SystemClock.elapsedRealtime();
+                log("K6 kabel dicabut");
+                say("Kabel kamera dicabut. Colok lagi, kamera tersambung sendiri.");
             }
         }
     };
@@ -102,12 +107,28 @@ public class MainActivity extends Activity {
             int n = PtpNative.init(getApplicationInfo().nativeLibraryDir, photoDir.getAbsolutePath(), true);
             log(n > 0 ? "libgphoto2 siap, kenal " + n + " model" : "libgphoto2 gagal: " + PtpNative.lastError());
         });
-        connect();
+        if (!fromAttach(getIntent())) connect();
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        fromAttach(i);
+    }
+
+    /** Kamera dicolok saat app terbuka/tertutup: Android sudah memberi izin lewat dialog "buka dengan". */
+    private boolean fromAttach(Intent i) {
+        if (!UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(i.getAction())) return false;
+        UsbDevice d = i.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice.class);
+        if (d == null) return false;
+        if (usb.hasPermission(d)) start(d); else connect();
+        return true;
     }
 
     private void connect() {
         if (running) { say("Sudah tersambung."); return; }
-        UsbDevice d = usb.getDeviceList().values().stream().findFirst().orElse(null);
+        UsbDevice d = usb.getDeviceList().values().stream()
+                .filter(x -> CAMERA_VENDORS.contains(x.getVendorId())).findFirst()
+                .orElse(usb.getDeviceList().values().stream().findFirst().orElse(null));
         if (d == null) { say("Belum ada kamera. Colok kabel, nyalakan kamera, tekan Sambungkan."); return; }
         if (usb.hasPermission(d)) { start(d); return; }
         say("Minta izin USB untuk " + d.getProductName() + "…");
@@ -128,6 +149,7 @@ public class MainActivity extends Activity {
             String model = PtpNative.open(conn.getFileDescriptor());
             if (model == null) { running = false; say("Kamera tidak terbuka: " + PtpNative.lastError()); return; }
             log("K1 deteksi " + model + " " + (SystemClock.elapsedRealtime() - t0) + " ms");
+            if (detachedAt > 0) { log("K6 pulih " + (SystemClock.elapsedRealtime() - detachedAt) + " ms setelah dicabut"); detachedAt = 0; }
             loop(model);
         });
     }
@@ -174,14 +196,15 @@ public class MainActivity extends Activity {
     private void photo(String kind, String path, long t0) {
         long ms = SystemClock.elapsedRealtime() - t0;
         File f = new File(path);
-        log(kind + " " + f.getName() + " " + f.length() / 1024 + " KB " + ms + " ms");
+        photoCount++;
+        log(kind + " #" + photoCount + " " + f.getName() + " " + f.length() / 1024 + " KB " + ms + " ms");
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inSampleSize = 4;
         Bitmap bmp = BitmapFactory.decodeFile(path, o);
         showPhotoUntil = SystemClock.elapsedRealtime() + 1500;
         runOnUiThread(() -> {
             if (bmp != null) view.setImageBitmap(bmp);
-            status.setText("FOTO MASUK " + f.getName() + "\n" + f.length() / 1024 + " KB, " + ms + " ms");
+            status.setText("FOTO MASUK #" + photoCount + " " + f.getName() + "\n" + f.length() / 1024 + " KB, " + ms + " ms");
         });
     }
 
