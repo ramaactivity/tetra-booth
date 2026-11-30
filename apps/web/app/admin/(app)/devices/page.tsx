@@ -1,5 +1,5 @@
-import { BoothStatus, newerVersion } from "@tetra/shared";
-import { Laptop, TriangleAlert } from "lucide-react";
+import { BoothStatus, DeviceKind, newerVersion } from "@tetra/shared";
+import { Laptop, Tablet, TriangleAlert } from "lucide-react";
 import {
   CAMERA_KIND,
   DISK_LOW_GB,
@@ -29,7 +29,7 @@ export default async function DevicesPage() {
   const [{ data: devices }, rel] = await Promise.all([
     db
       .from("devices")
-      .select("id, name, short_code, app_version, last_seen_at, status, token_hash, pilot")
+      .select("id, name, short_code, app_version, last_seen_at, status, token_hash, pilot, kind")
       .eq("organization_id", orgId)
       .is("revoked_at", null),
     boothReleases().catch(() => null),
@@ -176,7 +176,11 @@ export default async function DevicesPage() {
                     className="flex size-[42px] flex-none items-center justify-center rounded-[11px] border-[1.5px] border-ink"
                     style={{ background: under }}
                   >
-                    <Laptop aria-hidden className="size-5" strokeWidth={2} />
+                    {d.kind === "mingle" ? (
+                      <Tablet aria-hidden className="size-5" strokeWidth={2} />
+                    ) : (
+                      <Laptop aria-hidden className="size-5" strokeWidth={2} />
+                    )}
                   </span>
                   <div className="min-w-0">
                     <div className="text-[15px] font-extrabold">
@@ -276,7 +280,14 @@ export default async function DevicesPage() {
                   <PilotToggle id={d.id} on={d.pilot} />
                 </div>
               )}
-              {canManage && <DeviceActions id={d.id} name={d.name} paired={paired} />}
+              {canManage && (
+                <DeviceActions
+                  id={d.id}
+                  name={d.name}
+                  kind={DeviceKind.catch("booth").parse(d.kind)}
+                  paired={paired}
+                />
+              )}
             </article>
           );
         })}

@@ -1,5 +1,6 @@
 "use client";
-import { Check, Copy, Plus, X } from "lucide-react";
+import type { DeviceKind } from "@tetra/shared";
+import { Check, Copy, Laptop, Plus, Tablet, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -121,7 +122,7 @@ function PairGuide({
   onClose,
 }: {
   /** Kosong = booth baru (mulai dari langkah nama). */
-  device?: { id: string; name: string };
+  device?: { id: string; name: string; kind: DeviceKind };
   reconnect?: boolean;
   onClose: () => void;
 }) {
@@ -137,6 +138,8 @@ function PairGuide({
   const [connected, setConnected] = useState(false);
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [kind, setKind] = useState<DeviceKind>(device?.kind ?? "booth");
+  const k = kind === "mingle" ? t.tablet : t;
 
   const run = async (p: Promise<PairResult>) => {
     setBusy(true);
@@ -209,6 +212,28 @@ function PairGuide({
               <p className="text-sm font-semibold text-text-2">{name}</p>
             ) : (
               <form action={(fd) => run(addDevice(null, fd))} className="flex flex-col gap-2">
+                <input type="hidden" name="kind" value={kind} />
+                <fieldset className="mb-1.5 flex w-fit overflow-hidden rounded-xl border-[1.5px] border-ink">
+                  <legend className="sr-only">{t.kindLabel}</legend>
+                  {(
+                    [
+                      ["booth", Laptop],
+                      ["mingle", Tablet],
+                    ] as const
+                  ).map(([v, I], i) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={kind === v}
+                      data-testid={`pair-kind-${v}`}
+                      onClick={() => setKind(v)}
+                      className={`flex h-10 items-center gap-2 px-3.5 text-[13px] font-bold ${i ? "border-l-[1.5px] border-ink" : ""} ${kind === v ? "bg-lavender" : "bg-white hover:bg-paper"}`}
+                    >
+                      <I aria-hidden className="size-4" strokeWidth={2} />
+                      {t.kinds[v]}
+                    </button>
+                  ))}
+                </fieldset>
                 <label htmlFor="booth-name" className="text-[13px] text-text-2">
                   {t.step1Hint}
                 </label>
@@ -231,7 +256,7 @@ function PairGuide({
             )}
           </Step>
 
-          <Step n={2} title={t.step2} state={s2} testId="pair-step-code">
+          <Step n={2} title={k.step2} state={s2} testId="pair-step-code">
             {cur && !connected && (
               <div
                 data-testid="pair-code"
@@ -306,13 +331,13 @@ function PairGuide({
 
           <Step
             n={3}
-            title={t.step3}
+            title={k.step3}
             state={connected ? "done" : live ? "active" : "todo"}
             testId="pair-step-booth"
           >
             {live && (
               <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-[13px] leading-normal font-medium text-text-3 marker:font-bold">
-                {t.boothSteps.map((s) => (
+                {(kind === "mingle" ? t.mingleSteps : t.boothSteps).map((s) => (
                   <li key={s}>{s}</li>
                 ))}
               </ol>
@@ -321,7 +346,7 @@ function PairGuide({
 
           <Step
             n={4}
-            title={connected ? t.connected(name) : t.step4}
+            title={connected ? t.connected(name) : k.step4}
             state={s4}
             testId="pair-step-done"
           >
@@ -331,7 +356,7 @@ function PairGuide({
                 role="status"
               >
                 <span className="size-2.5 flex-none animate-pulse rounded-full bg-mint" />
-                {t.waiting}
+                {k.waiting}
               </p>
             )}
             {connected && (
@@ -377,7 +402,17 @@ export function AddDevice() {
   );
 }
 
-export function DeviceActions({ id, name, paired }: { id: string; name: string; paired: boolean }) {
+export function DeviceActions({
+  id,
+  name,
+  kind,
+  paired,
+}: {
+  id: string;
+  name: string;
+  kind: DeviceKind;
+  paired: boolean;
+}) {
   const [open, setOpen] = useState<"pair" | "revoke" | "pin" | null>(null);
   const [busy, setBusy] = useState(false);
   const close = () => setOpen(null);
@@ -413,7 +448,7 @@ export function DeviceActions({ id, name, paired }: { id: string; name: string; 
         onClose={close}
         label={paired ? t.repairTitle(name) : t.connect}
       >
-        <PairGuide device={{ id, name }} reconnect={paired} onClose={close} />
+        <PairGuide device={{ id, name, kind }} reconnect={paired} onClose={close} />
       </Modal>
       <Modal open={open === "pin"} onClose={close} label={t.forgotPinTitle(name)}>
         <Header title={t.forgotPinTitle(name)} onClose={close} />

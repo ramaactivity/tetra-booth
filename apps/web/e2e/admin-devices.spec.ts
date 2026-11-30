@@ -158,3 +158,39 @@ test("tambah booth bertahap, tersambung, status online, sambung ulang, nonaktifk
     await u.cleanup();
   }
 });
+
+// Tetra Mingle MG2: perangkat jenis tablet (DECISIONS #332).
+test("tambah tablet Mingle: petunjuk tablet, pairing membawa kind mingle", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  const u = await makeUser("owner");
+  const name = `e2e mingle ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  await login(page, u);
+  await page.locator(`a[href="/admin/devices"]`).first().click();
+  await page.getByRole("button", { name: "Tambah booth" }).click();
+  const dialog = page.getByRole("dialog", { name: "Tambah booth" });
+  await expect(dialog.getByTestId("pair-kind-booth")).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByTestId("pair-kind-mingle").click();
+  await expect(dialog.getByTestId("pair-kind-mingle")).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByPlaceholder("mis. Booth Iqbal").fill(name);
+  await dialog.getByRole("button", { name: "Buat kode" }).click();
+  const value = dialog.getByTestId("pair-code-value");
+  await expect(value).toHaveText(/^\d{6}$/);
+  await expect(dialog.getByTestId("pair-step-booth")).toContainText("Tetra Mingle di tablet");
+  await expect(dialog.getByTestId("pair-step-code")).toContainText("Kode untuk tablet");
+  await expect(dialog.getByTestId("pair-step-booth")).not.toContainText("Ctrl+Shift+M");
+  await page.screenshot({ path: "test-results/admin-pair-mingle.png" });
+
+  const r = await request.post("/api/booth/pair", {
+    headers: { "x-forwarded-for": `e2e-admin-mingle-${Date.now()}` },
+    data: { code: (await value.textContent()) ?? "" },
+  });
+  expect(r.status()).toBe(200);
+  const body = await r.json();
+  expect(body.kind).toBe("mingle");
+  expect(body.shortCode).toMatch(/^M\d{2,}$/);
+  const { data } = await db.from("devices").select("kind").eq("id", body.deviceId).single();
+  expect(data?.kind).toBe("mingle");
+});

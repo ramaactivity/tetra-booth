@@ -1,6 +1,6 @@
 "use server";
 import { randomInt } from "node:crypto";
-import { emergencyPin, wibDay } from "@tetra/shared";
+import { DeviceKind, emergencyPin, wibDay } from "@tetra/shared";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { promoteBoothRelease } from "@/lib/r2";
@@ -22,6 +22,7 @@ export async function addDevice(_prev: PairResult, form: FormData): Promise<Pair
   const { db, orgId } = await requireMember(["owner", "admin"]);
   const name = Name.safeParse(String(form.get("name") ?? "").slice(0, 60));
   if (!name.success) return { error: "Nama booth wajib diisi" };
+  const kind = DeviceKind.catch("booth").parse(form.get("kind"));
   const { count } = await db
     .from("devices")
     .select("id", { count: "exact", head: true })
@@ -32,7 +33,8 @@ export async function addDevice(_prev: PairResult, form: FormData): Promise<Pair
     .insert({
       organization_id: orgId,
       name: name.data,
-      short_code: `B${String((count ?? 0) + 1).padStart(2, "0")}`,
+      kind,
+      short_code: `${kind === "mingle" ? "M" : "B"}${String((count ?? 0) + 1).padStart(2, "0")}`,
       pairing_code: code,
       pairing_expires_at: new Date(Date.now() + PAIR_MS).toISOString(),
     })

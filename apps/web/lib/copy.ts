@@ -761,6 +761,19 @@ export const copy = {
       step1Existing: "Booth yang disambungkan",
       step1Hint: "Nama yang mudah dikenali crew, mis. nama pemegang atau lokasinya.",
       namePlaceholder: "mis. Booth Iqbal",
+      kindLabel: "Jenis perangkat",
+      kinds: { booth: "Laptop booth", mingle: "Tablet Mingle" },
+      /** Judul langkah 2–4 untuk tablet Mingle (pengganti teks "laptop booth"). */
+      tablet: {
+        step2: "Kode untuk tablet",
+        step3: "Ketik kode di tablet",
+        step4: "Tunggu tablet tersambung",
+        waiting: "Menunggu tablet memakai kode… Halaman ini mendeteksi otomatis.",
+      },
+      mingleSteps: [
+        "Buka aplikasi Tetra Mingle di tablet.",
+        "Di layar “Sambungkan ke akun Tetra”, ketik 6 angka kode di atas, lalu tekan OK.",
+      ],
       makeCode: "Buat kode",
       making: "Membuat kode…",
       step2: "Kode untuk laptop booth",

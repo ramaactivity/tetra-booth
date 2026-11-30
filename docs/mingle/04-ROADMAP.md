@@ -16,14 +16,14 @@ Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + tes
 App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` + app contoh.
 - [x] Bangun libusb + libgphoto2 untuk Android (arm64). _(30 Nov 2026: `packages/capacitor-ptp-camera/android/native/build.sh` → libusb 1.0.30 + libltdl 2.5.4 + libgphoto2 2.5.34 (camlib ptp2), API 33, halaman 16 KB. Tambalan fd **tidak perlu**: libgphoto2 sudah punya `gp_port_usb_set_sys_device(fd)` → `libusb_wrap_sys_device`. DECISIONS #330.)_
 - [ ] _(Siap uji 30 Nov 2026: app uji `packages/capacitor-ptp-camera/test-app` + JNI `android/native/ptpcam.c`; lulus uji asap di emulator Android 14 — camlib termuat, kenal 2.467 model. Angka ditulis ke `files/uji.log` di tablet.)_ Colok **Sony A7 III** → deteksi model → live view tampil di layar → jepret dari tombol kamera → JPEG penuh tersimpan di tablet. Catat fps live view dan waktu jepret → file.
-- [ ] Ulangi dengan **Canon 60D** (kamera tertua, colokan mini-USB).
+- [ ] Ulangi dengan **Canon 60D** (kamera tertua, colokan mini-USB). _(30 Nov: Sony sedang dipakai; saat tablet siap urutannya Canon 60D → Lumix GH5 → Sony A7 III.)_
 - [ ] Kalau Sony tidak jalan lewat libgphoto2: putuskan port protokol Sony Tetra ke Kotlin (DECISIONS), lalu ulangi.
 
 **Selesai jika:** Rama sendiri bisa mencolok A7 III dan 60D ke Pad 6 lalu melihat live view dan foto masuk setelah jepret.
 
 ## MG2 — Kerangka app & perangkat
 - [ ] `apps/mingle` (Capacitor + React + token `packages/ui`), `packages/platform-capacitor` (storage, SQLite, keep-awake).
-- [ ] Migrasi aditif: `devices.kind`, `event_layouts.surface`, `sessions.pickup_code` (+ tipe `packages/db`).
+- [x] Migrasi aditif: `devices.kind`, ~~`event_layouts.surface`~~, `sessions.pickup_code` (+ tipe `packages/db`). _(30 Nov 2026: 0038 diterapkan; `event_layouts` tidak dipakai kode, frame Mingle lewat bundle di MG4 — DECISIONS #332. Admin bisa menambah "Tablet Mingle", pairing mengembalikan `kind`.)_
 - [ ] Pairing tablet (kode 6 digit) sebagai perangkat `mingle`; tarik acara & bundle frame Mingle; offline setelahnya.
 - [x] Mockup M01–M05 disetujui Rama sebelum dikode (`02-DESIGN-NOTES.md`). _(30 Nov 2026: landscape disetujui sebagai MVP, nilai Rama 8/10 setelah 4 putaran (6,5 → 7 → 7,5 → 8). Sumber: `docs/design/mingle/Tetra Mingle M01-M05.html` + `screenshots/`. Portrait, foto contoh resolusi tinggi, dan pengembangan lanjutan menyusul.)_
 

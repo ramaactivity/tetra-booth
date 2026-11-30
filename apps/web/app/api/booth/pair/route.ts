@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { PairRequest, type PairResponse } from "@tetra/shared";
+import { DeviceKind, PairRequest, type PairResponse } from "@tetra/shared";
 import { apiError, clientIp, parseBody, rateOk, sha256 } from "@/lib/booth";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     .eq("pairing_code", body.code)
     .gt("pairing_expires_at", new Date().toISOString())
     .is("revoked_at", null)
-    .select("id, name, short_code")
+    .select("id, name, short_code, kind")
     .maybeSingle();
   if (error) return apiError("server_error", 500);
   if (!data) return apiError("invalid_code", 400);
@@ -27,5 +27,6 @@ export async function POST(req: Request) {
     deviceId: data.id,
     name: data.name,
     shortCode: data.short_code,
+    kind: DeviceKind.catch("booth").parse(data.kind),
   } satisfies PairResponse);
 }

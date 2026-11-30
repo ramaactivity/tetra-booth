@@ -87,8 +87,8 @@ Plugin punya implementasi palsu (frame live view dari gambar contoh, jepret = fi
 
 | Perubahan | Isi | Alasan |
 |---|---|---|
-| `devices.kind` | `text not null default 'booth' check (kind in ('booth','mingle','station'))` | Admin & API membedakan booth laptop, tablet Mingle, meja cetak |
-| `event_layouts.surface` | `text not null default 'booth' check (surface in ('booth','mingle'))` | Frame Mingle dipilih terpisah dari layout booth (pola OurBooth); data lama tetap `booth` |
+| `devices.kind` | `text default 'booth' check (kind in ('booth','mingle','station'))`, NULL = booth (migrasi 0038, DECISIONS #332) | Admin & API membedakan booth laptop, tablet Mingle, meja cetak |
+| ~~`event_layouts.surface`~~ | Tidak dibuat: tabel `event_layouts` tidak dipakai kode, layout hidup di `events.bundle` (DECISIONS #332) | Frame Mingle dipilih terpisah lewat bundle/`events.settings.mingle` di MG4 |
 | `sessions.pickup_code` | `text` nullable, mis. `M-127` (prefix per tablet + nomor urut) | Nomor pendek di cetakan & layar hasil untuk ambil cetakan |
 | `events.settings.mingle` | `{ result_screen_sec, auto_print, copies }` di JSON yang sudah ada | Setelan per acara tanpa kolom baru |
 

@@ -184,6 +184,7 @@ export type Database = {
           app_version: string | null
           created_at: string
           id: string
+          kind: string | null
           last_seen_at: string | null
           name: string
           organization_id: string
@@ -201,6 +202,7 @@ export type Database = {
           app_version?: string | null
           created_at?: string
           id?: string
+          kind?: string | null
           last_seen_at?: string | null
           name: string
           organization_id: string
@@ -218,6 +220,7 @@ export type Database = {
           app_version?: string | null
           created_at?: string
           id?: string
+          kind?: string | null
           last_seen_at?: string | null
           name?: string
           organization_id?: string
@@ -1044,6 +1047,7 @@ export type Database = {
           organization_id: string
           payment_id: string | null
           photo_count: number
+          pickup_code: string | null
           print_count: number
           private_at: string | null
           retake_count: number
@@ -1067,6 +1071,7 @@ export type Database = {
           organization_id: string
           payment_id?: string | null
           photo_count?: number
+          pickup_code?: string | null
           print_count?: number
           private_at?: string | null
           retake_count?: number
@@ -1090,6 +1095,7 @@ export type Database = {
           organization_id?: string
           payment_id?: string | null
           photo_count?: number
+          pickup_code?: string | null
           print_count?: number
           private_at?: string | null
           retake_count?: number

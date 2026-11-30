@@ -7,11 +7,17 @@ import { SESSION_ID_PATTERN } from "./ids";
 export const PairRequest = z.object({ code: z.string().regex(/^\d{6}$/) });
 export type PairRequest = z.infer<typeof PairRequest>;
 
+/** Jenis perangkat (devices.kind): laptop booth, tablet Tetra Mingle, meja cetak Air Station. */
+export const DeviceKind = z.enum(["booth", "mingle", "station"]);
+export type DeviceKind = z.infer<typeof DeviceKind>;
+
 export const PairResponse = z.object({
   token: z.string().min(40),
   deviceId: z.uuid(),
   name: z.string(),
   shortCode: z.string(),
+  /** Kosong dari server lama = booth. */
+  kind: DeviceKind.optional(),
 });
 export type PairResponse = z.infer<typeof PairResponse>;
 
