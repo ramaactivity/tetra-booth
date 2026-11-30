@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tetra Booth v3 - Alur Tamu Event</title>
+<style>
+@font-face { font-family: "Plus Jakarta Sans Variable"; src: url("../mingle/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Geist Mono"; src: url("../mingle/fonts/geist-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+/* Token v2 (packages/ui/src/tokens.css). Tidak ada warna UI baru. Warna bingkai strip (sage/ivory) = desain cetak klien, bukan UI. */
+:root {
+  --ink:#1d1d1b; --paper:#f8f7f4; --butter:#f8d98b; --mint:#8edccb; --mint-soft:#d6f1ea;
+  --lavender:#cec8f6; --peach:#fce3c6; --sky:#d6eef8; --coral:#f7d5cc; --coral-strong:#e8836f;
+  --green:#5db978; --neutral:#efede8; --text-2:#5f5e5a; --text-3:#3a3936; --muted:#8a8883; --line-soft:#d6d3cc;
+  --sans:"Plus Jakarta Sans Variable", system-ui, sans-serif; --mono:"Geist Mono", ui-monospace, monospace;
+  --sage:#2f4a3e; --ivory:#f6f2e8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #e4e1db; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; line-height: normal; }
+body { padding: 64px 48px 96px; display: grid; gap: 72px; justify-content: center; }
+::selection { background: var(--mint); color: var(--ink); }
+
+/* ---------- Kanvas presentasi ---------- */
+.intro { width: 1920px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: end; }
+.intro h1 { font-size: 84px; font-weight: 800; letter-spacing: -0.045em; line-height: .95; }
+.intro p { font-size: 22px; line-height: 1.5; color: var(--text-3); font-weight: 500; max-width: 62ch; }
+.intro p + p { margin-top: 12px; }
+.intro .flow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.intro .flow span { padding: 8px 16px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; font-weight: 700; font-size: 17px; }
+.intro .flow span.auto { background: var(--neutral); border-style: dashed; }
+.board { width: 1920px; }
+.board > header { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; align-items: baseline; margin-bottom: 18px; }
+.board > header b { grid-row: span 2; align-self: start; min-width: 76px; height: 56px; padding: 0 14px; border: 2.5px solid var(--ink); border-radius: 16px; background: var(--ink); color: #fff; display: grid; place-items: center; font: 500 26px var(--mono); }
+.board > header h2 { font-size: 36px; font-weight: 800; letter-spacing: -0.03em; }
+.board > header p { font-size: 20px; line-height: 1.45; font-weight: 500; color: var(--text-3); max-width: 120ch; }
+.board > header p em { font-style: normal; font-weight: 700; color: var(--ink); }
+@media (max-width: 2100px) { .board, .intro { zoom: .62; } body { gap: 48px; } }
+
+/* ---------- Layar 1920x1080 ---------- */
+.screen { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); isolation: isolate; }
+.screen > * { position: absolute; }
+.layered { box-shadow: var(--lx,8px) var(--lx,8px) 0 calc(var(--lb,2.5px) * -1) var(--under,var(--paper)), var(--lx,8px) var(--lx,8px) 0 0 var(--ink); }
+svg.i { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.mono { font-family: var(--mono); font-weight: 500; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 18px; height: 116px; padding: 0 52px; border: 3px solid var(--ink); border-radius: 30px; font: 800 42px/1 var(--sans); letter-spacing: -0.025em; color: var(--ink); background: #fff; white-space: nowrap; --lb: 3px; --lx: 9px; }
+.btn.primary { background: var(--butter); }
+.btn .go { width: 80px; height: 80px; margin-right: -34px; border: 3px solid var(--ink); border-radius: 999px; background: var(--mint); display: grid; place-items: center; }
+.btn .go.num { font: 500 34px var(--mono); }
+.btn.sm { height: 84px; padding: 0 34px 0 28px; font-size: 30px; border-radius: 24px; gap: 12px; --lx: 7px; }
+.btn.plain { background: var(--paper); }
+.btn.danger { background: var(--coral); border-style: dashed; }
+.btn small { display: block; font-size: 21px; font-weight: 600; letter-spacing: 0; color: var(--text-3); margin-top: 6px; }
+.tl { left: 56px; top: 48px; }              /* Batal / Kembali: selalu di sini */
+.br { right: 72px; bottom: 64px; }           /* aksi utama: selalu di sini */
+.bl { left: 72px; bottom: 64px; }            /* aksi kedua: selalu di sini */
+
+.h1 { font-size: 84px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; text-wrap: balance; }
+.lead { font-size: 30px; font-weight: 500; line-height: 1.4; color: var(--text-2); }
+.pill { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 22px 0 16px; border: 2.5px solid var(--ink); border-radius: 999px; font-size: 22px; font-weight: 700; white-space: nowrap; background: #fff; }
+.logo { left: 72px; top: 60px; display: flex; align-items: center; gap: 12px; }
+.logo b { width: 46px; height: 46px; border: 2.5px solid var(--ink); border-radius: 13px; background: var(--mint); display: grid; place-items: center; font-weight: 800; font-size: 22px; }
+.logo span { font-weight: 800; font-size: 27px; letter-spacing: -0.02em; }
+
+/* Lingkaran pastel dekoratif v2 (A01) */
+.disc { border-radius: 999px; overflow: hidden; z-index: -1; }
+.disc::before, .disc::after { content: ""; position: absolute; border-radius: 999px; border: 2px solid rgba(255,255,255,.85); }
+.disc::before { inset: 16%; } .disc::after { inset: 32%; }
+
+/* ---------- Foto asli ---------- */
+.ph { background-repeat: no-repeat; background-color: var(--neutral); }
+.k1,.k2,.k3,.kx { background-image: url("../mingle/foto/kebaya.jpg"); }
+.k1 { background-size: cover; background-position: 50% 30%; }
+.k2 { background-size: 168%; background-position: 6% 22%; }
+.k3 { background-size: 168%; background-position: 94% 22%; }
+.kx { background-size: 128%; background-position: 50% 26%; }
+.r1,.r2,.r3 { background-image: url("../mingle/foto/rombongan.jpg"); }
+.r1 { background-size: cover; background-position: 50% 30%; }
+.r2 { background-size: 165%; background-position: 12% 14%; }
+.r3 { background-size: 165%; background-position: 92% 24%; }
+.p1,.p2,.p3 { background-image: url("../mingle/foto/penari.jpg"); }
+.p1 { background-size: cover; background-position: 50% 40%; }
+.p2 { background-size: 175%; background-position: 15% 38%; }
+.p3 { background-size: 175%; background-position: 86% 38%; }
+.g1,.g2,.g3 { background-image: url("../mingle/foto/pengantin.jpg"); }
+.g1 { background-size: cover; background-position: 50% 20%; }
+.g2 { background-size: 150%; background-position: 45% 14%; }
+.g3 { background-size: 200%; background-position: 56% 14%; }
+.m1,.m2,.m3 { background-image: url("../mingle/foto/pengantin-marun.jpg"); }
+.m1 { background-size: cover; background-position: 50% 25%; }
+.m2 { background-size: 165%; background-position: 32% 12%; }
+.m3 { background-size: 165%; background-position: 72% 16%; }
+.bw .ph { filter: grayscale(1) contrast(1.06); }
+.warm .ph { filter: sepia(.22) saturate(1.12) brightness(1.02); }
+
+/* Live view: dicerminkan (keputusan Rama). Hasil foto/cetak TIDAK dicerminkan. */
+.lv { inset: 0; background: url("../mingle/foto/kebaya.jpg") 50% 22% / cover no-repeat; transform: scaleX(-1); z-index: -1; }
+
+/* ---------- Strip cetak 2x6 (desain klien) ---------- */
+.strip { position: absolute; width: 10em; height: 30em; padding: .55em .55em 0; display: flex; flex-direction: column; gap: .38em; background: var(--sage); color: var(--ivory); border: 2.5px solid var(--ink); }
+.strip .ph { width: 100%; aspect-ratio: 3/2; flex: none; }
+.strip .ft { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 1.6em; }
+.strip .ft i { width: 2.4em; border-top: .06em solid currentColor; opacity: .7; margin-bottom: .55em; }
+.strip .ft b { font-weight: 700; font-size: 1.22em; letter-spacing: -0.01em; line-height: 1.05; }
+.strip .ft span { font-size: .44em; font-weight: 600; letter-spacing: .12em; margin-top: .7em; }
+.strip .ft svg { position: absolute; right: 0; bottom: .5em; width: 1.5em; height: 1.5em; outline: .12em solid #fff; }
+.strip.ivory { background: var(--ivory); color: var(--sage); }
+.strip.ivory .ph { outline: .03em solid rgba(47,74,62,.35); }
+.strip .slot { width: 100%; aspect-ratio: 3/2; flex: none; border: .07em dashed rgba(246,242,232,.7); display: grid; place-items: center; font: 800 1.3em var(--sans); color: rgba(246,242,232,.85); }
+.strip .slot.next { background: var(--butter); border: .07em solid var(--ink); color: var(--ink); }
+
+/* Kartu 4R (2 foto) */
+.card4 { position: absolute; width: 10em; height: 15em; padding: .6em .6em 0; display: flex; flex-direction: column; gap: .35em; background: var(--ivory); color: var(--sage); border: 2.5px solid var(--ink); }
+.card4 .ph { width: 100%; aspect-ratio: 3/2; flex: none; outline: .02em solid rgba(47,74,62,.35); }
+.card4 .ft { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: .3em; }
+.card4 .ft b { font-weight: 700; font-size: .78em; letter-spacing: -0.01em; display: block; }
+.card4 .ft span { font-size: .3em; font-weight: 600; letter-spacing: .12em; display: block; margin-top: .4em; }
+.card4 .ft svg { width: 1.2em; height: 1.2em; outline: .1em solid #fff; }
+
+/* ---------- Kamera: tab lensa, bracket, kartu bawah ---------- */
+.lens { left: 50%; top: 0; transform: translateX(-50%); height: 100px; padding: 0 40px 4px 30px; display: flex; align-items: center; gap: 16px; background: var(--butter); border: 3px solid var(--ink); border-top: 0; border-radius: 0 0 30px 30px; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; --lb: 3px; --lx: 8px; }
+.lens .sep { width: 3px; height: 40px; background: var(--ink); opacity: .25; }
+.lens .mono { font-size: 30px; }
+.brk { width: 92px; height: 92px; border: 0 solid #fff; }
+.brk.a { border-width: 7px 0 0 7px; border-radius: 22px 0 0 0; }
+.brk.b { border-width: 7px 7px 0 0; border-radius: 0 22px 0 0; }
+.brk.c { border-width: 0 0 7px 7px; border-radius: 0 0 0 22px; }
+.brk.d { border-width: 0 7px 7px 0; border-radius: 0 0 22px 0; }
+.sheet { background: #fff; border: 3px solid var(--ink); border-radius: 36px; --lb: 3px; --lx: 12px; }
+.segs { display: flex; gap: 10px; }
+.segs i { width: 58px; height: 16px; border-radius: 999px; border: 2.5px solid var(--ink); background: #fff; }
+.segs i.done { background: var(--ink); }
+.segs i.now { background: var(--butter); }
+.segs i.todo { border-style: dashed; background: transparent; }
+.onink .segs i { border-color: var(--paper); }
+.onink .segs i.done { background: var(--paper); }
+.onink .segs i.todo { background: transparent; }
+
+/* ---------- Kartu pilihan desain ---------- */
+.choice { width: 760px; height: 760px; background: #fff; border: 3px solid var(--ink); border-radius: 40px; overflow: hidden; display: grid; grid-template-rows: 1fr auto; --lb: 3px; --lx: 12px; }
+.choice .stage { position: relative; background: var(--neutral); border-bottom: 3px solid var(--ink); }
+.choice .meta { display: flex; align-items: center; justify-content: space-between; padding: 26px 30px 28px 36px; background: var(--butter); }
+.choice .meta h3 { font-size: 46px; font-weight: 800; letter-spacing: -0.03em; }
+.choice .meta p { font-size: 25px; font-weight: 600; color: var(--text-3); margin-top: 6px; }
+.choice .meta .go { width: 92px; height: 92px; border: 3px solid var(--ink); border-radius: 999px; background: var(--mint); display: grid; place-items: center; }
+
+/* ---------- Cek foto ---------- */
+.tile { width: 300px; }
+.tile .ph { width: 300px; height: 200px; border: 3px solid var(--ink); border-radius: 22px; position: relative; }
+.tile .n { position: absolute; left: 12px; top: 12px; width: 46px; height: 46px; border-radius: 999px; border: 2.5px solid var(--ink); background: #fff; display: grid; place-items: center; font-weight: 800; font-size: 22px; }
+.tile .btn { width: 300px; margin-top: 16px; height: 76px; font-size: 28px; border-radius: 22px; padding: 0; gap: 10px; }
+.tile .btn.done { background: var(--neutral); border-style: dashed; color: var(--text-2); font-size: 24px; }
+.swatch { width: 228px; height: 150px; border: 3px solid var(--ink); border-radius: 24px; background: #fff; padding: 10px; display: grid; grid-template-rows: 1fr auto; gap: 8px; }
+.swatch .ph { border-radius: 14px; border: 2px solid var(--ink); }
+.swatch b { font-size: 24px; font-weight: 800; text-align: center; letter-spacing: -0.01em; }
+.swatch.on { background: var(--mint-soft); --lb: 3px; --lx: 7px; --under: var(--mint); }
+.swatch .ok { position: absolute; right: -16px; top: -16px; width: 48px; height: 48px; border-radius: 999px; border: 2.5px solid var(--ink); background: var(--green); color: #fff; display: grid; place-items: center; }
+
+/* ---------- Pilih cetak: stepper ---------- */
+.stepper { display: flex; height: 168px; border: 3px solid var(--ink); border-radius: 34px; background: #fff; overflow: hidden; --lb: 3px; --lx: 10px; }
+.stepper > * { width: 176px; display: grid; place-items: center; }
+.stepper .v { width: 220px; border-left: 3px dashed var(--ink); border-right: 3px dashed var(--ink); font-size: 120px; font-weight: 800; letter-spacing: -0.05em; }
+.stepper .plus { background: var(--mint); }
+
+/* ---------- Akhir ---------- */
+.qrcard { background: #fff; border: 3px solid var(--ink); border-radius: 36px; padding: 26px; --lb: 3px; --lx: 12px; }
+.status { display: grid; gap: 14px; }
+.status div { display: flex; align-items: center; gap: 16px; font-size: 27px; font-weight: 700; }
+.status div span { width: 44px; height: 44px; border-radius: 999px; border: 2.5px solid var(--ink); display: grid; place-items: center; flex: none; background: #fff; }
+.status .ok span { background: var(--green); color: #fff; }
+.status .now span { background: var(--ink); color: #fff; }
+.status .todo { color: var(--text-2); font-weight: 600; }
+.status .todo span { border-style: dashed; background: transparent; }
+.spin { width: 22px; height: 22px; border-radius: 999px; border: 3.5px solid rgba(255,255,255,.35); border-top-color: #fff; }
+.ring { width: 80px; height: 80px; margin-right: -34px; position: relative; display: grid; place-items: center; border-radius: 999px; background: var(--mint); border: 3px solid var(--ink); font: 500 30px var(--mono); }
+.ring svg { position: absolute; inset: -3px; width: 80px; height: 80px; transform: rotate(-90deg); }
+.note { display: flex; align-items: center; gap: 14px; padding: 18px 24px; border: 2.5px dashed var(--ink); border-radius: 22px; font-size: 24px; font-weight: 600; color: var(--text-3); line-height: 1.35; }
+.note.sky { background: var(--sky); }
+.note.peach { background: var(--peach); }
+
+/* anotasi presentasi (bukan UI) */
+.anno { border: 2.5px dashed var(--ink); border-radius: 22px; background: var(--lavender); padding: 20px 24px; font-size: 22px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.anno b { display: block; font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="qr" viewBox="0 0 29 29"><rect width="29" height="29" fill="#fff"/><path d="M10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM16 0h1v1h-1zM19 0h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM17 1h1v1h-1zM18 1h1v1h-1zM19 1h1v1h-1zM20 1h1v1h-1zM9 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM18 3h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM10 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM9 7h1v1h-1zM15 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM24 8h1v1h-1zM27 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM25 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM10 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM20 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM21 11h1v1h-1zM27 11h1v1h-1zM0 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM17 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM0 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM25 13h1v1h-1zM28 13h1v1h-1zM1 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM25 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM7 15h1v1h-1zM16 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM27 15h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM17 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM17 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM1 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM7 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM21 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM8 21h1v1h-1zM11 21h1v1h-1zM14 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM16 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM9 23h1v1h-1zM15 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM12 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM18 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM27 24h1v1h-1zM9 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM12 25h1v1h-1zM19 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM26 25h1v1h-1zM8 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM28 26h1v1h-1zM10 27h1v1h-1zM17 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM27 27h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM24 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1z" fill="#1d1d1b" shape-rendering="crispEdges"/><rect x="0" y="0" width="7" height="7" rx="1.5" fill="#1d1d1b"/><rect x="1" y="1" width="5" height="5" rx="1" fill="#fff"/><rect x="2" y="2" width="3" height="3" rx=".6" fill="#1d1d1b"/><rect x="22" y="0" width="7" height="7" rx="1.5" fill="#1d1d1b"/><rect x="23" y="1" width="5" height="5" rx="1" fill="#fff"/><rect x="24" y="2" width="3" height="3" rx=".6" fill="#1d1d1b"/><rect x="0" y="22" width="7" height="7" rx="1.5" fill="#1d1d1b"/><rect x="1" y="23" width="5" height="5" rx="1" fill="#fff"/><rect x="2" y="24" width="3" height="3" rx=".6" fill="#1d1d1b"/></symbol>
+</svg>
+
+<section class="intro">
+  <div>
+    <h1>Tetra Booth v3<br>Alur tamu, mode event</h1>
+  </div>
+  <div>
+    <p>Jawaban untuk kritik 30 Nov (5/10). Bahasa visual v2 dipertahankan; yang diubah alur dan momennya: hitung mundur besar di bawah lensa, momen "wah" saat strip jadi, akhir sesi yang jelas, status crew tidak bocor ke tamu.</p>
+    <p>Aturan posisi tetap di semua layar: <b>Batal/Kembali kiri atas</b>, <b>aksi utama kanan bawah</b>, aksi kedua kiri bawah. Tombol utama baru aktif 0,5 detik setelah layar muncul (anti ketuk dobel).</p>
+    <div class="flow"><span>01 Layar awal</span><span>02 Pilih desain</span><span>03 Ngaca</span><span>04 Hitung mundur</span><span>05 Cekrek + jeda</span><span class="auto">06 Momen strip (otomatis)</span><span>07 Cek foto + warna</span><span>09 Cetak</span><span>10 Akhir</span></div>
+  </div>
+</section>
+
+<!-- ===================================================== 01 ATTRACT -->
+<section class="board">
+  <header><b>01</b><h2>Layar awal</h2><p>Kolom kanan = strip asli tamu sebelumnya di acara ini (bergerak pelan), yang terbaru diberi stiker. Satu ajakan, seluruh layar bisa disentuh. <em>Status printer/crew tidak tampil di sini</em> (lihat 12).</p></header>
+  <div class="screen">
+    <div class="disc" style="left:-300px;bottom:-420px;width:900px;height:900px;background:var(--mint-soft)"></div>
+    <div class="logo"><b>T</b><span>tetra</span></div>
+    <div class="pill" style="left:72px;top:212px"><span style="width:30px;height:30px;border-radius:999px;border:2.5px solid var(--ink);background:var(--lavender)"></span>The Wedding of</div>
+    <div style="left:64px;top:296px;font-size:184px;font-weight:800;letter-spacing:-0.055em;line-height:.9">Arif &amp;<br>Anne</div>
+    <div class="mono" style="left:76px;top:662px;font-size:46px;color:var(--text-3)">28.11.2026</div>
+    <div class="btn primary layered" style="left:72px;top:776px;height:140px;padding:0 60px;font-size:52px;gap:120px;border-radius:34px;--lx:11px">Sentuh untuk Mulai<span class="go" style="width:96px;height:96px"><svg class="i" width="48" height="48"><use href="#i-right"/></svg></span></div>
+    <div style="left:76px;top:966px;font-size:25px;font-weight:600;color:var(--text-3);display:flex;gap:12px;align-items:center"><svg class="i" width="28" height="28"><use href="#i-print"/></svg>Gratis, langsung dicetak dan dikirim ke HP</div>
+
+    <!-- kolom strip asli -->
+    <div class="strip layered" style="font-size:29px;left:1030px;top:-430px;--under:var(--peach)"><div class="ph m1"></div><div class="ph m2"></div><div class="ph m3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="strip layered" style="font-size:29px;left:1030px;top:480px;--under:var(--sky)"><div class="ph p1"></div><div class="ph p2"></div><div class="ph p3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="strip ivory layered" style="font-size:29px;left:1370px;top:-150px;--under:var(--lavender)"><div class="ph r1"></div><div class="ph r2"></div><div class="ph r3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="strip layered" style="font-size:29px;left:1710px;top:-620px;--under:var(--mint)"><div class="ph g1"></div><div class="ph g2"></div><div class="ph g3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="strip ivory layered" style="font-size:29px;left:1710px;top:300px;--under:var(--peach)"><div class="ph k1"></div><div class="ph k2"></div><div class="ph k3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="layered" style="left:1150px;top:446px;height:80px;padding:0 28px;display:flex;align-items:center;background:var(--butter);border:3px solid var(--ink);border-radius:20px;font-size:32px;font-weight:800;transform:rotate(6deg);transform-origin:left top;--lb:3px;--lx:6px">Baru aja!</div>
+  </div>
+</section>
+
+<!-- ===================================================== 02 PILIH DESAIN -->
+<section class="board">
+  <header><b>02</b><h2>Pilih desain</h2><p>Satu ketukan langsung mulai: seluruh kartu adalah tombol, tidak ada konfirmasi kedua (kritik H7). Pratinjau memakai foto contoh asli, bukan blok warna. <em>Tanpa "2×6"/"4R"</em>, diganti jumlah gaya dan hasil cetaknya. Kalau event hanya punya 1 desain, layar ini dilewati.</p></header>
+  <div class="screen">
+    <div class="btn sm layered tl"><svg class="i" width="34" height="34"><use href="#i-left"/></svg>Kembali</div>
+    <div class="h1" style="left:0;right:0;top:120px;text-align:center">Mau desain yang mana?</div>
+    <div class="lead" style="left:0;right:0;top:226px;text-align:center">Sentuh salah satu, langsung mulai foto.</div>
+
+    <div class="choice layered" style="left:176px;top:298px;--under:var(--peach)">
+      <div class="stage">
+        <div class="strip layered" style="font-size:17.5px;left:50%;top:34px;transform:translateX(-50%) rotate(-2deg);--under:var(--neutral)"><div class="ph g1"></div><div class="ph g2"></div><div class="ph g3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+      </div>
+      <div class="meta"><div><h3>Strip panjang</h3><p>3 gaya, dapat 2 strip</p></div><span class="go"><svg class="i" width="46" height="46"><use href="#i-right"/></svg></span></div>
+    </div>
+
+    <div class="choice layered" style="left:984px;top:298px;--under:var(--sky)">
+      <div class="stage">
+        <div class="card4 layered" style="font-size:33px;left:50%;top:42px;transform:translateX(-50%) rotate(1.5deg);--under:var(--neutral)"><div class="ph m1"></div><div class="ph m3"></div><div class="ft"><div><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span></div><svg><use href="#qr"/></svg></div></div>
+      </div>
+      <div class="meta"><div><h3>Kartu foto besar</h3><p>2 gaya, 1 lembar besar</p></div><span class="go"><svg class="i" width="46" height="46"><use href="#i-right"/></svg></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 03 NGACA -->
+<section class="board">
+  <header><b>03</b><h2>Ngaca dulu</h2><p>Tab butter menggantung tepat di bawah lensa = <em>petunjuk di mana kamera</em> (kritik H10). Semua isian padat, tidak tembus pandang. Timer menyatu di tombol (angka di lingkaran mint) dan berhenti saat dialog Batal terbuka (bug Mirror.tsx). Bracket putih = batas foto yang benar-benar terambil.</p></header>
+  <div class="screen">
+    <div class="lv"></div>
+    <div class="lens layered"><svg class="i" width="40" height="40" style="stroke-width:3"><use href="#i-up"/></svg>Kameranya di atas sini</div>
+    <div class="brk a" style="left:150px;top:150px"></div><div class="brk b" style="right:150px;top:150px"></div>
+    <div class="brk c" style="left:150px;bottom:290px"></div><div class="brk d" style="right:150px;bottom:290px"></div>
+    <div class="btn sm layered tl"><svg class="i" width="34" height="34"><use href="#i-x"/></svg>Batal</div>
+    <div class="sheet layered" style="left:50%;bottom:56px;transform:translateX(-50%);width:1500px;height:200px;padding:0 34px 0 48px;display:flex;align-items:center;justify-content:space-between;gap:40px">
+      <div>
+        <div style="font-size:56px;font-weight:800;letter-spacing:-0.035em;line-height:1">Ngaca dulu, rapihin gaya!</div>
+        <div style="font-size:26px;font-weight:600;color:var(--text-3);margin-top:14px">3 jepretan, ganti gaya tiap jepretan. Hasil cetak nggak kebalik.</div>
+      </div>
+      <div class="btn primary layered" style="height:128px;padding:0 54px 0 46px;flex:none;gap:30px;text-align:left"><span>Siap, mulai!<small>atau mulai sendiri</small></span><span class="go num" style="width:92px;height:92px">18</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 04A HITUNG MUNDUR: PITA ATAS -->
+<section class="board">
+  <header><b>04A</b><h2>Hitung mundur: pita atas</h2><p>Angka 300 px padat di pita tinta tepat di bawah lensa. <em>Tidak ada apa pun yang menutup video</em>, jadi wajah aman di semua tinggi badan; menatap angka = menatap kamera. Progres jepretan pindah ke dalam pita (kolom thumbnail lama yang menabrak tombol Jeda dihapus, kritik bug Countdown.tsx).</p></header>
+  <div class="screen">
+    <div style="left:0;right:0;top:0;height:292px;background:var(--ink)"></div>
+    <div style="left:0;right:0;top:292px;bottom:0;background:url('../mingle/foto/kebaya.jpg') 50% 18% / cover no-repeat;transform:scaleX(-1)"></div>
+    <div class="btn sm" style="left:56px;top:48px;background:#fff;border-color:#fff"><svg class="i" width="34" height="34"><use href="#i-x"/></svg>Batal</div>
+    <div class="btn sm" style="right:56px;top:48px;background:#fff;border-color:#fff"><svg class="i" width="30" height="30" style="fill:currentColor;stroke:none"><use href="#i-pause"/></svg>Tunggu dulu</div>
+    <div style="left:50%;top:-6px;transform:translateX(-50%);width:420px;height:300px;background:var(--butter);border:4px solid var(--ink);border-top:0;border-radius:0 0 56px 56px;display:grid;place-items:center">
+      <span style="font-size:300px;font-weight:800;letter-spacing:-0.06em;line-height:.8;margin-top:10px">3</span>
+    </div>
+    <div class="onink" style="left:56px;top:182px;display:flex;align-items:center;gap:22px;color:var(--paper)">
+      <span style="font-size:32px;font-weight:800;letter-spacing:-0.02em">Foto 1 dari 3</span>
+      <div class="segs"><i class="now" style="border-color:var(--butter)"></i><i class="todo"></i><i class="todo"></i></div>
+    </div>
+    <div style="right:56px;top:184px;font-size:32px;font-weight:800;letter-spacing:-0.02em;color:var(--paper)">Gaya: senyum lebar</div>
+  </div>
+</section>
+
+<!-- ===================================================== 04B HITUNG MUNDUR: BINGKAI JALAN -->
+<section class="board">
+  <header><b>04B</b><h2>Hitung mundur: bingkai berjalan</h2><p>Video tetap penuh layar. Sisa waktu = <em>pita butter mengelilingi tepi layar</em> yang memendek searah jarum jam (terbaca dari sudut mata, tanpa membaca angka). Angka besar naik dari tepi bawah, di area badan, bukan wajah. Tab lensa tetap di atas.</p></header>
+  <div class="screen" style="background:var(--ink)">
+    <div class="lv"></div>
+    <svg style="inset:0;width:1920px;height:1080px" viewBox="0 0 1920 1080" fill="none">
+      <path d="M960 20 H1860 A40 40 0 0 1 1900 60 V1020 A40 40 0 0 1 1860 1060 H60 A40 40 0 0 1 20 1020 V60 A40 40 0 0 1 60 20 Z" stroke="#1d1d1b" stroke-width="40"/>
+      <path pathLength="100" d="M960 20 H1860 A40 40 0 0 1 1900 60 V1020 A40 40 0 0 1 1860 1060 H60 A40 40 0 0 1 20 1020 V60 A40 40 0 0 1 60 20 Z" stroke="#f8d98b" stroke-width="28" stroke-dasharray="0 40 60 0"/>
+    </svg>
+    <div class="lens layered" style="top:40px;border-top:3px solid var(--ink);border-radius:30px;height:92px"><svg class="i" width="38" height="38" style="stroke-width:3"><use href="#i-up"/></svg>Lihat ke kamera<span class="sep"></span>Foto 1 dari 3</div>
+    <div class="btn sm layered" style="left:76px;top:76px"><svg class="i" width="34" height="34"><use href="#i-x"/></svg>Batal</div>
+    <div class="btn sm layered" style="left:76px;bottom:84px"><svg class="i" width="30" height="30" style="fill:currentColor;stroke:none"><use href="#i-pause"/></svg>Tunggu dulu</div>
+    <div class="layered" style="left:50%;bottom:40px;transform:translateX(-50%);width:400px;height:300px;background:var(--butter);border:4px solid var(--ink);border-radius:56px 56px 18px 18px;display:grid;place-items:center;--lb:4px;--lx:10px">
+      <span style="font-size:300px;font-weight:800;letter-spacing:-0.06em;line-height:.8;margin-top:6px">3</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 05A CEKREK -->
+<section class="board">
+  <header><b>05A</b><h2>Cekrek!</h2><p>Kilat putih 150 ms, lalu fotonya tampil 1,2 detik dan "terbang" ke slotnya di strip sebelah kanan. Foto ditampilkan <em>tidak dicerminkan</em>, sama seperti hasil cetak. Strip kecil yang terisi slot demi slot = jawaban "berapa jepretan lagi" (kritik H1, H10).</p></header>
+  <div class="screen" style="background:#fff">
+    <div class="ph k1 layered" style="left:120px;top:150px;width:1200px;height:800px;border:4px solid var(--ink);border-radius:30px;transform:rotate(-1.5deg);--lb:4px;--lx:14px;--under:var(--mint-soft)"></div>
+    <div class="layered" style="left:84px;top:84px;height:124px;padding:0 44px;display:flex;align-items:center;background:var(--butter);border:4px solid var(--ink);border-radius:30px;font-size:84px;font-weight:800;letter-spacing:-0.045em;transform:rotate(-5deg);--lb:4px;--lx:9px">Cekrek!</div>
+    <div class="strip layered" style="font-size:27px;left:1490px;top:66px;--under:var(--neutral)"><div class="ph k1"></div><div class="slot next">2</div><div class="slot">3</div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div style="left:1404px;top:960px;width:440px;text-align:center;font-size:30px;font-weight:800;letter-spacing:-0.02em">Foto 1 dari 3 masuk</div>
+  </div>
+</section>
+
+<!-- ===================================================== 05B JEDA -->
+<section class="board">
+  <header><b>05B</b><h2>Jeda antar pose</h2><p>Jeda 3 detik dengan <em>arahan gaya berikutnya</em> (bisa diatur per event, mis. "pura-pura kaget"). Video kembali tampil supaya tamu bisa rapihin posisi; strip kecil di kanan menunjukkan slot berikutnya (butter). Tunggu dulu tetap di posisi yang sama dengan 04.</p></header>
+  <div class="screen">
+    <div class="lv" style="background-position:44% 20%"></div>
+    <div class="lens layered"><svg class="i" width="40" height="40" style="stroke-width:3"><use href="#i-up"/></svg>Lihat ke kamera<span class="sep"></span>Foto 2 dari 3</div>
+    <div class="btn sm layered tl"><svg class="i" width="34" height="34"><use href="#i-x"/></svg>Batal</div>
+    <div class="strip layered" style="font-size:19px;right:60px;top:300px;--under:var(--neutral)"><div class="ph k1"></div><div class="slot next">2</div><div class="slot">3</div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="btn sm layered" style="left:76px;bottom:84px"><svg class="i" width="30" height="30" style="fill:currentColor;stroke:none"><use href="#i-pause"/></svg>Tunggu dulu</div>
+    <div class="sheet layered" style="left:50%;bottom:56px;transform:translateX(-50%);width:1040px;height:200px;padding:0 30px 0 48px;display:flex;align-items:center;justify-content:space-between;gap:36px;--under:var(--butter)">
+      <div>
+        <div style="font-size:26px;font-weight:700;color:var(--text-2)">Ganti gaya! Foto 2:</div>
+        <div style="font-size:62px;font-weight:800;letter-spacing:-0.04em;line-height:1.05;margin-top:6px">Pura-pura kaget</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:20px;flex:none">
+        <span style="font-size:26px;font-weight:700;color:var(--text-2);text-align:right;line-height:1.2">mulai<br>dalam</span>
+        <span style="width:132px;height:132px;border-radius:999px;border:4px solid var(--ink);background:var(--butter);display:grid;place-items:center;font-size:84px;font-weight:800;letter-spacing:-0.05em">3</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 06A MOMEN STRIP: PANGGUNG -->
+<section class="board">
+  <header><b>06A</b><h2>Momen strip: panggung</h2><p>Layar baru (kritik #2). Begitu jepretan terakhir selesai, <em>strip berdesain tampil sendirian dan besar</em> sebelum ada formulir apa pun. Slot muncul berurutan 1-2-3 (120 ms per slot). Lanjut sendiri setelah 4 detik; ketuk di mana saja untuk lanjut.</p></header>
+  <div class="screen" style="background:var(--peach)">
+    <div class="disc" style="right:-260px;bottom:-360px;width:980px;height:980px;background:var(--butter)"></div>
+    <div style="left:120px;top:250px;font-size:150px;font-weight:800;letter-spacing:-0.055em;line-height:.92">Wih,<br>kalcer<br>abis!</div>
+    <div class="lead" style="left:126px;top:736px;width:860px;color:var(--text-3)">Ini strip kalian. Cek dulu, habis itu dicetak.</div>
+    <div class="strip layered" style="font-size:32px;left:1160px;top:46px;transform:rotate(2.5deg);--lb:3px;--lx:16px;border-width:3px;--under:var(--paper)"><div class="ph k1"></div><div class="ph k2"></div><div class="ph k3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="btn primary layered bl" style="left:120px;gap:40px">Cek fotonya<span class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="none" stroke="#1d1d1b" stroke-width="6" stroke-dasharray="232" stroke-dashoffset="58"/></svg>4</span></div>
+  </div>
+</section>
+
+<!-- ===================================================== 06B MOMEN STRIP: KELUAR SLOT -->
+<section class="board">
+  <header><b>06B</b><h2>Momen strip: keluar dari slot</h2><p>Strip turun dari "mulut printer" di atas layar (pakai keyframe <em>strip-out</em> yang sudah ada di tokens.css, 900 ms ease-out). Teks sengaja minim; strip mengisi hampir setinggi layar. Lebih teatrikal dari 06A, tapi pesan "berikutnya apa" lebih lemah.</p></header>
+  <div class="screen" style="background:var(--mint-soft)">
+    <div class="strip" style="font-size:31px;left:50%;top:26px;transform:translateX(-50%);box-shadow:14px 14px 0 -3px var(--paper),14px 14px 0 0 var(--ink);border-width:3px"><div class="ph k1"></div><div class="ph k2"></div><div class="ph k3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div style="left:50%;top:-30px;transform:translateX(-50%);width:640px;height:74px;background:var(--ink);border-radius:0 0 28px 28px"></div>
+    <div style="left:50%;top:24px;transform:translateX(-50%);width:440px;height:10px;background:#000;border-radius:999px;opacity:.55"></div>
+    <div style="left:120px;top:600px;font-size:200px;font-weight:800;letter-spacing:-0.06em;line-height:.9">Jadi!</div>
+    <div class="lead" style="left:126px;top:800px;width:440px;color:var(--text-3)">Strip kalian baru keluar.</div>
+    <div class="btn primary layered br" style="gap:40px">Cek fotonya<span class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="none" stroke="#1d1d1b" stroke-width="6" stroke-dasharray="232" stroke-dashoffset="58"/></svg>4</span></div>
+  </div>
+</section>
+
+<!-- ===================================================== 07 CEK FOTO -->
+<section class="board">
+  <header><b>07</b><h2>Cek foto + warna</h2><p>Strip jadi tetap besar di kiri (ruang kosong lama hilang). Jepretan jadi ubin dengan Ulangi; yang sudah diulang jadi putus-putus. <em>Filter digabung di sini</em> sebagai "Warna": langsung terlihat di strip. Satu tombol utama. Pilihan warna ikut tersimpan walau waktu habis (bug SessionRunner).</p></header>
+  <div class="screen">
+    <div style="left:0;top:0;bottom:0;width:760px;background:var(--mint-soft);border-right:3px solid var(--ink)"></div>
+    <div class="strip layered" style="font-size:31px;left:225px;top:66px;--under:var(--paper)"><div class="ph k1"></div><div class="ph kx"></div><div class="ph k3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="btn sm layered" style="left:56px;top:48px"><svg class="i" width="34" height="34"><use href="#i-x"/></svg>Batal</div>
+
+    <div class="h1" style="left:860px;top:96px;font-size:78px">Udah oke? Cek dulu</div>
+    <div class="lead" style="left:862px;top:194px;font-size:27px">Ada yang merem? Ketuk Ulangi. Tiap foto bisa diulang 1 kali.</div>
+    <div class="tile" style="left:860px;top:282px"><div class="ph k1"><span class="n">1</span></div><div class="btn layered" style="--lx:6px"><svg class="i" width="30" height="30"><use href="#i-redo"/></svg>Ulangi</div></div>
+    <div class="tile" style="left:1200px;top:282px"><div class="ph kx"><span class="n">2</span></div><div class="btn done">Sudah diulang</div></div>
+    <div class="tile" style="left:1540px;top:282px"><div class="ph k3"><span class="n">3</span></div><div class="btn layered" style="--lx:6px"><svg class="i" width="30" height="30"><use href="#i-redo"/></svg>Ulangi</div></div>
+
+    <div style="left:862px;top:640px;font-size:30px;font-weight:800;letter-spacing:-0.02em">Warna</div>
+    <div class="swatch on layered" style="left:860px;top:694px"><div class="ph k1"></div><b>Asli</b><span class="ok"><svg class="i" width="26" height="26" style="stroke-width:3.5"><use href="#i-check"/></svg></span></div>
+    <div class="swatch bw" style="left:1116px;top:694px"><div class="ph k1"></div><b>Hitam putih</b></div>
+    <div class="swatch warm" style="left:1372px;top:694px"><div class="ph k1"></div><b>Hangat</b></div>
+
+    <div class="btn primary layered br" style="gap:40px">Lanjut cetak<span class="go"><svg class="i" width="40" height="40"><use href="#i-right"/></svg></span></div>
+  </div>
+</section>
+
+<!-- ===================================================== 08 FILTER -->
+<section class="board">
+  <header><b>08</b><h2>Filter: digabung, bukan layar sendiri</h2><p>Pilihan: <em>filter menjadi baris "Warna" di Cek foto</em>. Menghapus 1 layar per rombongan (kritik #5) dan satu titik ketuk dobel Review → Filter → Cetak (bug). Contoh: tamu memilih Hitam putih, strip di kiri langsung berubah; tidak ada tombol "Pakai filter ini".</p></header>
+  <div class="screen">
+    <div style="left:0;top:0;bottom:0;width:760px;background:var(--mint-soft);border-right:3px solid var(--ink)"></div>
+    <div class="strip layered bw" style="font-size:31px;left:225px;top:66px;--under:var(--paper)"><div class="ph k1"></div><div class="ph kx"></div><div class="ph k3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="btn sm layered" style="left:56px;top:48px"><svg class="i" width="34" height="34"><use href="#i-x"/></svg>Batal</div>
+
+    <div class="h1" style="left:860px;top:96px;font-size:78px">Udah oke? Cek dulu</div>
+    <div class="lead" style="left:862px;top:194px;font-size:27px">Ada yang merem? Ketuk Ulangi. Tiap foto bisa diulang 1 kali.</div>
+    <div class="tile bw" style="left:860px;top:282px"><div class="ph k1"><span class="n">1</span></div><div class="btn layered" style="--lx:6px"><svg class="i" width="30" height="30"><use href="#i-redo"/></svg>Ulangi</div></div>
+    <div class="tile bw" style="left:1200px;top:282px"><div class="ph kx"><span class="n">2</span></div><div class="btn done">Sudah diulang</div></div>
+    <div class="tile bw" style="left:1540px;top:282px"><div class="ph k3"><span class="n">3</span></div><div class="btn layered" style="--lx:6px"><svg class="i" width="30" height="30"><use href="#i-redo"/></svg>Ulangi</div></div>
+
+    <div style="left:862px;top:640px;font-size:30px;font-weight:800;letter-spacing:-0.02em">Warna</div>
+    <div class="swatch" style="left:860px;top:694px"><div class="ph k1"></div><b>Asli</b></div>
+    <div class="swatch bw on layered" style="left:1116px;top:694px;transform:translate(4px,4px);box-shadow:3px 3px 0 -3px var(--mint),3px 3px 0 0 var(--ink)"><div class="ph k1"></div><b>Hitam putih</b><span class="ok"><svg class="i" width="26" height="26" style="stroke-width:3.5"><use href="#i-check"/></svg></span></div>
+    <div class="swatch warm" style="left:1372px;top:694px"><div class="ph k1"></div><b>Hangat</b></div>
+
+    <div class="btn primary layered br" style="gap:40px">Lanjut cetak<span class="go"><svg class="i" width="40" height="40"><use href="#i-right"/></svg></span></div>
+  </div>
+</section>
+
+<!-- ===================================================== 09 PILIH CETAK -->
+<section class="board">
+  <header><b>09</b><h2>Pilih cetak</h2><p>Strip tetap pahlawan dan <em>tumpukannya ikut jumlah</em> (2 = dua strip bertumpuk). Tanpa chip "Mode Event". Aturan diam 30 detik = tidak cetak tetap ada, tapi akibatnya ditulis jelas. Tombol utama menyebut hasilnya: "Cetak 2 strip".</p></header>
+  <div class="screen">
+    <div style="left:0;top:0;bottom:0;width:760px;background:var(--mint-soft);border-right:3px solid var(--ink)"></div>
+    <div class="strip" style="font-size:30px;left:262px;top:84px;transform:rotate(5deg);box-shadow:none"><div class="ph k1"></div><div class="ph kx"></div><div class="ph k3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="strip layered" style="font-size:30px;left:216px;top:78px;transform:rotate(-2deg);--under:var(--paper)"><div class="ph k1"></div><div class="ph kx"></div><div class="ph k3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="btn sm layered" style="left:56px;top:48px"><svg class="i" width="34" height="34"><use href="#i-left"/></svg>Kembali</div>
+
+    <div class="h1" style="left:880px;top:180px">Mau cetak berapa?</div>
+    <div class="lead" style="left:882px;top:286px">Gratis, maksimal 4 strip.</div>
+    <div class="stepper layered" style="left:880px;top:390px">
+      <div><svg class="i" width="64" height="64" style="stroke-width:3"><use href="#i-minus"/></svg></div>
+      <div class="v">2</div>
+      <div class="plus"><svg class="i" width="64" height="64" style="stroke-width:3"><use href="#i-plus"/></svg></div>
+    </div>
+    <div class="note" style="left:880px;top:640px;background:#fff;white-space:nowrap"><svg class="i" width="34" height="34"><use href="#i-clock"/></svg><span>Diam <b class="mono">24</b> detik lagi = nggak dicetak, foto tetap dikirim ke HP.</span></div>
+
+    <div class="btn plain bl" style="left:880px;height:116px">Nggak usah cetak</div>
+    <div class="btn primary layered br" style="gap:22px"><svg class="i" width="46" height="46"><use href="#i-print"/></svg>Cetak 2 strip</div>
+  </div>
+</section>
+
+<!-- ===================================================== 10A AKHIR: SPLIT -->
+<section class="board">
+  <header><b>10A</b><h2>Akhir: ambil &amp; simpan</h2><p>Evolusi v2 A08. Progres palsu diganti <em>status asli dari printer</em> (terkirim, lagi dicetak, siap). Tab di tepi kanan menunjuk printer secara fisik (arah diatur crew: kiri/kanan/bawah). QR juga tercetak di strip, jadi layar boleh pergi cepat: <em>"Giliran berikutnya"</em> + otomatis 15 detik (dulu 45).</p></header>
+  <div class="screen">
+    <div style="left:0;top:0;bottom:0;width:800px;background:var(--peach);border-right:3px solid var(--ink)"></div>
+    <div class="strip layered" style="font-size:24px;left:90px;top:120px;transform:rotate(-2deg);--under:var(--paper)"><div class="ph k1"></div><div class="ph kx"></div><div class="ph k3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="status" style="left:420px;top:330px">
+      <div class="ok"><span><svg class="i" width="24" height="24" style="stroke-width:3.5"><use href="#i-check"/></svg></span>Terkirim</div>
+      <div class="now"><span><i class="spin"></i></span>Lagi dicetak</div>
+      <div class="todo"><span></span>Siap diambil</div>
+    </div>
+    <div style="left:420px;top:560px;font-size:24px;font-weight:600;color:var(--text-3);width:320px;line-height:1.35">2 strip buat kalian.</div>
+
+    <div class="h1" style="left:900px;top:110px;font-size:80px">Scan, simpan di HP</div>
+    <div class="lead" style="left:902px;top:208px;font-size:28px;width:900px">Strip dan foto aslinya. QR-nya juga tercetak di strip.</div>
+    <div class="qrcard layered" style="left:900px;top:330px;width:430px;height:430px"><svg width="372" height="372"><use href="#qr"/></svg></div>
+    <div class="layered" style="right:-3px;top:330px;height:430px;width:400px;background:var(--butter);border:3px solid var(--ink);border-right:0;border-radius:36px 0 0 36px;padding:0 40px;display:flex;flex-direction:column;justify-content:center;gap:24px;--lb:3px;--lx:10px"><svg class="i" width="120" height="120" style="stroke-width:2.75"><use href="#i-right"/></svg><span style="font-size:40px;font-weight:800;letter-spacing:-0.03em;line-height:1.05">Ambil cetakan di sebelah kanan</span></div>
+    <div class="btn primary layered br" style="gap:40px">Giliran berikutnya<span class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="none" stroke="#1d1d1b" stroke-width="6" stroke-dasharray="232" stroke-dashoffset="46"/></svg>12</span></div>
+  </div>
+</section>
+
+<!-- ===================================================== 10B AKHIR: KARTU PULANG -->
+<section class="board">
+  <header><b>10B</b><h2>Akhir: kartu pulang</h2><p>Puncak-akhir: hal terakhir yang dilihat tamu adalah <em>wajah mereka sendiri</em>, besar. QR jadi "tiket" berisi nomor cetakan (berguna kalau printer antre). Panah besar di bawah menunjuk ke printer. Satu tombol, satu arah.</p></header>
+  <div class="screen" style="background:var(--butter)">
+    <div class="ph k1 layered" style="left:96px;top:96px;width:1050px;height:700px;border:4px solid var(--ink);border-radius:32px;transform:rotate(-2deg);--lb:4px;--lx:16px;--under:var(--paper)"></div>
+    <div style="left:110px;top:842px;font-size:76px;font-weight:800;letter-spacing:-0.045em;line-height:1">Sampai ketemu di galeri!</div>
+    <div class="lead" style="left:114px;top:940px;color:var(--text-3);font-size:28px">Foto kalian juga masuk galeri nikahan Arif &amp; Anne.</div>
+    <div class="qrcard layered" style="left:1270px;top:96px;width:560px;padding:34px 40px 0;height:640px;--under:var(--paper)">
+      <div style="font-size:40px;font-weight:800;letter-spacing:-0.03em;line-height:1.05">Scan, simpan di HP</div>
+      <svg width="330" height="330" style="display:block;margin:22px auto 0"><use href="#qr"/></svg>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:172px;border-top:3px dashed var(--ink);background:var(--peach);border-radius:0 0 33px 33px;padding:26px 40px">
+        <div style="font-size:22px;font-weight:700;color:var(--text-3)">Nomor cetakanmu</div>
+        <div class="mono" style="font-size:72px;letter-spacing:-0.02em;line-height:1.1">T-042</div>
+      </div>
+    </div>
+    <div class="btn primary layered br" style="background:#fff;gap:40px;right:72px">Giliran berikutnya<span class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="none" stroke="#1d1d1b" stroke-width="6" stroke-dasharray="232" stroke-dashoffset="46"/></svg>12</span></div>
+    <div style="left:1272px;top:790px;display:flex;align-items:center;gap:18px;font-size:30px;font-weight:800"><span style="width:76px;height:76px;border-radius:999px;border:3px solid var(--ink);background:#fff;display:grid;place-items:center"><svg class="i" width="42" height="42" style="stroke-width:3"><use href="#i-down"/></svg></span>Cetakan keluar di bawah layar</div>
+  </div>
+</section>
+
+<!-- ===================================================== 11 CETAKAN TERTUNDA -->
+<section class="board">
+  <header><b>11</b><h2>Cetakan tertunda</h2><p>Tenang dan jujur: bilang apa yang terjadi dan <em>apa yang harus dilakukan tamu</em> (nomor cetakan, ambil di meja crew). Tanpa merah, tanpa tanda seru, tanpa kode error. Ada jalan keluar yang jelas: "Oke, giliran berikutnya".</p></header>
+  <div class="screen">
+    <div style="left:1080px;top:0;bottom:0;right:0;background:var(--sky);border-left:3px solid var(--ink)"></div>
+    <div style="left:120px;top:120px;width:120px;height:120px;border:3px dashed var(--ink);border-radius:30px;background:var(--peach);display:grid;place-items:center"><svg class="i" width="60" height="60"><use href="#i-print"/></svg></div>
+    <div class="h1" style="left:120px;top:290px;width:880px">Cetakannya antre sebentar</div>
+    <div class="lead" style="left:122px;top:478px;width:900px;color:var(--text-3)">Printernya lagi diurus crew. Fotomu aman dan tetap dicetak.</div>
+    <div class="layered" style="left:120px;top:640px;width:820px;height:170px;background:#fff;border:3px solid var(--ink);border-radius:30px;padding:24px 34px;display:flex;align-items:center;justify-content:space-between;--lb:3px;--lx:9px;--under:var(--peach)">
+      <div><div style="font-size:24px;font-weight:700;color:var(--text-3)">Nomor cetakanmu</div><div class="mono" style="font-size:80px;line-height:1.05">T-042</div></div>
+      <div style="font-size:25px;font-weight:600;line-height:1.35;color:var(--text-3);width:330px">Sebutin nomor ini di meja crew buat ambil cetakan.</div>
+    </div>
+    <div style="left:1180px;top:150px;width:640px;text-align:center;font-size:48px;font-weight:800;letter-spacing:-0.03em;line-height:1.1">Sambil nunggu,<br>simpan di HP dulu</div>
+    <div class="qrcard layered" style="left:1290px;top:310px;width:420px;height:420px"><svg width="362" height="362"><use href="#qr"/></svg></div>
+    <div class="btn primary layered br" style="gap:40px">Oke, giliran berikutnya<span class="go"><svg class="i" width="40" height="40"><use href="#i-right"/></svg></span></div>
+  </div>
+</section>
+
+<!-- ===================================================== 12A STATUS CREW: TAMU -->
+<section class="board">
+  <header><b>12A</b><h2>Status crew: yang dilihat tamu</h2><p>Pill "Printer bermasalah, hubungi crew" <em>dihapus dari semua layar tamu</em> (kritik #4). Status tinggal di pojok kanan atas (hotspot crew yang sudah ada): titik kecil hijau/peach/coral yang hanya crew paham. Tamu baru diberi tahu saat menyangkut mereka (layar 11). Kotak lavender = anotasi, bukan UI.</p></header>
+  <div class="screen">
+    <div class="disc" style="left:-300px;bottom:-420px;width:900px;height:900px;background:var(--mint-soft)"></div>
+    <div class="logo"><b>T</b><span>tetra</span></div>
+    <div class="pill" style="left:72px;top:212px"><span style="width:30px;height:30px;border-radius:999px;border:2.5px solid var(--ink);background:var(--lavender)"></span>The Wedding of</div>
+    <div style="left:64px;top:296px;font-size:184px;font-weight:800;letter-spacing:-0.055em;line-height:.9">Arif &amp;<br>Anne</div>
+    <div class="mono" style="left:76px;top:662px;font-size:46px;color:var(--text-3)">28.11.2026</div>
+    <div class="btn primary layered" style="left:72px;top:776px;height:140px;padding:0 60px;font-size:52px;gap:120px;border-radius:34px;--lx:11px">Sentuh untuk Mulai<span class="go" style="width:96px;height:96px"><svg class="i" width="48" height="48"><use href="#i-right"/></svg></span></div>
+    <div class="strip layered" style="font-size:29px;left:1030px;top:-430px;--under:var(--peach)"><div class="ph m1"></div><div class="ph m2"></div><div class="ph m3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div class="strip layered" style="font-size:29px;left:1030px;top:480px;--under:var(--sky)"><div class="ph p1"></div><div class="ph p2"></div><div class="ph p3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <!-- titik status crew -->
+    <div style="right:28px;top:28px;width:18px;height:18px;border-radius:999px;background:var(--coral-strong);border:2px solid var(--ink)"></div>
+    <!-- anotasi pembesaran -->
+    <div style="right:60px;top:60px;width:220px;height:220px;border-radius:999px;border:3px dashed var(--ink);background:var(--paper);display:grid;place-items:center">
+      <div style="position:relative;width:150px;height:150px;border:3px dashed var(--line-soft);border-radius:22px;display:grid;place-items:center"><span style="width:44px;height:44px;border-radius:999px;background:var(--coral-strong);border:3px solid var(--ink)"></span></div>
+    </div>
+    <div class="anno" style="right:60px;top:310px;width:520px"><b>Anotasi</b>Hotspot 72×72 pojok kanan atas. Hijau = semua siap, peach = perlu dicek (kertas tinggal sedikit, upload antre), coral = printer/kamera berhenti. Tahan 2 detik untuk ringkasan (12B).</div>
+  </div>
+</section>
+
+<!-- ===================================================== 12B STATUS CREW: INTIP -->
+<section class="board">
+  <header><b>12B</b><h2>Status crew: intip cepat</h2><p>Crew menahan pojok 2 detik → <em>kartu ringkas tanpa PIN</em> (hanya baca), tutup sendiri 8 detik. Aksi (ganti roll, tes cetak) tetap di balik PIN. Crew tidak perlu masuk menu penuh hanya untuk tahu "kenapa merah".</p></header>
+  <div class="screen">
+    <div class="disc" style="left:-300px;bottom:-420px;width:900px;height:900px;background:var(--mint-soft)"></div>
+    <div class="logo"><b>T</b><span>tetra</span></div>
+    <div style="left:64px;top:296px;font-size:184px;font-weight:800;letter-spacing:-0.055em;line-height:.9">Arif &amp;<br>Anne</div>
+    <div class="btn primary layered" style="left:72px;top:776px;height:140px;padding:0 60px;font-size:52px;gap:120px;border-radius:34px;--lx:11px">Sentuh untuk Mulai<span class="go" style="width:96px;height:96px"><svg class="i" width="48" height="48"><use href="#i-right"/></svg></span></div>
+    <div class="strip layered" style="font-size:29px;left:1030px;top:480px;--under:var(--sky)"><div class="ph p1"></div><div class="ph p2"></div><div class="ph p3"></div><div class="ft"><i></i><b>Arif &amp; Anne</b><span>28 NOVEMBER 2026</span><svg><use href="#qr"/></svg></div></div>
+    <div style="right:28px;top:28px;width:18px;height:18px;border-radius:999px;background:var(--coral-strong);border:2px solid var(--ink)"></div>
+    <div class="sheet layered" style="right:60px;top:64px;width:760px;padding:34px 38px 36px;--under:var(--lavender)">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font-size:36px;font-weight:800;letter-spacing:-0.03em">Status booth</div>
+        <div class="pill" style="background:var(--lavender);height:46px;font-size:20px">Crew</div>
+      </div>
+      <div style="margin-top:24px;display:grid;gap:14px">
+        <div style="display:flex;align-items:center;gap:18px;padding:18px 22px;border:2.5px solid var(--ink);border-radius:22px;background:var(--coral)"><svg class="i" width="38" height="38"><use href="#i-print"/></svg><div style="flex:1"><div style="font-size:26px;font-weight:800">Printer berhenti</div><div style="font-size:21px;font-weight:600;color:var(--text-3);margin-top:4px">Kertas habis. 2 cetakan antre (T-041, T-042).</div></div></div>
+        <div style="display:flex;align-items:center;gap:18px;padding:18px 22px;border:2.5px solid var(--ink);border-radius:22px;background:var(--mint-soft)"><svg class="i" width="38" height="38"><use href="#i-camera"/></svg><div style="flex:1"><div style="font-size:26px;font-weight:800">Kamera siap</div><div style="font-size:21px;font-weight:600;color:var(--text-3);margin-top:4px">Baterai 64%.</div></div></div>
+        <div style="display:flex;align-items:center;gap:18px;padding:18px 22px;border:2.5px solid var(--ink);border-radius:22px;background:var(--peach)"><svg class="i" width="38" height="38"><use href="#i-wifi-off"/></svg><div style="flex:1"><div style="font-size:26px;font-weight:800">Upload antre</div><div style="font-size:21px;font-weight:600;color:var(--text-3);margin-top:4px">5 sesi belum terkirim. QR tamu tetap jalan.</div></div></div>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:28px">
+        <div class="btn sm plain" style="flex:1">Tutup</div>
+        <div class="btn sm primary layered" style="flex:1.6"><svg class="i" width="30" height="30"><use href="#i-lock"/></svg>Buka menu crew</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 13 BATAL -->
+<section class="board">
+  <header><b>13</b><h2>Tambahan: konfirmasi Batal</h2><p>Saat dialog terbuka, <em>hitung mundur benar-benar berhenti</em> dan tertulis begitu (bug angka basi di Mirror.tsx). Tombol aman ("Lanjut foto") di posisi aksi utama; tombol batal coral putus-putus, bukan butter.</p></header>
+  <div class="screen">
+    <div class="lv"></div>
+    <div style="inset:0;background:rgba(29,29,27,.72)"></div>
+    <div class="sheet layered" style="left:50%;top:50%;transform:translate(-50%,-50%);width:1000px;padding:56px 60px 52px;--lx:14px;--under:var(--coral)">
+      <div class="pill" style="background:var(--sky)"><svg class="i" width="24" height="24" style="fill:currentColor;stroke:none"><use href="#i-pause"/></svg>Hitung mundur berhenti dulu</div>
+      <div style="font-size:76px;font-weight:800;letter-spacing:-0.04em;line-height:1;margin-top:34px">Udahan fotonya?</div>
+      <div class="lead" style="margin-top:18px">1 foto yang udah diambil bakal dihapus.</div>
+      <div style="display:flex;gap:28px;margin-top:48px">
+        <div class="btn danger" style="flex:1">Ya, udahan</div>
+        <div class="btn primary layered" style="flex:1.3;gap:30px">Lanjut foto<span class="go"><svg class="i" width="40" height="40"><use href="#i-right"/></svg></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
