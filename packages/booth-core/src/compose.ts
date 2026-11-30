@@ -102,6 +102,27 @@ export async function designPreview(event: BoothEvent, layout: LayoutSpec): Prom
   return URL.createObjectURL(blob);
 }
 
+/**
+ * Strip pratinjau untuk layar (momen strip & cek foto, v4 #342): template engine yang sama (aturan 2) dari foto
+ * pratinjau kecil di memori, tanpa menulis file. Strip cetak tetap dibuat `composeStrip` setelah tamu lanjut.
+ */
+export async function stripPreview(
+  event: BoothEvent,
+  photos: Photo[],
+  photoFilter = "none",
+): Promise<string> {
+  const bitmaps = await Promise.all(
+    photos.map(async (p) => createImageBitmap(await (await fetch(p.url)).blob())),
+  );
+  try {
+    const { piece, sheet, pair } = await renderEvent(event, bitmaps, photoFilter);
+    const blob = await (pair ? sheet : piece).convertToBlob({ type: "image/jpeg", quality: 0.85 });
+    return URL.createObjectURL(blob);
+  } finally {
+    for (const b of bitmaps) b.close();
+  }
+}
+
 /** Render strip resolusi cetak dari foto sesi lewat template engine bersama (aturan 2), simpan ke out/strip.jpg. */
 export async function composeStrip(
   storage: BoothStorage,

@@ -56,7 +56,7 @@ const session = async (w: Page) => {
   await expect(start).toBeVisible();
   await w.waitForTimeout(1000); // START_GUARD_MS
   await start.click();
-  await w.getByRole("button", { name: /pakai semua foto/i }).click({ timeout: 30_000 });
+  await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 30_000 });
   await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
   await w.getByRole("button", { name: "Selesai" }).click({ timeout: 60_000 });
 };

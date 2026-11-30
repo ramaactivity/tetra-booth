@@ -61,13 +61,13 @@ test("hot folder: 3 JPEG yang masuk folder jadi 3 foto sesi", async () => {
     writeFileSync(join(hot, `IMG_000${i}.JPG`), await jpeg(i));
     if (i < 3) await expect(w.getByText(`Foto ${i + 1} dari 3`)).toBeVisible({ timeout: 10_000 });
   }
-  await expect(w.getByRole("heading", { name: "Cek fotonya dulu" })).toBeVisible({
+  await expect(w.getByRole("heading", { name: "Udah pas?" })).toBeVisible({
     timeout: 15_000,
   });
   await w.screenshot({ path: "test-results/hotfolder-review.png" });
   // Hanya pengingat: lencana muncul, tamu tetap bisa lanjut.
   await expect(w.getByTestId("blurry-badge")).toHaveCount(3);
-  await expect(w.getByRole("button", { name: /Pakai Semua Foto/ })).toBeEnabled();
+  await expect(w.getByRole("button", { name: /^Lanjut\s*\d*$/ })).toBeEnabled();
 
   const sessions = readdirSync(join(data, "sessions"));
   expect(sessions).toHaveLength(1);

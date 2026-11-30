@@ -7,12 +7,13 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type Kind = "primary" | "secondary" | "live";
 
+const SECONDARY = "bg-surface text-graphite shadow-[inset_0_0_0_2px_var(--hairline)]";
+
 const KIND: Record<Kind, string> = {
   // Aksi utama: selalu kanan bawah layar kertas.
   primary: "h-[120px] bg-graphite px-14 text-[40px] tracking-[-0.01em] text-[#f6f7f3]",
   // Tombol kedua di atas kertas: garis dalam tipis.
-  secondary:
-    "h-24 bg-surface px-10 text-[32px] text-graphite shadow-[inset_0_0_0_2px_var(--hairline)]",
+  secondary: `h-24 px-10 text-[32px] ${SECONDARY}`,
   // Kendali di atas live view: permukaan padat + bayangan (tanpa tembus pandang).
   live: "h-20 bg-surface pr-9 pl-7 text-[32px] text-graphite shadow-over",
 };
@@ -31,7 +32,8 @@ export function V4Button({
   /** Lencana hitung mundur di ujung kanan tombol: aksi yang terjadi kalau waktu habis. */
   knob?: ReactNode;
 }) {
-  const size = small && kind === "secondary" ? "h-[72px] pr-[30px] pl-6 text-[24px]" : KIND[kind];
+  const size =
+    small && kind === "secondary" ? `h-[72px] pr-[30px] pl-6 text-[24px] ${SECONDARY}` : KIND[kind];
   return (
     <button
       type="button"

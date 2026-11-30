@@ -27,7 +27,7 @@ export function CancelButton({
       disabled={disabled}
       // v4 (#342): live view = kanan bawah di samping Tunggu dulu (atas untuk cincin & info, wajah bebas);
       // layar kertas = kiri atas kolom isi (kerangka v4), jauh dari hotspot crew di pojok kanan atas.
-      className={`absolute z-20 ${right ? "top-14 left-24 portrait:left-12" : "right-10 bottom-10"}`}
+      className={`absolute z-20 ${right ? "top-14 left-[720px] portrait:left-12" : "right-10 bottom-10"}`}
       onClick={onClick}
     >
       <X size={right ? 26 : 32} strokeWidth={2} />

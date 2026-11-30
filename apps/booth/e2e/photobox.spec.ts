@@ -179,7 +179,7 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
       timeout: 10_000,
     });
 
-    await w.getByRole("button", { name: /pakai semua foto/i }).click({ timeout: 30_000 });
+    await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 30_000 });
     await expect(w.getByRole("heading", { name: "Mau cetak berapa?" })).toBeVisible({
       timeout: 15_000,
     });

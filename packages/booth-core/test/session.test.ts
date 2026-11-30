@@ -27,6 +27,7 @@ const shootAll = [
   { type: "PREVIEW_DONE" },
   ...shoot(3),
   { type: "PREVIEW_DONE" },
+  { type: "REVEAL_DONE" },
 ] satisfies SessionEvent[];
 
 describe("sessionReducer", () => {
@@ -245,16 +246,17 @@ describe("sessionReducer", () => {
       );
     });
 
-    it("filter (#116): cek foto → pilih filter → compose dengan filter; tanpa filter langsung compose", () => {
-      const withFilters: SessionEvent = { ...start, filters: true } as SessionEvent;
-      const review = run([withFilters, ...shootAll]);
-      const pick = run([{ type: "CONTINUE" }], review);
-      expect(pick.phase).toBe("filter");
-      expect(run([{ type: "FILTER_CHOSEN", filter: "bw" }], pick)).toMatchObject({
-        phase: "compose",
-        filter: "bw",
-      });
-      expect(run([start, ...shootAll, { type: "CONTINUE" }]).phase).toBe("compose");
+    it("momen strip lalu warna di cek foto (#116, v4): reveal → review, pilih warna → compose dengan warna", () => {
+      const reveal = run([start, ...shootAll.slice(0, -1)]);
+      expect(reveal.phase).toBe("reveal");
+      expect(run([{ type: "FILTER_CHOSEN", filter: "bw" }], reveal).filter).toBeNull();
+      const picked = run(
+        [{ type: "REVEAL_DONE" }, { type: "FILTER_CHOSEN", filter: "bw" }],
+        reveal,
+      );
+      expect(picked).toMatchObject({ phase: "review", filter: "bw" });
+      expect(run([{ type: "CONTINUE" }], picked)).toMatchObject({ phase: "compose", filter: "bw" });
+      expect(run([{ type: "TIME_UP" }], reveal).phase).toBe("compose");
     });
 
     it("mode event tidak pernah minta bayar", () => {
@@ -303,14 +305,13 @@ describe("batalkan sesi & tahan timer (Rama 14 Okt)", () => {
     { type: "CAPTURE_FAILED" },
     { type: "CAPTURE_FAILED" },
   ];
-  it("batal dari ngaca, hitung mundur, preview, kamera bermasalah, cek foto, filter → layar awal", () => {
+  it("batal dari ngaca, hitung mundur, preview, kamera bermasalah, cek foto → layar awal", () => {
     const states = [
       run([{ ...start, mirror: true }]),
       run([start]),
       run([start, ...shoot(1)]),
       run(camError),
       review,
-      run([{ ...start, filters: true }, ...shootAll, { type: "CONTINUE" }]),
     ];
     expect(states.map((x) => x.phase)).toEqual([
       "mirror",
@@ -318,7 +319,6 @@ describe("batalkan sesi & tahan timer (Rama 14 Okt)", () => {
       "preview",
       "camera_error",
       "review",
-      "filter",
     ]);
     for (const x of states) expect(sessionReducer(x, { type: "CANCEL" })).toEqual(initialSession);
   });

@@ -25,7 +25,8 @@ export type Phase =
   | "preview"
   | "camera_error"
   | "review"
-  | "filter"
+  /** Momen strip (v4, #342): strip tersusun tampil sebentar setelah foto terakhir, lalu cek foto. */
+  | "reveal"
   | "compose"
   | "print_select"
   | "printing"
@@ -58,8 +59,6 @@ export type SessionState = {
   paymentId: string | null;
   /** Photobox: batas waktu sesi (epoch ms) sejak paket lunas; null = tanpa timer. */
   deadline: number | null;
-  /** Event menawarkan filter (#116): review → pilih filter → compose. */
-  filterStep: boolean;
   /** Filter pilihan tamu (id PHOTO_FILTERS); null = normal. */
   filter: string | null;
   /** Tamu menekan "Tunggu dulu" di hitung mundur / cek foto (#254): timer berhenti sampai Lanjut. */
@@ -82,8 +81,6 @@ export type SessionEvent =
       deadline?: number;
       /** Mode event multi desain: desain pilihan tamu. */
       layoutId?: string;
-      /** Event menawarkan filter foto (#116). */
-      filters?: boolean;
       /** Layar "ngaca dulu" sebelum foto pertama (#254). */
       mirror?: boolean;
     }
@@ -96,6 +93,7 @@ export type SessionEvent =
   /** Tamu membatalkan seluruh sesi → layar awal (mode event saja, lihat `canCancel`). */
   | { type: "CANCEL" }
   | { type: "FILTER_CHOSEN"; filter: string }
+  | { type: "REVEAL_DONE" }
   | { type: "PHOTOBOX_START"; draftId: string }
   /** Mode event dengan beberapa desain (DECISIONS #99): tamu memilih desain dulu, tanpa bayar. */
   | { type: "CHOOSE_DESIGN" }
@@ -137,7 +135,6 @@ export const initialSession: SessionState = {
   paying: null,
   paymentId: null,
   deadline: null,
-  filterStep: false,
   filter: null,
   paused: false,
   resumes: 0,
@@ -151,7 +148,6 @@ const HOLDABLE: ReadonlySet<Phase> = new Set<Phase>([
   "preview",
   "camera_error",
   "review",
-  "filter",
 ]);
 
 /** Tamu boleh membatalkan seluruh sesi (Rama 14 Okt): mode event saja, photobox sudah dibayar. */
@@ -175,7 +171,6 @@ export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
       return {
         ...(s.phase === "paid" ? s : initialSession),
         ...(e.layoutId && { layoutId: e.layoutId }),
-        filterStep: !!e.filters,
         filter: null,
         phase: e.mirror ? "mirror" : "countdown",
         sessionId: e.sessionId,
@@ -197,8 +192,7 @@ export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
         ? { ...s, phase: "payment", layoutId: e.layoutId, paying: { for: "package" } }
         : s;
     case "BACK":
-      // Pilih layout → layar awal; pilih filter → kembali ke cek foto (masih bisa ulang foto).
-      if (s.phase === "filter") return { ...s, phase: "review" };
+      // Pilih layout → layar awal.
       return s.phase === "layout_select" ? initialSession : s;
     case "PAID":
       if (s.phase !== "payment" || !s.paying) return s;
@@ -218,7 +212,7 @@ export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
         case "preview":
         case "camera_error":
         case "review":
-        case "filter":
+        case "reveal":
           return {
             ...s,
             phase: "compose",
@@ -276,7 +270,7 @@ export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
     case "PREVIEW_DONE": {
       if (s.phase !== "preview" || s.paused || s.held) return s;
       const next = s.index + 1;
-      return next < s.slots ? { ...s, phase: "countdown", index: next } : { ...s, phase: "review" };
+      return next < s.slots ? { ...s, phase: "countdown", index: next } : { ...s, phase: "reveal" };
     }
     case "RETAKE":
       if (s.phase !== "review" || e.index < 0 || e.index >= s.slots || !canRetake(s, e.index)) {
@@ -292,9 +286,12 @@ export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
       };
     case "CONTINUE":
       if (s.phase !== "review") return s;
-      return { ...s, phase: s.filterStep ? "filter" : "compose", held: false };
+      return { ...s, phase: "compose", held: false };
+    case "REVEAL_DONE":
+      return s.phase === "reveal" ? { ...s, phase: "review" } : s;
     case "FILTER_CHOSEN":
-      return s.phase === "filter" ? { ...s, phase: "compose", filter: e.filter, held: false } : s;
+      // Warna dipilih di cek foto (v4, #342: layar filter terpisah dihapus); strip pratinjau ikut berubah.
+      return s.phase === "review" ? { ...s, filter: e.filter } : s;
     case "COMPOSED":
       return s.phase === "compose" ? { ...s, phase: "print_select", strip: e.strip } : s;
     case "COMPOSE_FAILED":

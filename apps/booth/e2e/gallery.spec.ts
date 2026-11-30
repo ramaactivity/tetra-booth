@@ -21,7 +21,7 @@ const session = async (w: Page) => {
   await w.waitForTimeout(1000); // START_GUARD_MS: sentuhan pertama setelah layar muncul diabaikan
   await start.click();
   // Ngaca 20 dtk + hitung mundur 5 dtk × 3 + cermin foto: di runner CI sesi bisa > 30 dtk (sama dengan webcam.spec).
-  await w.getByRole("button", { name: /pakai semua foto/i }).click({ timeout: 60_000 });
+  await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 60_000 });
   await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
   await w.getByRole("button", { name: "Selesai" }).click({ timeout: 60_000 });
 };

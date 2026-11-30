@@ -62,16 +62,16 @@ test("batal sesi lewat konfirmasi, hitung mundur tertahan; perbesar foto di cek 
     await expect(w.getByText("Batalkan sesi foto?")).toHaveCount(0);
 
     // Sesi lanjut sampai cek foto; foto bisa diperbesar lalu ditutup.
-    await expect(w.getByRole("heading", { name: "Cek fotonya dulu" })).toBeVisible({
+    await expect(w.getByRole("heading", { name: "Udah pas?" })).toBeVisible({
       timeout: 60_000,
     });
     // Cek foto (kerangka v4 #342): Batal kiri atas kolom isi, di atas judul, tidak menutupinya.
     await w.waitForTimeout(400); // animasi masuk layar
     const rvBox = await cancel.boundingBox();
     expect((rvBox?.x ?? vw) < vw / 2).toBe(true);
-    expect(
-      overlap(rvBox, await w.getByRole("heading", { name: "Cek fotonya dulu" }).boundingBox()),
-    ).toBe(false);
+    expect(overlap(rvBox, await w.getByRole("heading", { name: "Udah pas?" }).boundingBox())).toBe(
+      false,
+    );
     await w.screenshot({ path: "test-results/cancel-review.png" });
     await w.getByRole("button", { name: "Perbesar foto 1" }).click();
     await expect(w.getByRole("button", { name: "Kembali ke cek foto" })).toBeVisible();

@@ -87,7 +87,7 @@ for (const ev of EVENTS) {
       await w.screenshot({ path: `test-results/attract-sample-${ev.paper}.png` });
 
       await start.click();
-      await w.getByRole("button", { name: /pakai semua foto/i }).click({ timeout: 30_000 });
+      await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 30_000 });
       await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
       await w.getByRole("button", { name: "Selesai" }).click({ timeout: 60_000 });
       await expect(start).toBeVisible();

@@ -63,10 +63,10 @@ test("polaroid dua sisi berbeda: 2 foto, 2 potong, GIF ada", async () => {
     await expect(start).toBeVisible();
     await w.waitForTimeout(1000);
     await start.click();
-    const next = w.getByRole("button", { name: /pakai semua foto/i });
+    const next = w.getByRole("button", { name: /^Lanjut\s*\d*$/ });
     await expect(next).toBeVisible({ timeout: 45_000 });
     // Foto ulang: kartu sisi kiri & kanan sama ukurannya (foto ke-2 dulu jatuh ke rasio bawaan 3:2).
-    const cards = w.locator("main img").locator("..");
+    const cards = w.locator("main button img").locator("..");
     const box = async (i: number) => (await cards.nth(i).boundingBox())?.width;
     expect(await box(1)).toBeCloseTo((await box(0)) ?? 0, 1);
     await next.click();

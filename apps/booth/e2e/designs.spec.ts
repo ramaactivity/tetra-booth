@@ -241,18 +241,24 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     await w.screenshot({ path: "test-results/designs-guide.png" });
     await expect(w.getByText("Oke gaya terakhir, cheers!")).toBeVisible({ timeout: 20_000 });
 
-    await expect(w.getByRole("button", { name: /pakai semua foto/i })).toBeVisible({
+    // Momen strip (v4 #342) lalu cek foto dengan pilihan warna (#116: Normal + warna event).
+    await expect(w.getByRole("heading", { name: "Ini strip kalian." })).toBeVisible({
       timeout: 30_000,
     });
-    await w.waitForTimeout(400);
-    await w.screenshot({ path: "test-results/designs-review.png" });
-    await w.getByRole("button", { name: /pakai semua foto/i }).click();
-    // Filter (#116): Normal + filter yang ditawarkan event.
-    await expect(w.getByRole("heading", { name: "Pilih filter" })).toBeVisible();
+    await w.waitForTimeout(800);
+    await w.screenshot({ path: "test-results/designs-reveal.png" });
+    await expect(w.getByRole("button", { name: /^Lanjut\s*\d*$/ })).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(w.getByTestId("filter-card")).toHaveCount(3);
     await w.getByTestId("filter-card").filter({ hasText: "Hitam Putih" }).click();
-    await w.screenshot({ path: "test-results/designs-filter.png" });
-    await w.getByRole("button", { name: /Pakai Filter Ini/ }).click();
+    await expect(w.getByTestId("filter-card").filter({ hasText: "Hitam Putih" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await w.waitForTimeout(800);
+    await w.screenshot({ path: "test-results/designs-review.png" });
+    await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click();
     await expect(w.getByRole("heading", { name: "Mau cetak berapa?" })).toBeVisible({
       timeout: 15_000,
     });

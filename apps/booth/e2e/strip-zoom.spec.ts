@@ -24,7 +24,7 @@ test("ketuk hasil foto berframe di pilih cetak & QR → layar penuh, Tutup = kem
     await expect(b).toBeVisible();
     await w.waitForTimeout(1000); // START_GUARD_MS
     await b.click();
-    await w.getByRole("button", { name: /pakai semua foto/i }).click({ timeout: 60_000 });
+    await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 60_000 });
 
     const zoom = async (shot: string) => {
       await w.getByRole("button", { name: "Perbesar hasil foto" }).click({ timeout: 15_000 });

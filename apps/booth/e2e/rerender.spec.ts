@@ -134,9 +134,9 @@ test("tajamkan foto lama: sesi tanpa piece@2x dirender ulang & strip_web diungga
     await start.click();
     // v4 (#342): sentuh kartu desain = langsung mulai.
     await w.getByTestId("layout-card").filter({ hasText: "Bingkai Emas" }).click();
-    await w.getByRole("button", { name: /pakai semua foto/i }).click({ timeout: 30_000 });
-    await w.getByTestId("filter-card").filter({ hasText: "Hangat" }).click();
-    await w.getByRole("button", { name: /Pakai Filter Ini/ }).click();
+    // v4 (#342): warna dipilih di cek foto, sebelum Lanjut.
+    await w.getByTestId("filter-card").filter({ hasText: "Hangat" }).click({ timeout: 30_000 });
+    await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click();
     await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
     await expect.poll(() => sessions[0]?.id, { timeout: 30_000 }).toBeTruthy();
     await expect.poll(() => count(puts, "strip_web"), { timeout: 30_000 }).toBe(1);

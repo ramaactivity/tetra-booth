@@ -131,12 +131,17 @@ export const copy = {
     progress: (n: number, total: number) => `Foto ${n} dari ${total}`,
     snap: "Cekrek!",
   },
+  reveal: {
+    title: "Ini strip kalian.",
+    sub: "Cek dulu, lalu pilih mau cetak berapa.",
+  },
   review: {
-    title: "Cek fotonya dulu",
+    title: "Udah pas?",
     retake: "Ulangi",
     blurry: "Sepertinya kurang tajam",
-    next: "Pakai Semua Foto",
-    rule: (n: number) => `Tiap foto bisa diulang ${n} kali`,
+    next: "Lanjut",
+    rule: (n: number) =>
+      `Ada yang merem? Ulangi fotonya. Tiap foto bisa diulang ${n === 1 ? "sekali" : `${n} kali`}.`,
     retaken: (used: number, max: number) => `Sudah diulang (${used}/${max})`,
     zoom: (n: number) => `Perbesar foto ${n}`,
     close: "Tutup",
@@ -173,7 +178,6 @@ export const copy = {
     scanWhile: "Sambil menunggu, scan dulu",
     digital: "Versi digital langsung ada di HP-mu",
   },
-  filter: { title: "Pilih filter", next: "Pakai Filter Ini", back: "Cek Foto Lagi" },
   qr: {
     brand: (b: string) => `Jangan lupa tag ${b}`,
     title: "Scan untuk simpan fotomu",

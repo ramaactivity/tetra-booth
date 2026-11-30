@@ -1,6 +1,12 @@
 import { filterCss, newSessionId, printPaper } from "@tetra/shared";
 import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { composeStrip, designPreview, renderWebPiece, shotsPerSession } from "./compose";
+import {
+  composeStrip,
+  designPreview,
+  renderWebPiece,
+  shotsPerSession,
+  stripPreview,
+} from "./compose";
 import { copy } from "./copy";
 import { CountdownRecorder, recorderMime } from "./countdownVideo";
 import { afSuspect, errText } from "./errors";
@@ -23,7 +29,6 @@ import { Bumper } from "./screens/Bumper";
 import { CancelButton, CancelConfirm } from "./screens/CancelSession";
 import { Capturing } from "./screens/Capturing";
 import { Countdown } from "./screens/Countdown";
-import { FilterSelect } from "./screens/FilterSelect";
 import { Gallery } from "./screens/Gallery";
 import { LayoutSelect } from "./screens/LayoutSelect";
 import { LiveView, slotAspect } from "./screens/LiveView";
@@ -34,6 +39,7 @@ import { PhotoPreview } from "./screens/PhotoPreview";
 import { PrintSelect } from "./screens/PrintSelect";
 import { Qr } from "./screens/Qr";
 import { Review } from "./screens/Review";
+import { StripReveal } from "./screens/StripReveal";
 import {
   canCancel,
   initialSession,
@@ -48,6 +54,8 @@ const RECONNECT_EVERY_MS = 2000;
 /** Setelah 15 percobaan gagal (±30 dtk), coba tiap 10 dtk saja: kamera yang dicabut tidak dibombardir (#170). */
 const RECONNECT_SLOW_AFTER = 15;
 const RECONNECT_SLOW_MS = 10_000;
+/** Momen strip (v4 #342): lama strip tersusun tampil sendirian sebelum cek foto. */
+const REVEAL_MS = 2500;
 /** Layar "Pembayaran berhasil" sebelum sesi foto mulai (A4a). */
 const PAID_SEC = 3;
 /** Fase yang dibatasi timer sesi photobox. */
@@ -57,7 +65,7 @@ const TIMED = new Set([
   "preview",
   "camera_error",
   "review",
-  "filter",
+  "reveal",
   "print_select",
 ]);
 /** Mode demo: jeda "tamu" di layar yang butuh sentuhan (dipersingkat di mode cepat stress test). */
@@ -75,7 +83,6 @@ const startEvent = (
   slots: shotsPerSession(design?.layout ?? event.layout, event.settings),
   retakeMax: event.settings.retakeMax,
   ...(design && { layoutId: design.id }),
-  filters: event.settings.filters.length > 0,
   mirror: event.settings.mirrorSec > 0,
 });
 /** Jeda "Tunggu dulu" lanjut sendiri setelah ini, supaya booth tidak tertahan kalau tamu pergi (#254). */
@@ -246,7 +253,6 @@ export function SessionRunner({
               sessionId: s.draftId,
               slots: shotsPerSession(ev.layout, cfg),
               retakeMax: cfg.retakeMax,
-              filters: cfg.filters.length > 0,
               // Photobox: waktu sesi dibayar, layar "Lunas" sudah memberi jeda; tanpa ngaca (#256).
               deadline: Date.now() + PAID_SEC * 1000 + cfg.sessionSec * 1000,
             })
@@ -264,13 +270,8 @@ export function SessionRunner({
         return s.held
           ? undefined
           : after(demo ? tapMs : cfg.reviewTimeoutSec * 1000, { type: "CONTINUE" });
-      case "filter":
-        return s.held
-          ? undefined
-          : after(demo ? tapMs : cfg.reviewTimeoutSec * 1000, () => ({
-              type: "FILTER_CHOSEN",
-              filter: picked.current,
-            }));
+      case "reveal":
+        return after(demo ? tapMs : REVEAL_MS, { type: "REVEAL_DONE" });
       case "print_select":
         return demo ? after(tapMs, { type: "PRINTS_SELECTED", count: 1 }) : undefined;
       case "qr":
@@ -400,11 +401,29 @@ export function SessionRunner({
    * dulu (tanpa strip) supaya tetap ada di galeri — dulu hilang (audit 27 Nov). Sekali per sesi.
    */
   const finished = useRef<string | null>(null);
-  /** Filter terakhir yang diketuk tamu di layar filter (dipakai kalau waktu layar habis). */
-  const picked = useRef("normal");
-  // Tiap masuk layar filter mulai dari Normal (sama dengan layarnya), bukan sisa tamu/kunjungan sebelumnya.
+  // Strip pratinjau (v4 #342): momen strip & cek foto menampilkan hasil tersusun, ikut berubah saat tamu mengulang
+  // foto atau memilih warna. Template engine yang sama dari foto pratinjau kecil, tanpa menulis file.
+  const [stripView, setStripView] = useState<string | null>(null);
+  const showStrip = s.phase === "reveal" || s.phase === "review";
+  const photoKey = s.photos.map((x) => x?.url ?? "").join("|");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: photoKey mewakili s.photos
   useEffect(() => {
-    if (s.phase === "filter") picked.current = "normal";
+    if (!showStrip) return;
+    const photos = s.photos.filter((x): x is Photo => x !== null);
+    if (photos.length < s.slots) return;
+    let live = true;
+    stripPreview(ev, photos, filterCss(s.filter))
+      .then((u) => {
+        urls.current.push(u);
+        if (live) setStripView(u);
+      })
+      .catch((e: unknown) => console.warn("[session] strip pratinjau gagal", e));
+    return () => {
+      live = false;
+    };
+  }, [showStrip, photoKey, s.filter, ev]);
+  useEffect(() => {
+    if (s.phase === "attract") setStripView(null);
   }, [s.phase]);
   const finish = (st: SessionState, printed: number) => {
     const id = st.sessionId;
@@ -544,7 +563,7 @@ export function SessionRunner({
       {!demo && !s.photobox && (canCancel(s) || s.phase === "capture") && !asking && (
         <CancelButton
           disabled={s.phase === "capture"}
-          right={s.phase === "review" || s.phase === "filter"}
+          right={s.phase === "review"}
           onClick={askCancel}
         />
       )}
@@ -722,18 +741,8 @@ export function SessionRunner({
         ) : null;
       case "camera_error":
         return <CameraError attempt={reconnects + 1} onCrew={crew} afHint={afHint} />;
-      case "filter":
-        return (
-          <FilterSelect
-            photoUrl={s.photos.find((x) => x)?.url ?? ""}
-            filters={cfg.filters}
-            onPick={(filter) => {
-              picked.current = filter;
-            }}
-            onChoose={(filter) => dispatch({ type: "FILTER_CHOSEN", filter })}
-            onBack={() => dispatch({ type: "BACK" })}
-          />
-        );
+      case "reveal":
+        return <StripReveal url={stripView} />;
       case "review":
         return (
           <Review
@@ -745,8 +754,13 @@ export function SessionRunner({
             retakesUsed={s.retakesUsed}
             retakeMax={s.retakeMax}
             onRetake={(index) => dispatch({ type: "RETAKE", index })}
+            stripUrl={stripView}
+            filters={cfg.filters}
+            filter={s.filter ?? "normal"}
+            onFilter={(filter) => dispatch({ type: "FILTER_CHOSEN", filter })}
             onNext={send({ type: "CONTINUE" })}
             onZoom={(open) => dispatch({ type: open ? "HOLD" : "RELEASE" })}
+            seconds={demo ? 0 : cfg.reviewTimeoutSec}
           />
         );
       case "compose":

@@ -84,11 +84,12 @@ for (const b of BODIES) {
       // Frame live view Sony sampai: petunjuk "Lihat ke kamera" (tanpa live view) tidak tampil.
       await expect(w.getByTestId("no-live-hint")).toBeHidden({ timeout: 5000 });
       await w.screenshot({ path: `test-results/sony-${b.fake}-countdown.png` });
-      await expect(w.getByRole("heading", { name: "Cek fotonya dulu" })).toBeVisible({
+      await expect(w.getByRole("heading", { name: "Udah pas?" })).toBeVisible({
         timeout: 30_000,
       });
-      await expect(w.locator("main img")).toHaveCount(3);
-      await w.getByRole("button", { name: /pakai semua foto/i }).click();
+      // Tiga foto di tombol perbesar (strip pratinjau v4 di panel kiri tidak dihitung).
+      await expect(w.locator("main button img")).toHaveCount(3);
+      await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click();
       await w.screenshot({ path: `test-results/sony-${b.fake}-print-preview.png` });
       await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
       // Printer Mac (tanpa driver) menolak job: sesi tetap selesai sendiri dan kembali ke layar awal.
@@ -172,10 +173,11 @@ test("sony A7 III: kabel dicabut lalu dicolok, booth pulih tanpa restart", async
     await connected(w, "ILCE-7M3");
     // Sesi tamu setelah colok ulang: jepret jalan tanpa membuka ulang booth.
     await w.getByRole("button", { name: /sentuh untuk mulai/i }).click();
-    await expect(w.getByRole("heading", { name: "Cek fotonya dulu" })).toBeVisible({
+    await expect(w.getByRole("heading", { name: "Udah pas?" })).toBeVisible({
       timeout: 30_000,
     });
-    await expect(w.locator("main img")).toHaveCount(3);
+    // Tiga foto di tombol perbesar (strip pratinjau v4 di panel kiri tidak dihitung).
+    await expect(w.locator("main button img")).toHaveCount(3);
   } finally {
     await app?.close();
     rmSync(unplug, { force: true });

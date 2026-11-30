@@ -63,10 +63,11 @@ test("canon (EDSDK palsu): live view dari Camera Service, 3 jepretan sampai laya
       const before = await frames();
       await expect.poll(frames, { timeout: 5000 }).toBeGreaterThan(before + 5);
     }
-    await expect(w.getByRole("heading", { name: "Cek fotonya dulu" })).toBeVisible({
+    await expect(w.getByRole("heading", { name: "Udah pas?" })).toBeVisible({
       timeout: 30_000,
     });
-    await expect(w.locator("main img")).toHaveCount(3);
+    // Tiga foto di tombol perbesar (strip pratinjau v4 di panel kiri tidak dihitung).
+    await expect(w.locator("main button img")).toHaveCount(3);
   } finally {
     await app.close();
   }
