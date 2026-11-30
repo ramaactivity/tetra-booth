@@ -50,6 +50,7 @@ export async function POST(req: Request) {
     asset_count: s.assetCount,
     is_test: s.isTest ?? false,
     ...(s.source && { source: s.source }),
+    ...(s.pickupCode && { pickup_code: s.pickupCode }),
     ...(s.groupName !== undefined && { group_name: s.groupName || null }),
     ...(paid && { payment_id: paid.id }),
   });

@@ -255,8 +255,13 @@ export const SessionUpsert = z.object({
   assetCount: z.number().int().min(1).max(50),
   /** Sesi mode "Tes dulu" crew (#153): tidak dihitung di statistik, rekap, galeri. Booth lama = tidak dikirim. */
   isTest: z.boolean().optional(),
-  /** Photo Stage (#178): sumber sesi; tidak dikirim = booth. */
-  source: z.enum(["booth", "stage"]).optional(),
+  /** Photo Stage (#178) / Tetra Mingle: sumber sesi; tidak dikirim = booth. */
+  source: z.enum(["booth", "stage", "mingle"]).optional(),
+  /** Tetra Mingle: nomor ambil cetakan, mis. M1-127. */
+  pickupCode: z
+    .string()
+    .regex(/^[A-Z]\d{0,3}-\d{1,6}$/)
+    .optional(),
   /**
    * Photo Stage (#195): nomor foto (idx original) yang disembunyikan dari tamu & galeri (riwayat laptop stage:
    * Sembunyikan / Pisah / Gabung). Tidak dikirim = tidak diubah; [] = semua tampil.

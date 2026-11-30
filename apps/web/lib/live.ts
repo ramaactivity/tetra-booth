@@ -48,11 +48,14 @@ export async function loadLive(token: string, limit = 24) {
     .in("assets.kind", ["strip_web", "original"])
     .is("assets.hidden_at", null)
     .is("assets.review_status", null)
-    .in("source", guestPhotosVisible(ev) ? ["booth", "stage", "guest"] : ["booth", "stage"])
+    .in(
+      "source",
+      guestPhotosVisible(ev) ? ["booth", "mingle", "stage", "guest"] : ["booth", "mingle", "stage"],
+    )
     .order("started_at", { ascending: false })
     .limit(limit);
   const pick = (s: NonNullable<typeof rows>[number]) =>
-    s.source === "booth"
+    s.source === "booth" || s.source === "mingle"
       ? s.assets.find((a) => a.kind === "strip_web")
       : // Photo Stage: foto pertama rombongan; Guest Cam: foto terbaru tamu.
         s.assets

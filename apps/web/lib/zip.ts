@@ -83,7 +83,10 @@ export async function clientZip(
   const query = () =>
     kind === "favorit"
       ? base()
-      : base().eq("sessions.source", kind === "stage" || kind === "guest" ? kind : "booth");
+      : kind === "stage" || kind === "guest"
+        ? base().eq("sessions.source", kind)
+        : // Booth & Tetra Mingle sama-sama strip + foto asli.
+          base().in("sessions.source", ["booth", "mingle"]);
   // Semua baris, bukan 1000 pertama (max_rows PostgREST, audit 27 Nov: ZIP acara besar terpotong).
   const data =
     kind === "favorit"

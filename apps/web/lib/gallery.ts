@@ -164,7 +164,12 @@ async function galleryOf(ev: GalleryEvent, withFavorites: boolean): Promise<Gall
       .is("hidden_at", null)
       .is("deleted_at", null)
       // Guest Cam (#197): mode "setelah acara" tertutup sampai acara selesai / dibuka owner.
-      .in("source", guestPhotosVisible(ev) ? ["booth", "stage", "guest"] : ["booth", "stage"]);
+      .in(
+        "source",
+        guestPhotosVisible(ev)
+          ? ["booth", "mingle", "stage", "guest"]
+          : ["booth", "mingle", "stage"],
+      );
     // Galeri publik: tanpa foto yang disembunyikan tamunya sendiri (klien tetap melihat semua, audit 27 Nov).
     return (withFavorites ? q : q.is("private_at", null))
       .order("started_at")
@@ -234,7 +239,8 @@ async function galleryOf(ev: GalleryEvent, withFavorites: boolean): Promise<Gall
           hour: hourWib(started.get(a.session_id) ?? ev.event_date),
           source: SOURCE[meta.get(a.session_id)?.source ?? ""] ?? "booth",
           group:
-            meta.get(a.session_id)?.source === "booth"
+            // Booth & Tetra Mingle: tanpa label rombongan.
+            ["booth", "mingle"].includes(meta.get(a.session_id)?.source ?? "")
               ? null
               : (meta.get(a.session_id)?.group_name ??
                 `Tamu · ${clockWib(started.get(a.session_id) ?? ev.event_date)}`),

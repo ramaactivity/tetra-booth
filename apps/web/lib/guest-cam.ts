@@ -69,7 +69,7 @@ async function guestCover(ev: GuestEvent) {
     .eq("kind", "original")
     .is("hidden_at", null)
     .eq("sessions.event_id", ev.id)
-    .in("sessions.source", ["booth", "stage"])
+    .in("sessions.source", ["booth", "mingle", "stage"])
     .eq("sessions.is_test", false)
     .is("sessions.hidden_at", null)
     .is("sessions.deleted_at", null)
