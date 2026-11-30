@@ -2,7 +2,7 @@ import { type BoothStorage, buildOutputs } from "@tetra/booth-core";
 import { files } from "@tetra/platform-capacitor";
 import { assetFile } from "@tetra/shared";
 import { ApiError, api } from "./api";
-import { listAllSessions, type SessionManifest, writeManifest } from "./sessions";
+import { listAllSessions, type SessionManifest, updateManifest } from "./sessions";
 
 /**
  * Antrean unggah Mingle (TSD §4.2, sama dengan booth): upsert sesi → sign → PUT R2 → catat aset. Idempotent
@@ -32,7 +32,7 @@ async function ensureAssets(m: SessionManifest): Promise<NonNullable<SessionMani
     [{ path: `${dir}/original.jpg`, url: "", width: 0, height: 0 }],
     { path: `${dir}/strip.jpg`, piecePath: `${dir}/strip.jpg`, url: "" },
   );
-  await writeManifest({ ...m, assets });
+  await updateManifest(m.id, { assets });
   return assets;
 }
 
@@ -86,7 +86,7 @@ async function uploadOne(token: string, m: SessionManifest) {
       bytes: sent.get(`${kind}:${idx}`) ?? bytes,
     })),
   );
-  if (uploadStatus === "complete") await writeManifest({ ...m, assets, uploaded: true });
+  if (uploadStatus === "complete") await updateManifest(m.id, { assets, uploaded: true });
 }
 
 export type UploadState = { pending: number; error: string | null };

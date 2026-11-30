@@ -1,5 +1,5 @@
 import { files, kv } from "@tetra/platform-capacitor";
-import { AssetKindSchema, newSessionId } from "@tetra/shared";
+import { AssetKindSchema, newSessionId, type Paper, PaperSchema } from "@tetra/shared";
 import { z } from "zod";
 
 /**
@@ -13,8 +13,10 @@ export const SessionManifest = z.object({
   eventId: z.string(),
   pickupCode: z.string(),
   createdAt: z.string(),
-  /** Fotografer menekan Cetak (atau cetak otomatis acara); dikirim ke meja cetak di MG5. */
+  /** Fotografer menekan Cetak (atau cetak otomatis acara); dikirim ke meja cetak oleh `desk.ts` (MG5). */
   print: z.enum(["no", "queued"]).default("no"),
+  /** Kertas cetak dari layout acara (dikirim ke laptop printer). */
+  paper: PaperSchema.default("4R"),
   /** Aset unggahan (hasil buildOutputs booth-core), dibuat sekali di belakang layar. */
   assets: z
     .array(
@@ -40,13 +42,14 @@ export async function nextPickupCode(eventId: string, shortCode: string) {
 export const newManifest = (
   eventId: string,
   pickupCode: string,
-  autoPrint = false,
+  o: { autoPrint: boolean; paper: Paper },
 ): SessionManifest => ({
   id: newSessionId(),
   eventId,
   pickupCode,
   createdAt: new Date().toISOString(),
-  print: autoPrint ? "queued" : "no",
+  print: o.autoPrint ? "queued" : "no",
+  paper: o.paper,
   uploaded: false,
 });
 
@@ -61,7 +64,19 @@ export async function saveSession(m: SessionManifest, original: Blob, strip: Blo
 export const writeManifest = (m: SessionManifest) =>
   files.write(`${dir(m.id)}/session.json`, new TextEncoder().encode(JSON.stringify(m)));
 
-export const requestPrint = (m: SessionManifest) => writeManifest({ ...m, print: "queued" });
+/**
+ * Ubah sebagian manifest dari isi terbaru di disk, bukan salinan lama di memori: antrean unggah dan tombol Cetak
+ * menulis manifest yang sama, dan salinan lama bisa menimpa "Cetak" yang baru ditekan (layar hasil ≤ 30 dtk > tahan
+ * unggah 15 dtk). Sesi yang sudah dibuang (manifest hilang) tidak dibuat ulang.
+ */
+export async function updateManifest(id: string, patch: Partial<SessionManifest>) {
+  const raw = await files.read(`${dir(id)}/session.json`).catch(() => null);
+  if (!raw) return;
+  const cur = SessionManifest.parse(JSON.parse(new TextDecoder().decode(raw)));
+  await writeManifest({ ...cur, ...patch });
+}
+
+export const requestPrint = (id: string) => updateManifest(id, { print: "queued" });
 
 /** Buang jepretan (mata tertutup dsb.). MG4: sesi yang sudah terunggah tidak dibuang dari sini. */
 export const discardSession = (id: string) => files.remove(dir(id));

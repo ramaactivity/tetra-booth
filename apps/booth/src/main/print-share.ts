@@ -4,7 +4,16 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
-import { PaperSchema } from "@tetra/shared";
+import {
+  HUB_FIND_PORT,
+  HUB_HELLO,
+  HUB_PORT,
+  HubFound,
+  HubJobStates,
+  HubLabel,
+  HubStatus,
+  PaperSchema,
+} from "@tetra/shared";
 import { z } from "zod";
 import type { Alerts } from "./alerts";
 import { request, ServiceUnavailable } from "./camera-client";
@@ -16,9 +25,8 @@ import type { BoothDb, PrintQueueRow } from "./db";
  * di `print_jobs` miliknya lalu mencetak lewat Camera Service seperti cetakan sendiri. Booth menemukan pusat lewat
  * siaran UDP (tanpa mengetik IP) dan mencarinya lagi kalau IP pusat berubah (router restart).
  */
-export const HUB_PORT = 47880;
-export const FIND_PORT = 47881;
-const HELLO = "tetra-print?";
+export { HUB_PORT, HubStatus };
+export const FIND_PORT = HUB_FIND_PORT;
 /** Lembar 1200×1800 JPEG ±1–3 MB; 40 MB = batas aman untuk lembar 4R resolusi tinggi. */
 const MAX_BYTES = 40 * 1024 * 1024;
 
@@ -29,27 +37,9 @@ const Job = z.object({
   copies: z.number().int().min(1).max(10),
   paper: PaperSchema,
 });
-export const HubStatus = z.object({
-  id: z.string(),
-  name: z.string(),
-  printer: z.object({ status: z.string(), message: z.string().optional() }),
-  paper: z.object({ remaining: z.number(), capacity: z.number() }),
-  tone: z.unknown(),
-});
-export type HubStatus = z.infer<typeof HubStatus>;
-const Found = z.object({
-  t: z.string(),
-  id: z.string().max(64),
-  name: z.string().max(80),
-  port: z.number().int(),
-});
 export type FoundHub = { id: string; name: string; url: string };
-/** Jawaban `GET /jobs`: status job kiriman booth di laptop printer (id tanpa awalan `lan-`). */
-const JobStates = z.record(
-  z.string(),
-  z.object({ status: z.string(), error: z.string().nullable() }),
-);
-export type JobStates = z.infer<typeof JobStates>;
+const JobStates = HubJobStates;
+export type JobStates = HubJobStates;
 
 const fromHeader = (req: IncomingMessage) => {
   try {
@@ -135,7 +125,10 @@ export function startPrintHub(o: {
         );
         // File tersimpan = pusat bertanggung jawab. Gagal cetak tampil di daftar Cetak gagal pusat (bisa Cetak ulang),
         // jadi booth tetap dijawab ok supaya tidak mengirim ulang.
-        await o.print({ ...h.data, jobId, path: file, from }).catch((e: unknown) => {
+        // Nomor ambil Tetra Mingle (MG5) ikut tampil di antrean meja cetak, mis. "Mingle 2 · M1-127".
+        const label = HubLabel.safeParse(req.headers["x-tetra-label"]);
+        const who = label.success ? `${from || "?"} · ${label.data}` : from;
+        await o.print({ ...h.data, jobId, path: file, from: who }).catch((e: unknown) => {
           o.log(`[print-share] ${jobId} gagal diserahkan ke printer: ${String(e)}`);
         });
         return send(200, { ok: true });
@@ -156,7 +149,7 @@ export function startPrintHub(o: {
 
   const udp = createSocket({ type: "udp4", reuseAddr: true });
   udp.on("message", (m, r) => {
-    if (m.toString() !== HELLO || !port) return;
+    if (m.toString() !== HUB_HELLO || !port) return;
     const reply = JSON.stringify({ t: "tetra-print", id: o.id, name: o.name(), port });
     udp.send(reply, r.port, r.address);
   });
@@ -187,7 +180,7 @@ export function broadcastAddresses(): string[] {
 
 /** Cari laptop printer di jaringan yang sama: kirim siaran, kumpulkan jawaban selama `ms`. */
 export const findHubs = (ms = 1500, targets = broadcastAddresses(), findPort = FIND_PORT) =>
-  findLan(HELLO, "tetra-print", findPort, ms, targets);
+  findLan(HUB_HELLO, "tetra-print", findPort, ms, targets);
 
 /** Siaran UDP `hello`, kumpulkan jawaban `{t, id, name, port}` (printer bersama, layar galeri Photo Stage). */
 export function findLan(
@@ -202,7 +195,7 @@ export function findLan(
     const s = createSocket("udp4");
     s.on("message", (m, r) => {
       try {
-        const x = Found.parse(JSON.parse(m.toString()));
+        const x = HubFound.parse(JSON.parse(m.toString()));
         if (x.t === t)
           out.set(x.id, { id: x.id, name: x.name, url: `http://${r.address}:${x.port}` });
       } catch {}

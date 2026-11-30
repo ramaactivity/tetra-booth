@@ -70,6 +70,25 @@ describe("printer bersama (#261)", async () => {
     ]);
   });
 
+  it("tablet Mingle: nomor ambil (x-tetra-label) ikut nama pengirim; label aneh diabaikan", async () => {
+    const post = (jobId: string, label: string) =>
+      fetch(`${url}/print`, {
+        method: "POST",
+        body: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+        headers: {
+          "x-tetra-key": "1234",
+          "x-tetra-from": encodeURIComponent("Mingle 2"),
+          "x-tetra-job": jobId,
+          "x-tetra-copies": "1",
+          "x-tetra-paper": "4R",
+          "x-tetra-label": label,
+        },
+      });
+    expect((await post("mg-1", "M1-127")).ok).toBe(true);
+    expect((await post("mg-2", "<script>")).ok).toBe(true);
+    expect(printed.slice(-2).map((p) => p.from)).toEqual(["Mingle 2 · M1-127", "Mingle 2"]);
+  });
+
   it("booth menanyakan hasil cetak kirimannya (id tanpa awalan lan-)", async () => {
     const c = createHubClient({
       hub: { id: "hub1", name: "Operator", key: "1234", url },

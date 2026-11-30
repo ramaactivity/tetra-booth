@@ -4,12 +4,15 @@ import {
   Camera as CameraIcon,
   CloudOff,
   CloudUpload,
+  Printer,
+  PrinterX,
   UserCog,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
 import type { CameraInfo, MingleCamera } from "../camera";
 import { copy } from "../copy";
+import type { DeskState } from "../desk";
 import type { UploadState } from "../upload";
 
 const t = copy.live;
@@ -44,6 +47,7 @@ export function Live({
   recent,
   count,
   upload,
+  desk,
   composing,
   onShoot,
   onCrew,
@@ -56,6 +60,8 @@ export function Live({
   count: number;
   /** Antrean unggah (MG4): belum terunggah + error terakhir ("offline" dst.). */
   upload: UploadState;
+  /** Meja cetak (MG5): tersambung/terputus + jumlah cetakan yang belum terkirim. */
+  desk: DeskState;
   composing: boolean;
   onShoot: () => void;
   onCrew: () => void;
@@ -101,9 +107,9 @@ export function Live({
           <UserCog size={22} strokeWidth={2.25} />
         </button>
         <span className="flex h-11 items-center gap-4 rounded-full bg-ink/80 px-4 text-[15px] font-bold text-paper">
-          <span className="flex items-center gap-1.5">
-            <CameraIcon size={16} strokeWidth={2.25} />
-            {info.model}
+          <span className="flex max-w-[180px] items-center gap-1.5">
+            <CameraIcon size={16} strokeWidth={2.25} className="flex-none" />
+            <span className="truncate">{info.model}</span>
           </span>
           {battery !== null && (
             <span className="flex items-center gap-1.5">
@@ -111,6 +117,13 @@ export function Live({
               {battery}%
             </span>
           )}
+          <span className="font-mono">{t.photos(count)}</span>
+        </span>
+      </div>
+
+      {/* Antrean unggah & cetak di kanan: strip kiri tetap pendek supaya tidak menabrak spanduk tamu di tengah. */}
+      {(upload.pending > 0 || desk.target || desk.pending > 0) && (
+        <span className="absolute top-[26px] right-[100px] flex h-11 items-center gap-4 rounded-full bg-ink/80 px-4 text-[15px] font-bold text-paper">
           {upload.pending > 0 && (
             <span className="flex items-center gap-1.5">
               {upload.error ? (
@@ -121,9 +134,24 @@ export function Live({
               {upload.error ? t.offline(upload.pending) : t.pending(upload.pending)}
             </span>
           )}
-          <span className="font-mono">{t.photos(count)}</span>
+          {(desk.target || desk.pending > 0) && (
+            <span className="flex items-center gap-1.5" data-testid="desk-status">
+              {desk.target && desk.check && desk.check !== "badkey" ? (
+                <Printer size={16} strokeWidth={2.25} />
+              ) : (
+                <PrinterX size={16} strokeWidth={2.25} />
+              )}
+              {!desk.target
+                ? t.desk.none(desk.pending)
+                : desk.check === "badkey"
+                  ? t.desk.badkey
+                  : desk.check
+                    ? t.desk.ok(desk.pending)
+                    : t.desk.off(desk.pending)}
+            </span>
+          )}
         </span>
-      </div>
+      )}
 
       <div className="layered absolute bottom-12 left-16 origin-bottom-left -rotate-[2.5deg] rounded-[26px] border-[3px] border-ink bg-white pt-3.5 pr-6 pb-4 pl-5 [--lb:3px] [--lx:10px] [--under:var(--lavender)]">
         {event.tagline && (

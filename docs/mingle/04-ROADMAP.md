@@ -42,9 +42,9 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 - [x] Admin: pilih frame Mingle per acara (`surface = 'mingle'`) dan setelan `events.settings.mingle`. _(30 Nov 2026: desain cetak Mingle + lama layar hasil + cetak otomatis, bundle `mingleLayout` — DECISIONS #337)_
 
 ## MG5 — Meja cetak (Air Station)
-- [ ] Mode stasiun di Tetra Booth laptop: server LAN + mDNS + pemasangan tablet.
-- [ ] Tombol "Cetak" di M05 → job ke stasiun → DNP; antrean di tablet kalau stasiun hilang; nomor pendek tercetak.
-- [ ] Uji cabut Wi-Fi 10 menit → job menyusul tercetak tanpa dobel.
+- [x] Mode stasiun di Tetra Booth laptop: server LAN + mDNS + pemasangan tablet. _(30 Nov 2026: memakai printer bersama #261 yang sudah ada — pencarian UDP + kode printer 4 angka, layar Meja cetak di tablet — DECISIONS #339)_
+- [x] Tombol "Cetak" di M05 → job ke stasiun → DNP; antrean di tablet kalau stasiun hilang; nomor pendek tercetak. _(30 Nov 2026: diuji emulator → pusat printer asli dengan printer palsu; nomor ambil tampil di antrean meja cetak, tercetak kalau template memuat `{pickup_code}`)_
+- [ ] Uji cabut Wi-Fi 10 menit → job menyusul tercetak tanpa dobel. _(30 Nov 2026: versi pendek lulus di emulator — pusat dimatikan, job antre, pusat hidup, menyusul tanpa dobel. Versi 10 menit dengan Pad 6 + DNP asli belum.)_
 
 ## MG6 — Uji semua kamera Rama & acara percontohan
 - [ ] Jalankan matriks `05-KAMERA.md` untuk delapan kamera; ubah statusnya jadi "Teruji Tetra" satu per satu.

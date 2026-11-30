@@ -105,11 +105,12 @@ Memakai API booth yang ada (`docs/03-TSD.md` §4) dengan token perangkat: `GET /
 
 ## 6. Meja cetak (Air Station, dimajukan dari Fase 7)
 
-- Tetra Booth di laptop mendapat **mode stasiun**: server HTTP di jaringan lokal + pengumuman mDNS `_tetra-station._tcp`. Tablet menemukan stasiun tanpa ketik IP.
-- Pemasangan: tablet & stasiun harus satu organisasi; dipasangkan sekali lewat kode di layar stasiun.
-- Job cetak = JPEG siap cetak hasil `template-engine` + kertas + jumlah + `pickup_code` + id job (idempotent). Stasiun meneruskan ke `print.submit` Camera Service yang sudah ada (write-ahead `print_jobs`, DECISIONS #43).
-- Tanpa internet: cukup router Wi-Fi lokal (bawa travel router sendiri; Wi-Fi venue tidak bisa diandalkan).
-- Tablet menyimpan antrean cetak di SQLite dan mengirim ulang sampai stasiun menjawab.
+Dibangun di MG5 di atas **printer bersama #261** yang sudah ada (DECISIONS #339), bukan mode stasiun baru:
+
+- Laptop meja cetak = Tetra Booth dengan Backstage → Printer → **Laptop printer (pusat)**. Tablet menemukannya lewat siaran UDP (`@tetra/shared` print-hub, plugin native `PrintFinder`) atau alamat yang diketik, lalu kode printer 4 angka.
+- Job = JPEG hasil `template-engine` + kertas + 1 lembar + id job (= id sesi, idempotent) + label nomor ambil. Laptop mencatat di `print_jobs` dan mencetak lewat Camera Service seperti cetakan sendiri.
+- Tanpa internet: cukup router Wi-Fi lokal (bawa travel router; Wi-Fi gedung sering memblokir antar-perangkat).
+- Tablet mengirim ulang tiap 5 dtk sampai laptop menjawab; status "terkirim" per sesi di kv. Antrean cetak terpisah dari antrean unggah.
 
 ## 7. Lingkungan kerja
 

@@ -1,6 +1,6 @@
 import { kv } from "@tetra/platform-capacitor";
 import type { BoothEventsResponse, PairResponse } from "@tetra/shared";
-import { ArrowRight, CircleCheck, RefreshCw, WifiOff } from "lucide-react";
+import { ArrowRight, CircleCheck, Printer, RefreshCw, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { downloadBundle, previewUrl, savedVersion } from "../bundle";
@@ -20,7 +20,18 @@ const day = (iso: string | undefined, opt: Intl.DateTimeFormatOptions) =>
   iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("id-ID", { timeZone: "UTC", ...opt }) : "";
 
 /** M02: pilih acara yang ditugaskan; frame diunduh ke tablet supaya acara jalan tanpa internet. */
-export function Events({ device, onUse }: { device: PairResponse; onUse: (e: Ev) => void }) {
+export function Events({
+  device,
+  desk,
+  onDesk,
+  onUse,
+}: {
+  device: PairResponse;
+  /** Nama meja cetak terpasang (MG5); null = belum. */
+  desk: string | null;
+  onDesk: () => void;
+  onUse: (e: Ev) => void;
+}) {
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [dl, setDl] = useState<Record<string, Dl>>({});
   const [sel, setSel] = useState<string | null>(null);
@@ -223,10 +234,15 @@ export function Events({ device, onUse }: { device: PairResponse; onUse: (e: Ev)
           <RefreshCw size={20} strokeWidth={2.5} />
           {t.reload}
         </button>
-        <span className="flex items-center gap-2.5 text-base font-semibold text-text-3">
-          <WifiOff size={20} strokeWidth={2.25} />
-          {t.offline}
-        </span>
+        <button
+          type="button"
+          onClick={onDesk}
+          data-testid="open-desk"
+          className={`flex h-16 items-center gap-3 rounded-[20px] border-[2.5px] border-ink px-6 text-[19px] font-extrabold ${desk ? "bg-mint-soft" : "border-dashed bg-white"}`}
+        >
+          <Printer size={20} strokeWidth={2.5} />
+          {t.desk(desk)}
+        </button>
         <button
           type="button"
           disabled={!ready || !cur}

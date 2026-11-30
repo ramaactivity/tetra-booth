@@ -140,7 +140,7 @@ Bedah aplikasi pesaing untuk Tetra Mingle (permintaan Rama 30 Nov 2026). Tujuann
 
 ## Rekomendasi adopsi untuk Mingle (urut prioritas)
 
-Status: **usulan, menunggu persetujuan Rama** sebelum mengubah kode. Item yang sudah ada di roadmap ditandai.
+Status: **disetujui Rama 30 Nov 2026** ("sesuai rekomendasi", DECISIONS #338). P2 inti sudah jadi di MG5 (#339); P1 menunggu Pad 6 + kamera; item 16–17 tetap butuh keputusan Rama.
 
 ### P1 — plugin kamera native (MG3 bagian 2, menunggu Pad 6)
 1. **Pagar jepret ganda**: jangan memicu jepretan baru selama hasil jepretan sebelumnya belum pasti (diadopsi dari OurBooth).
