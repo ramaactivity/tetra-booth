@@ -9,12 +9,12 @@ Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + tes
 - [x] Rama mengecek versi Android & MIUI/HyperOS di tablet dan firmware GH5. _(30 Nov 2026: tablet ternyata **Xiaomi Pad 6**, Android 13, MIUI Pad Global 14.0.5, update tersedia; GH5 sudah firmware terbaru)_
 - [x] Putuskan update tablet ke HyperOS sebelum MG1. _(30 Nov 2026: Rama pilih update dulu)_
 - [ ] Rama meng-update Pad 6 ke HyperOS, lalu mematikan update otomatis; catat versi HyperOS & Android barunya di sini sebelum MG1.
-- [ ] Claude memasang JDK, Android command-line tools, platform-tools (adb), dan NDK di Mac tanpa sudo; catat versinya. _(30 Nov 2026 sebagian: Temurin JDK 21.0.13 di `~/.local/opt`, cmdline-tools 15641748, platform-tools 37.0.3 / adb 1.0.41 di `~/Library/Android/sdk`, PATH di `~/.zshrc`. NDK r30 + platform 36 ditahan: disk Mac sisa ±4 GB, NDK butuh ±2–3 GB.)_
+- [x] Claude memasang JDK, Android command-line tools, platform-tools (adb), dan NDK di Mac tanpa sudo; catat versinya. _(30 Nov 2026: Temurin JDK 21.0.13 di `~/.local/opt`, cmdline-tools 15641748, platform-tools 37.0.3 / adb 1.0.41, NDK r30 (30.0.16248370), platform android-36, build-tools 36.1.0 di `~/Library/Android/sdk`; PATH di `~/.zshrc`. Cache uv/Spotify/updater dibersihkan dengan izin Rama supaya muat.)_
 - [ ] Rama menyalakan USB debugging di Pad 6 (dipandu langkah demi langkah), tablet terdeteksi `adb devices`.
 
 ## MG1 — Bukti kamera di Android (risiko terbesar dulu)
 App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` + app contoh.
-- [ ] Bangun libusb + libgphoto2 untuk Android (arm64) dengan tambalan fd (`libusb_wrap_sys_device`).
+- [x] Bangun libusb + libgphoto2 untuk Android (arm64). _(30 Nov 2026: `packages/capacitor-ptp-camera/android/native/build.sh` → libusb 1.0.30 + libltdl 2.5.4 + libgphoto2 2.5.34 (camlib ptp2), API 33, halaman 16 KB. Tambalan fd **tidak perlu**: libgphoto2 sudah punya `gp_port_usb_set_sys_device(fd)` → `libusb_wrap_sys_device`. DECISIONS #330.)_
 - [ ] Colok **Sony A7 III** → deteksi model → live view tampil di layar → jepret dari tombol kamera → JPEG penuh tersimpan di tablet. Catat fps live view dan waktu jepret → file.
 - [ ] Ulangi dengan **Canon 60D** (kamera tertua, colokan mini-USB).
 - [ ] Kalau Sony tidak jalan lewat libgphoto2: putuskan port protokol Sony Tetra ke Kotlin (DECISIONS), lalu ulangi.

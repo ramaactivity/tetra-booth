@@ -12,9 +12,9 @@ Piufoto mendukung banyak kamera karena hanya **menerima file** lewat PTP/FTP. Mi
 
 | Kamera | Colokan | Setelan USB kamera | Live view lewat | Catatan | Status |
 |---|---|---|---|---|---|
-| Sony A7 III | USB-C + micro-B | PC Remote; **USB Power Supply: Mati** | libgphoto2 (cek M1), cadangan protokol Sony Tetra v2 | FTP ada (firmware ≥ 4.01) untuk tahap tanpa kabel | belum diuji |
-| Sony A7 IV | USB-C | PC Remote; USB Power Supply: Mati | libgphoto2 (cek), cadangan Sony v3 | FTP ada | belum diuji |
-| Sony A7 II | micro-B (USB 2.0) | PC Remote | libgphoto2 (cek), cadangan Sony v2 | Gambar live view lebih kecil | belum diuji |
+| Sony A7 III | USB-C + micro-B | PC Remote; **USB Power Supply: Mati** | libgphoto2 (tercatat 2.5.34, "PC Control" FIXME crosscheck), cadangan protokol Sony Tetra v2 | FTP ada (firmware ≥ 4.01) untuk tahap tanpa kabel | belum diuji |
+| Sony A7 IV | USB-C | PC Remote; USB Power Supply: Mati | libgphoto2 (tercatat 2.5.34), cadangan Sony v3 | FTP ada | belum diuji |
+| Sony A7 II | micro-B (USB 2.0) | PC Remote | libgphoto2 (tercatat 2.5.34 sebagai ILCE-7M2 Control), cadangan Sony v2 | Gambar live view lebih kecil | belum diuji |
 | Canon 750D | mini-B | (otomatis) | libgphoto2 (tercatat: jepret + live view, ≥ 2.5.18) | Fokus hybrid, lumayan cepat | belum diuji |
 | Canon 700D | mini-B | (otomatis) | libgphoto2 (tercatat, ≥ 2.5.18) | Fokus hybrid | belum diuji |
 | Canon 600D | mini-B | (otomatis) | libgphoto2 (tercatat, ≥ 2.4.14) | Fokus live view lambat → fokus manual dikunci | belum diuji |
