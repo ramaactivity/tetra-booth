@@ -18,7 +18,7 @@ Kamu sedang membangun Tetra Booth: platform photobooth (booth Windows + cloud + 
 8. DLL SDK kamera (Canon/Sony) tidak di-commit ke git.
 9. `packages/booth-core` tidak boleh mengimpor Electron, Node, atau Capacitor. Akses perangkat hanya lewat `BoothPlatform`.
 10. Camera Service: kode di luar `TetraCamera.Print.Windows` tidak memakai API khusus Windows.
-11. Jangan mengerjakan macOS, Android, iPad, atau Air Station sebelum Fase 6/7. **Pengecualian (DECISIONS #328):** Tetra Mingle (`apps/mingle`, `packages/platform-capacitor`, `packages/capacitor-ptp-camera`) dan mode stasiun/Air Station yang dibutuhkannya boleh dikerjakan sekarang, mengikuti `docs/mingle/04-ROADMAP.md`. `apps/booth-mobile` dan macOS tetap menunggu fase masing-masing.
+11. Gerbang Windows Matang dinyatakan lulus (DECISIONS #329), jadi macOS, Android, iPad, dan Air Station boleh dikerjakan. Prioritas sekarang: Tetra Mingle + Air Station sesuai `docs/mingle/04-ROADMAP.md`; `apps/booth-mobile` dan macOS dikerjakan setelahnya kecuali Rama minta lain.
 
 ## Dua mesin (Mac & Windows)
 - Mac: koding utama di `main`. Windows (laptop pinjaman, dipantau via Remote Control): hanya di branch `win`, ikuti `docs/WINDOWS.md`.

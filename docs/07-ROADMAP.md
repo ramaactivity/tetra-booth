@@ -95,6 +95,9 @@ Prinsip:
 ## 🚦 Gerbang Windows Matang
 
 Syarat sebelum masuk Fase 6:
+
+**Dinyatakan lulus oleh Rama 30 Nov 2026** (DECISIONS #329): booth Windows sudah berbulan-bulan dipakai di event dan dinilai matang & stabil. Butir di bawah tidak diverifikasi satu per satu; dibiarkan sebagai catatan.
+
 - [ ] 10 event nyata berturut-turut (mode event) tanpa pindah ke LumaBooth.
 - [ ] Mode photobox berjalan ≥ 1 bulan di lokasi tetap.
 - [ ] Langganan LumaBooth dihentikan.
@@ -115,7 +118,7 @@ Syarat sebelum masuk Fase 6:
 
 **Selesai jika:** satu event berjalan dengan iPad/tablet Android di depan tamu + laptop Air Station + DNP, tanpa internet.
 
-**Tetra Mingle** (tablet keliling, live view dari kamera, cetak lewat Air Station) direncanakan di `docs/mingle/` (DECISIONS #327), roadmap sendiri di `docs/mingle/04-ROADMAP.md`. Dikerjakan paralel, tidak menunggu Gerbang Windows Matang (izin Rama 30 Nov 2026, DECISIONS #328).
+**Tetra Mingle** (tablet keliling, live view dari kamera, cetak lewat Air Station) direncanakan di `docs/mingle/` (DECISIONS #327), roadmap sendiri di `docs/mingle/04-ROADMAP.md`. Gerbang Windows Matang sudah dinyatakan lulus (DECISIONS #329); Mingle jadi prioritas pertama Fase 7 (DECISIONS #328).
 
 ## Fase 8 — Siap SaaS
 - [ ] Onboarding organisasi baru (self-serve).

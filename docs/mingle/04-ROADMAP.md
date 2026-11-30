@@ -2,7 +2,7 @@
 
 Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + test hijau, uji jalur asli (tablet + kamera beneran bila menyentuh kamera), centang di sini, catat keputusan di `docs/DECISIONS.md`, update `docs/HANDOFF.md`, commit + push.
 
-**Gerbang:** pengecualian aturan #11 disetujui Rama 30 Nov 2026 (DECISIONS #328). Mingle boleh dikerjakan paralel dengan pematangan Windows.
+**Gerbang:** dibuka. Rama menyetujui Mingle (DECISIONS #328) dan menyatakan Gerbang Windows Matang lulus (DECISIONS #329), 30 Nov 2026.
 
 ## MG0 — Persiapan (tanpa kode fitur)
 - [x] Rama menyetujui jalur paralel Mingle (pengecualian aturan #11) → DECISIONS + ubah `CLAUDE.md` #11. _(30 Nov 2026, DECISIONS #328)_
