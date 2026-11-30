@@ -78,6 +78,8 @@ export type BoothApiError =
   | "not_found"
   | "conflict"
   | "payment_unavailable"
+  /** Objek R2 tidak ada / ukurannya beda dari laporan perangkat: unggah ulang (DECISIONS #336). */
+  | "size_mismatch"
   | "server_error";
 
 /**

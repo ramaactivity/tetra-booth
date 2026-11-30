@@ -55,18 +55,22 @@ async function uploadOne(token: string, m: SessionManifest) {
     m.id,
     assets.map(({ kind, idx }) => ({ kind, idx })),
   );
+  // Ukuran yang benar-benar dikirim: server mencocokkannya dengan objek R2 (DECISIONS #336).
+  const sent = new Map<string, number>();
   for (const u of uploads) {
     const a = assets.find((x) => x.kind === u.kind && x.idx === u.idx);
     if (!a) continue;
     let res: Response;
     try {
       const type = assetFile(a.kind).contentType;
+      const data = await files.read(a.path);
+      sent.set(`${a.kind}:${a.idx}`, data.byteLength);
       res = await fetch(u.url, {
         method: "PUT",
         headers: { "content-type": type },
         // Wajib File, bukan Uint8Array: fetch versi CapacitorHttp men-decode Uint8Array sebagai teks UTF-8 sehingga
         // JPEG rusak (byte FF → EF BF BD, terbukti 30 Nov); File dikirim base64 lalu di-decode utuh oleh native.
-        body: new File([await files.read(a.path)], a.path.split("/").pop() ?? "asset", { type }),
+        body: new File([data], a.path.split("/").pop() ?? "asset", { type }),
       });
     } catch {
       throw new ApiError("offline");
@@ -76,7 +80,11 @@ async function uploadOne(token: string, m: SessionManifest) {
   const { uploadStatus } = await api.recordAssets(
     token,
     m.id,
-    assets.map(({ kind, idx, bytes }) => ({ kind, idx, bytes })),
+    assets.map(({ kind, idx, bytes }) => ({
+      kind,
+      idx,
+      bytes: sent.get(`${kind}:${idx}`) ?? bytes,
+    })),
   );
   if (uploadStatus === "complete") await writeManifest({ ...m, assets, uploaded: true });
 }

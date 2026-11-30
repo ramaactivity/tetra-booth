@@ -114,7 +114,10 @@ test("pairing → heartbeat → kode hangus → dicabut 401", async ({ request }
     await db
       .from("event_devices")
       .insert({ organization_id: org?.id ?? "", event_id: eventId, device_id: deviceId });
-    expect(await listed()).toEqual([{ id: eventId, name: "e2e event", bundleVersion: 2 }]);
+    // `date` (+ jam/lokasi bila ada) untuk daftar acara Tetra Mingle (DECISIONS #333).
+    expect(await listed()).toEqual([
+      { id: eventId, name: "e2e event", bundleVersion: 2, date: "2026-10-12" },
+    ]);
     const m = await (
       await request.get(`/api/booth/events/${eventId}/bundle`, { headers: auth })
     ).json();
@@ -247,17 +250,23 @@ test("pairing → heartbeat → kode hangus → dicabut 401", async ({ request }
     expect(sign.status()).toBe(200);
     const { uploads } = await sign.json();
     expect(uploads[0].key).toBe(`${org?.id}/${eventId}/sessions/${sessionId}/strip_web_0.jpg`);
-    const put = await fetch(uploads[0].url, {
-      method: "PUT",
-      headers: { "content-type": "image/jpeg" },
-      body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
-    });
-    expect(put.status).toBe(200);
-    const record = (kind: string) =>
+    const record = (kind: string, bytes = 4) =>
       request.post(`/api/booth/sessions/${sessionId}/assets`, {
         headers: auth,
-        data: { assets: [{ kind, idx: 0, bytes: 4 }] },
+        data: { assets: [{ kind, idx: 0, bytes }] },
       });
+    // Belum ada di R2 → ditolak, tidak tercatat (DECISIONS #336).
+    expect((await record("strip_web")).status()).toBe(409);
+    for (const u of uploads) {
+      const put = await fetch(u.url, {
+        method: "PUT",
+        headers: { "content-type": "image/jpeg" },
+        body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+      });
+      expect(put.status).toBe(200);
+    }
+    // Ukuran beda dari objek di R2 (unggahan rusak) → ditolak.
+    expect(await (await record("strip_web", 7)).json()).toEqual({ error: "size_mismatch" });
     expect(await (await record("strip_web")).json()).toEqual({ uploadStatus: "partial" });
     expect(await (await record("strip_web")).json()).toEqual({ uploadStatus: "partial" });
     expect(await (await record("thumb_strip")).json()).toEqual({ uploadStatus: "complete" });

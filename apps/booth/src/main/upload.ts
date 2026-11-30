@@ -49,9 +49,11 @@ export function createUploader(o: {
       );
       const up = uploads[0];
       if (!up) throw new Error("server tidak memberi URL upload");
-      await o.put(up.url, await readFile(u.path), assetFile(u.kind).contentType);
+      const data = await readFile(u.path);
+      await o.put(up.url, data, assetFile(u.kind).contentType);
+      // Ukuran yang benar-benar dikirim: server mencocokkannya dengan objek R2 (DECISIONS #336).
       await o.api(`/api/booth/sessions/${u.sessionId}/assets`, {
-        assets: [{ kind: u.kind, idx: u.idx, bytes: u.bytes }],
+        assets: [{ kind: u.kind, idx: u.idx, bytes: data.byteLength }],
       });
       o.db.uploadDone(u.assetId, up.key, iso(now()));
       return true;
