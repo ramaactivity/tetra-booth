@@ -132,8 +132,8 @@ test("tajamkan foto lama: sesi tanpa piece@2x dirender ulang & strip_web diungga
     // Jeda pengaman layar awal (START_GUARD_MS) setelah pop-up ditutup: ketukan lebih cepat diabaikan (flaky ±1/3).
     await w.waitForTimeout(1000);
     await start.click();
+    // v4 (#342): sentuh kartu desain = langsung mulai.
     await w.getByTestId("layout-card").filter({ hasText: "Bingkai Emas" }).click();
-    await w.getByRole("button", { name: /Mulai Foto/ }).click();
     await w.getByRole("button", { name: /pakai semua foto/i }).click({ timeout: 30_000 });
     await w.getByTestId("filter-card").filter({ hasText: "Hangat" }).click();
     await w.getByRole("button", { name: /Pakai Filter Ini/ }).click();

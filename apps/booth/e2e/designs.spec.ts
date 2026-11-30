@@ -213,8 +213,8 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     const logs: string[] = [];
     w.on("console", (m) => logs.push(m.text()));
     await start.click();
+    // v4 (#342): sentuh kartu desain = langsung mulai (tanpa tombol Mulai Foto).
     await w.getByTestId("layout-card").filter({ hasText: "Bingkai Emas" }).click();
-    await w.getByRole("button", { name: /Mulai Foto/ }).click();
     await w.getByRole("button", { name: "Siap, mulai!" }).click();
     await expect(w.getByText("Siap-siap, gaya pertama!")).toBeVisible();
     await w.waitForTimeout(1500);
@@ -232,9 +232,8 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     // Pratinjau = render template engine (bukan kotak slot), tanpa harga.
     await expect(cards.locator("img")).toHaveCount(2, { timeout: 10_000 });
     await expect(cards.filter({ hasText: "Rp" })).toHaveCount(0);
-    await cards.filter({ hasText: "Bingkai Emas" }).click();
     await w.screenshot({ path: "test-results/designs-pick.png" });
-    await w.getByRole("button", { name: /Mulai Foto/ }).click();
+    await cards.filter({ hasText: "Bingkai Emas" }).click();
     await w.getByRole("button", { name: "Siap, mulai!" }).click();
     // Kalimat sebelum foto (#103): foto 1 dari 2, lalu foto terakhir. Suara ON tanpa file → tetap jalan.
     await expect(w.getByText("Siap-siap, gaya pertama!")).toBeVisible();

@@ -225,7 +225,7 @@ export const copy = {
   },
   design: {
     chooseTitle: "Pilih desain",
-    start: "Mulai Foto",
+    tapHint: "Sentuh desain yang kalian suka, foto langsung mulai.",
   },
   photobox: {
     steps: ["Layout", "Bayar", "Foto", "Cetak"],

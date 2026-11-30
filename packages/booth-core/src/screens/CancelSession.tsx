@@ -16,7 +16,7 @@ export function CancelButton({
   onClick,
 }: {
   disabled?: boolean;
-  /** Layar kertas (cek foto / filter): tombol kedua kecil di atas; tanpa ini = layar live view, kanan bawah (v4). */
+  /** Layar kertas (cek foto / filter): tombol kedua kecil kiri atas; tanpa ini = layar live view, kanan bawah (v4). */
   right?: boolean;
   onClick: () => void;
 }) {
@@ -26,8 +26,8 @@ export function CancelButton({
       small={right}
       disabled={disabled}
       // v4 (#342): live view = kanan bawah di samping Tunggu dulu (atas untuk cincin & info, wajah bebas);
-      // layar kertas = kanan atas (kiri atas dipakai logo), menjauhi hotspot crew 72 px di pojok.
-      className={`absolute z-20 ${right ? "top-10 right-[120px]" : "right-10 bottom-10"}`}
+      // layar kertas = kiri atas kolom isi (kerangka v4), jauh dari hotspot crew di pojok kanan atas.
+      className={`absolute z-20 ${right ? "top-14 left-24 portrait:left-12" : "right-10 bottom-10"}`}
       onClick={onClick}
     >
       <X size={right ? 26 : 32} strokeWidth={2} />

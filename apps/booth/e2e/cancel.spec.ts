@@ -65,10 +65,10 @@ test("batal sesi lewat konfirmasi, hitung mundur tertahan; perbesar foto di cek 
     await expect(w.getByRole("heading", { name: "Cek fotonya dulu" })).toBeVisible({
       timeout: 60_000,
     });
-    // Cek foto: kiri atas = logo tetra → Batal di kanan atas, tidak menutupi logo/judul.
+    // Cek foto (kerangka v4 #342): Batal kiri atas kolom isi, di atas judul, tidak menutupinya.
     await w.waitForTimeout(400); // animasi masuk layar
     const rvBox = await cancel.boundingBox();
-    expect((rvBox?.x ?? 0) > vw / 2).toBe(true);
+    expect((rvBox?.x ?? vw) < vw / 2).toBe(true);
     expect(
       overlap(rvBox, await w.getByRole("heading", { name: "Cek fotonya dulu" }).boundingBox()),
     ).toBe(false);

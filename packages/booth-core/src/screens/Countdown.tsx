@@ -13,15 +13,18 @@ export function ShotProgress({
   index,
   total,
   taken = false,
+  className = "absolute top-[94px] left-[calc(50%+132px)]",
 }: {
   index: number;
   total: number;
   /** Foto `index` sudah diambil (preview): segmennya terisi. */
   taken?: boolean;
+  /** Posisi; bawaan = kanan cincin hitung mundur. */
+  className?: string;
 }) {
   const current = taken ? index + 1 : index;
   return (
-    <Pill className="absolute top-[94px] left-[calc(50%+132px)]">
+    <Pill className={className}>
       {copy.countdown.progress(index + 1, total)}
       <span className="flex gap-1.5">
         {Array.from({ length: total }, (_, i) => (

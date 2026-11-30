@@ -247,12 +247,12 @@ export function BoothApp({
         {/* Stage (#178) belum mencetak: peringatan printer booth tidak relevan. */}
         {alert && !p.stage && (
           <p
-            className="absolute bottom-5 left-6 flex items-center gap-2.5 rounded-full border-2 border-ink bg-white px-4 py-1.5 text-xl font-semibold"
+            className="absolute bottom-6 left-6 flex h-12 items-center gap-3 rounded-full bg-surface px-5 text-[20px] font-medium text-graphite shadow-soft"
             role="status"
             data-testid="printer-alert"
           >
             <span
-              className={`size-2.5 rounded-full border-[1.5px] border-ink ${alert.ok ? "bg-mint" : "bg-coral-strong"}`}
+              className={`size-3 rounded-full ${alert.ok ? "bg-sage-deep" : "bg-blush-deep"}`}
             />
             {alert.message}
           </p>

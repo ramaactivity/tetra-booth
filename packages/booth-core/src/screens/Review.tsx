@@ -1,9 +1,8 @@
-import { Button } from "@tetra/ui";
-import { ArrowRight, Focus, Maximize2, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, Focus, Maximize2, RotateCcw, X } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { copy } from "../copy";
 import type { Photo } from "../session";
-import { Logo } from "../ui";
+import { V4Button } from "../v4";
 
 export function Review({
   photos,
@@ -39,24 +38,20 @@ export function Review({
   };
   const big = zoom === null ? null : photos[zoom];
   return (
-    <main className="flex h-full w-full flex-col bg-paper px-24 py-16 portrait:px-12">
-      <div className="flex h-[62px] items-center">
-        <Logo />
-      </div>
-      <div className="mt-9 flex items-end justify-between gap-8 portrait:flex-col portrait:items-start">
-        <h1 className="text-[72px] font-extrabold tracking-[-0.035em]">{copy.review.title}</h1>
-        {retakeMax > 0 && (
-          <p className="flex items-center gap-2 rounded-[18px] border-2 border-dashed border-ink bg-sky px-6 py-4 text-2xl font-semibold whitespace-nowrap">
-            <RotateCcw size={22} strokeWidth={2.5} />
-            {copy.review.rule(retakeMax)}
-          </p>
-        )}
-      </div>
+    <main className="flex h-full w-full flex-col bg-canvas px-24 pt-14 pb-[200px] text-graphite portrait:px-12">
+      {/* Baris kosong setinggi tombol Batal (kiri atas, SessionRunner) — kerangka layar kertas v4. */}
+      <div className="h-[72px] shrink-0" />
+      <h1 className="mt-14 text-[84px] leading-[1.02] font-semibold tracking-[-0.035em]">
+        {copy.review.title}
+      </h1>
+      {retakeMax > 0 && (
+        <p className="mt-4 text-[32px] text-graphite-2">{copy.review.rule(retakeMax)}</p>
+      )}
       {/* Tiap sel = container ukuran; kartu 3:2 + tombol Ulangi (92 px + jarak 26 px) selalu muat di lebar
           maupun tinggi sel, berapa pun jumlah foto (1 foto dulu meluap ke bawah dan menutupi tombol). */}
       <div
         style={{ "--n": photos.length } as CSSProperties}
-        className="grid min-h-0 flex-1 auto-rows-[minmax(0,1fr)] grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-10 py-8 portrait:grid-cols-2"
+        className="grid min-h-0 flex-1 auto-rows-[minmax(0,1fr)] grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-10 pt-12 portrait:grid-cols-2"
       >
         {photos.map((p, i) => {
           const used = retakesUsed[i] ?? 0;
@@ -74,41 +69,43 @@ export function Review({
                   disabled={!p}
                   onClick={() => open(i)}
                   style={{ aspectRatio: a }}
-                  className="layered relative block w-full cursor-zoom-in overflow-hidden rounded-[20px] border-[2.5px] border-ink bg-neutral p-0 text-left [--under:#fff]"
+                  className="relative block w-full cursor-zoom-in overflow-hidden rounded-3xl bg-press p-0 text-left shadow-soft"
                 >
                   {p && <img src={p.url} alt="" className="h-full w-full object-cover" />}
-                  <span className="absolute top-3.5 left-3.5 flex size-[46px] items-center justify-center rounded-full border-2 border-ink bg-white text-xl font-extrabold">
+                  <span className="absolute top-4 left-4 grid size-12 place-items-center rounded-full bg-surface text-[24px] font-medium shadow-soft">
                     {i + 1}
                   </span>
                   {blurry[i] && (
                     <span
                       data-testid="blurry-badge"
-                      className="absolute top-3.5 right-3.5 flex items-center gap-2 rounded-full border-2 border-ink bg-peach px-4 py-1.5 text-xl font-bold"
+                      className="absolute top-4 right-4 flex h-12 items-center gap-2 rounded-full bg-blush-soft px-5 text-[24px] font-medium text-blush-deep"
                     >
                       <Focus size={20} strokeWidth={2.5} />
                       {copy.review.blurry}
                     </span>
                   )}
                   {p && (
-                    <span className="absolute right-3.5 bottom-3.5 flex size-[46px] items-center justify-center rounded-full border-2 border-ink bg-white">
-                      <Maximize2 size={22} strokeWidth={2.5} />
+                    <span className="absolute right-4 bottom-4 grid size-12 place-items-center rounded-full bg-surface shadow-soft">
+                      <Maximize2 size={22} strokeWidth={2} />
                     </span>
                   )}
                 </button>
                 {used < retakeMax ? (
-                  <Button
-                    variant={blurry[i] ? "primary" : "plain"}
-                    className={`h-[92px] rounded-[22px] text-[26px] ${blurry[i] ? "" : "bg-white!"}`}
+                  <V4Button
+                    kind="secondary"
+                    // Foto buram: tombol Ulangi disorot cream (bukan tombol utama kedua di layar).
+                    className={blurry[i] ? "bg-cream! shadow-none!" : ""}
                     onClick={() => onRetake(i)}
                   >
-                    <RotateCcw size={24} strokeWidth={2.5} />
+                    <RotateCcw size={28} strokeWidth={2} />
                     {copy.review.retake}
-                  </Button>
+                  </V4Button>
                 ) : (
                   used > 0 && (
-                    <div className="flex h-[92px] items-center justify-center rounded-[22px] border-[2.5px] border-dashed border-[#9a9892] text-2xl font-bold text-[#7a7873]">
+                    <p className="flex h-24 items-center justify-center gap-2 text-[24px] text-graphite-2">
+                      <Check size={26} strokeWidth={2} className="text-sage-deep" />
                       {copy.review.retaken(used, retakeMax)}
-                    </div>
+                    </p>
                   )
                 )}
               </div>
@@ -116,11 +113,11 @@ export function Review({
           );
         })}
       </div>
-      <div className="flex justify-end">
-        <Button className="h-[108px] w-[520px] rounded-3xl text-[32px]" onClick={onNext}>
+      <div className="absolute right-10 bottom-[72px]">
+        <V4Button onClick={onNext}>
           {copy.review.next}
-          <ArrowRight size={32} strokeWidth={2.5} />
-        </Button>
+          <ArrowRight size={36} strokeWidth={2} />
+        </V4Button>
       </div>
       {big && zoom !== null && (
         // `fixed` di dalam Stage yang diskalakan = selebar kanvas Stage, bukan jendela: ukur pakai cqw/cqh (vw/vh
@@ -129,7 +126,7 @@ export function Review({
           <button
             type="button"
             aria-label={copy.review.back}
-            className="absolute inset-0 bg-ink/85"
+            className="absolute inset-0 bg-graphite/85"
             onClick={close}
           />
           <div
@@ -137,18 +134,14 @@ export function Review({
               aspectRatio: aspects[zoom] ?? 1.5,
               width: `min(100cqw, calc(88cqh * ${aspects[zoom] ?? 1.5}))`,
             }}
-            className="pointer-events-none relative overflow-hidden rounded-[20px] border-[2.5px] border-white"
+            className="pointer-events-none relative overflow-hidden rounded-3xl shadow-float"
           >
             <img src={big.url} alt="" className="h-full w-full object-cover" />
           </div>
-          <Button
-            variant="plain"
-            className="absolute top-10 right-10 h-[88px] rounded-[22px] bg-white! px-8 text-[28px]"
-            onClick={close}
-          >
-            <X size={28} strokeWidth={2.5} />
+          <V4Button kind="live" className="absolute top-10 right-10" onClick={close}>
+            <X size={30} strokeWidth={2} />
             {copy.review.close}
-          </Button>
+          </V4Button>
         </div>
       )}
     </main>

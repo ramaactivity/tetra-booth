@@ -1,37 +1,32 @@
 import type { EventDesign } from "@tetra/shared";
-import { Button } from "@tetra/ui";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 import { rupiahShort } from "../format";
-import { Done, Logo } from "../ui";
+import { V4Button } from "../v4";
 
 /** Tamu pergi tanpa memilih → kembali ke attract. */
 export const LAYOUT_IDLE_MS = 60_000;
 const t = copy.photobox;
 
-/** Stepper photobox (A2): Layout · Bayar · Foto · Cetak. */
+/** Stepper photobox (A2), v4: label + segmen tipis. */
 export function PhotoboxSteps({ current }: { current: number }) {
   return (
-    <div className="flex items-start">
+    <ol className="flex items-center gap-6 text-[24px] font-medium">
       {t.steps.map((label, i) => (
-        <div key={label} className="flex items-start">
-          {i > 0 && <span className="mt-[22px] w-[88px] border-t-[3px] border-dashed border-ink" />}
-          <div className="flex w-[88px] flex-col items-center gap-2 text-[18px] font-semibold">
-            {i < current ? (
-              <Done size={44} />
-            ) : (
-              <span
-                className={`flex size-11 items-center justify-center rounded-full border-2 border-ink text-lg font-bold ${i === current ? "bg-ink text-white" : "bg-white"}`}
-              >
-                {i + 1}
-              </span>
-            )}
-            {label}
-          </div>
-        </div>
+        <li
+          key={label}
+          className={`flex items-center gap-3 ${i === current ? "text-graphite" : "text-graphite-2"}`}
+        >
+          <span
+            className={`grid size-10 place-items-center rounded-full text-[20px] ${i < current ? "bg-sage-deep text-white" : i === current ? "bg-graphite text-white" : "bg-press"}`}
+          >
+            {i < current ? <Check size={20} strokeWidth={2.5} /> : i + 1}
+          </span>
+          {label}
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
 
@@ -46,12 +41,12 @@ function Mini({ layout }: { layout: EventDesign["layout"] }) {
   return (
     <div
       style={{ width: width * scale, height: height * scale }}
-      className="relative bg-white shadow-[0_18px_40px_-18px_rgba(29,29,27,0.45)] ring-2 ring-ink"
+      className="relative rounded-md bg-print shadow-float"
     >
       {layout.slots.map((s) => (
         <div
           key={s.id}
-          className="stripes absolute"
+          className="absolute rounded-lg bg-press"
           style={{ left: s.x * scale, top: s.y * scale, width: s.w * scale, height: s.h * scale }}
         />
       ))}
@@ -90,92 +85,87 @@ export function LayoutSelect({
   }, [picked]);
   const chosen = layouts.find((l) => l.id === picked);
   const many = layouts.length > 3;
+  // Mode event (mockup v4 02): sentuh kartu = langsung mulai. Photobox tetap pilih dulu lalu bayar.
+  const tap = (id: string) => (design ? onChoose(id) : setPicked(id));
   return (
-    <main className="flex h-full w-full flex-col gap-6 bg-paper px-[100px] py-12 portrait:px-12">
-      <header className="flex items-center justify-between">
-        <Logo />
+    <main className="relative flex h-full w-full flex-col bg-canvas px-24 pt-14 pb-[200px] text-graphite portrait:px-12">
+      <div className="flex h-[72px] shrink-0 items-center justify-between">
+        <V4Button kind="secondary" small onClick={onBack}>
+          <ArrowLeft size={26} strokeWidth={2} />
+          {t.back}
+        </V4Button>
         {!design && <PhotoboxSteps current={0} />}
-        <span className="w-[180px]" />
-      </header>
-      <div className="flex flex-col gap-3 text-center">
-        <h1 className="text-[72px] leading-none font-extrabold tracking-[-0.045em]">
-          {design ? copy.design.chooseTitle : t.chooseTitle}
-        </h1>
-        <p className="text-[28px] font-medium text-text-2">{picked ? t.pickedHint : t.pickHint}</p>
       </div>
+      <h1 className="mt-14 text-[84px] leading-[1.02] font-semibold tracking-[-0.035em]">
+        {design ? copy.design.chooseTitle : t.chooseTitle}
+      </h1>
+      <p className="mt-4 text-[32px] text-graphite-2">
+        {design ? copy.design.tapHint : picked ? t.pickedHint : t.pickHint}
+      </p>
       <div
-        className={`flex min-h-0 flex-1 items-center gap-12 px-4 py-4 ${many ? "snap-x overflow-x-auto" : "justify-center"} portrait:flex-wrap portrait:justify-center portrait:overflow-y-auto`}
+        className={`flex min-h-0 flex-1 items-center gap-10 pt-10 ${many ? "snap-x overflow-x-auto" : ""} portrait:flex-wrap portrait:justify-center portrait:overflow-y-auto`}
       >
         {layouts.map((l) => {
-          const on = picked === l.id;
-          const dim = picked !== null && !on;
+          const on = picked === l.id && !design;
           return (
             <button
               key={l.id}
               type="button"
               data-testid="layout-card"
               aria-pressed={on}
-              onClick={() => setPicked(l.id)}
-              style={{ ["--under" as string]: on ? "var(--mint)" : "#fff" }}
-              className={`pressable layered relative flex shrink-0 snap-center flex-col items-center gap-6 rounded-[32px] border-ink px-8 pt-8 pb-6 transition-[transform,opacity] duration-200 [--lx:10px] ${on ? "-translate-y-2 border-[4px] bg-mint-soft" : "border-[2.5px] bg-white"} ${dim ? "opacity-55" : ""}`}
+              onClick={() => tap(l.id)}
+              className={`relative flex shrink-0 snap-center items-center gap-10 rounded-[40px] p-5 pr-12 text-left transition-transform duration-150 active:scale-[0.98] ${on ? "bg-sage shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
             >
-              {on && <Done size={60} className="absolute -top-5 -right-5" />}
               <div
-                className="flex items-center justify-center"
-                style={{ width: PREVIEW_W, height: PREVIEW_H }}
+                className="grid shrink-0 place-items-center rounded-[28px] bg-sage p-6"
+                style={{ width: PREVIEW_W + 48, height: PREVIEW_H + 48 }}
               >
                 {preview?.[l.id] ? (
                   <img
                     src={preview[l.id]}
                     alt=""
                     style={{ maxWidth: PREVIEW_W, maxHeight: PREVIEW_H }}
-                    className="bg-white object-contain shadow-[0_18px_40px_-18px_rgba(29,29,27,0.45)] ring-2 ring-ink"
+                    className="rounded-md bg-print object-contain shadow-float"
                   />
                 ) : (
                   <Mini layout={l.layout} />
                 )}
               </div>
-              <div className="flex w-full max-w-[440px] items-end justify-between gap-4 text-left">
-                <div className="min-w-0">
-                  <div className="line-clamp-2 text-[32px] leading-tight font-extrabold tracking-[-0.02em]">
-                    {l.name}
-                  </div>
-                  <div className="mt-1 text-[22px] text-text-2">
-                    {copy.photobox.photos(l.layout.slots.length)} · {l.info.split("·")[0]?.trim()}
-                  </div>
+              <div className="w-[300px] min-w-0">
+                <div className="line-clamp-2 text-[40px] leading-[1.15] font-semibold tracking-[-0.015em]">
+                  {l.name}
+                </div>
+                <div className="mt-2 text-[24px] text-graphite-2">
+                  {copy.photobox.photos(l.layout.slots.length)}
                 </div>
                 {l.price !== undefined && (
-                  <span className="shrink-0 rounded-full border-2 border-ink bg-white px-4 py-1 text-[28px] font-extrabold">
+                  <div className="mt-6 inline-flex h-14 items-center rounded-full bg-cream px-6 text-[32px] font-semibold">
                     {rupiahShort(l.price)}
-                  </span>
+                  </div>
                 )}
               </div>
+              {on && (
+                <span className="absolute top-6 right-6 grid size-14 place-items-center rounded-full bg-sage-deep text-white">
+                  <Check size={30} strokeWidth={2.5} />
+                </span>
+              )}
             </button>
           );
         })}
       </div>
-      <footer className="flex items-center justify-between gap-10">
-        <Button
-          variant="secondary"
-          className="h-[104px] rounded-[26px] px-20 text-[34px]"
-          onClick={onBack}
-        >
-          <ArrowLeft size={34} strokeWidth={2.5} /> {t.back}
-        </Button>
-        <Button
-          className="h-[104px] max-w-[760px] flex-1 rounded-[26px] text-[34px]"
-          disabled={!chosen}
-          onClick={() => chosen && onChoose(chosen.id)}
-        >
-          <span className="truncate">
-            {design ? copy.design.start : t.toPayment}
-            {chosen && layouts.length > 1 && (
-              <span className="font-semibold"> · {chosen.name}</span>
-            )}
-          </span>
-          <ArrowRight size={34} strokeWidth={2.5} className="shrink-0" />
-        </Button>
-      </footer>
+      {!design && (
+        <div className="absolute right-10 bottom-[72px]">
+          <V4Button disabled={!chosen} onClick={() => chosen && onChoose(chosen.id)}>
+            <span className="max-w-[640px] truncate">
+              {t.toPayment}
+              {chosen && layouts.length > 1 && (
+                <span className="font-normal"> · {chosen.name}</span>
+              )}
+            </span>
+            <ArrowRight size={36} strokeWidth={2} className="shrink-0" />
+          </V4Button>
+        </div>
+      )}
     </main>
   );
 }

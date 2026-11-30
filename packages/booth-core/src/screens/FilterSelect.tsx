@@ -1,9 +1,8 @@
 import { PHOTO_FILTERS } from "@tetra/shared";
-import { Button } from "@tetra/ui";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import { copy } from "../copy";
-import { Done, Logo } from "../ui";
+import { V4Button } from "../v4";
 
 /**
  * Pilih filter foto (#116): foto pertama tamu dengan tiap filter yang ditawarkan event (+ Normal). Pratinjau
@@ -30,12 +29,13 @@ export function FilterSelect({
     onPick(id);
   };
   return (
-    <main className="flex h-full w-full flex-col gap-10 bg-paper px-[100px] py-16 portrait:px-12">
-      <Logo />
-      <h1 className="text-[84px] leading-none font-extrabold tracking-[-0.045em]">
+    <main className="flex h-full w-full flex-col bg-canvas px-24 pt-14 pb-[200px] text-graphite portrait:px-12">
+      {/* Baris setinggi tombol Batal kiri atas (SessionRunner), kerangka layar kertas v4. */}
+      <div className="h-[72px] shrink-0" />
+      <h1 className="mt-14 text-[84px] leading-[1.02] font-semibold tracking-[-0.035em]">
         {copy.filter.title}
       </h1>
-      <div className="grid flex-1 grid-cols-3 content-center gap-8 portrait:grid-cols-2">
+      <div className="grid flex-1 grid-cols-3 content-center gap-10 portrait:grid-cols-2">
         {options.map((f) => {
           const on = picked === f.id;
           return (
@@ -45,35 +45,35 @@ export function FilterSelect({
               data-testid="filter-card"
               aria-pressed={on}
               onClick={() => pick(f.id)}
-              style={{ ["--under" as string]: on ? "var(--mint)" : "#fff" }}
-              className={`pressable layered relative flex flex-col gap-4 rounded-[28px] border-[2.5px] border-ink p-5 [--lx:10px] ${on ? "bg-mint-soft" : "bg-white"}`}
+              className={`relative flex flex-col gap-5 rounded-[40px] p-5 text-left transition-transform duration-150 active:scale-[0.98] ${on ? "bg-sage shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
             >
-              {on && <Done size={48} className="absolute top-4 right-4 z-10" />}
+              {on && (
+                <span className="absolute top-8 right-8 z-10 grid size-14 place-items-center rounded-full bg-sage-deep text-white">
+                  <Check size={30} strokeWidth={2.5} />
+                </span>
+              )}
               <img
                 src={photoUrl}
                 alt=""
                 style={{ filter: f.css }}
-                className="aspect-[3/2] w-full rounded-[18px] border-2 border-ink object-cover"
+                className="aspect-[3/2] w-full rounded-3xl object-cover"
               />
-              <span className="text-[30px] font-extrabold tracking-[-0.02em]">{f.label}</span>
+              <span className="px-3 pb-2 text-[40px] font-semibold tracking-[-0.015em]">
+                {f.label}
+              </span>
             </button>
           );
         })}
       </div>
-      <div className="flex items-center justify-between gap-8">
-        <Button
-          variant="secondary"
-          className="h-[104px] rounded-[26px] px-12 text-[30px]"
-          onClick={onBack}
-        >
-          <ArrowLeft size={30} strokeWidth={2.5} /> {copy.filter.back}
-        </Button>
-        <Button
-          className="h-[104px] rounded-[26px] px-16 text-[34px]"
-          onClick={() => onChoose(picked)}
-        >
-          {copy.filter.next} <ArrowRight size={34} strokeWidth={2.5} />
-        </Button>
+      <div className="absolute right-10 bottom-[72px] flex items-center gap-5">
+        <V4Button kind="secondary" onClick={onBack}>
+          <ArrowLeft size={32} strokeWidth={2} />
+          {copy.filter.back}
+        </V4Button>
+        <V4Button onClick={() => onChoose(picked)}>
+          {copy.filter.next}
+          <ArrowRight size={36} strokeWidth={2} />
+        </V4Button>
       </div>
     </main>
   );

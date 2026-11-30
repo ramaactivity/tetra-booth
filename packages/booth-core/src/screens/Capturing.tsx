@@ -1,7 +1,12 @@
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { copy } from "../copy";
+import { ShotProgress } from "./Countdown";
 
-/** "Cekrek!" di layar putih (A5b); kalau foto belum datang setelah 3 detik (mis. hot folder), beri tahu tamu (W-017). */
+/**
+ * "Cekrek!" (A5b, v4 mockup 05A): layar memutih lembut, cincin hitung mundur di tengah atas berubah jadi centang.
+ * Kalau foto belum datang setelah 3 detik (mis. hot folder), beri tahu tamu (W-017).
+ */
 export function Capturing({ index, total }: { index: number; total: number }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -9,17 +14,16 @@ export function Capturing({ index, total }: { index: number; total: number }) {
     return () => clearTimeout(t);
   }, []);
   return (
-    <main className="absolute inset-0 flex animate-[fade_150ms_ease-out] items-center justify-center overflow-hidden bg-white">
-      <div className="absolute size-[1100px] rounded-full border-2 border-[#edece8]" />
-      <div className="absolute size-[800px] rounded-full border-2 border-[#edece8]" />
-      <p className="absolute inset-x-0 top-12 text-center text-[28px] font-bold">
-        {copy.countdown.progress(index + 1, total)}
-      </p>
-      <div className="layered relative rounded-[48px] border-4 border-ink bg-butter px-24 py-10 text-[200px] font-extrabold tracking-[-0.05em] [--lb:4px] [--lx:16px] [--under:#fff] portrait:text-[140px]">
-        {copy.countdown.snap}
+    <main className="absolute inset-0 flex animate-[fade_120ms_ease-out] items-center justify-center overflow-hidden bg-surface text-graphite">
+      <div className="absolute top-[22px] left-1/2 grid size-[216px] -translate-x-1/2 place-items-center rounded-full bg-sage">
+        <Check size={96} strokeWidth={2.25} className="text-sage-deep" />
       </div>
+      <ShotProgress index={index} total={total} taken />
+      <p className="animate-[tick_300ms_ease-out] text-[176px] leading-[0.94] font-semibold tracking-[-0.045em] portrait:text-[128px]">
+        {copy.countdown.snap}
+      </p>
       {slow && (
-        <p className="absolute inset-x-0 bottom-16 animate-[fade_200ms_ease-out] text-center text-[28px] font-semibold text-text-2">
+        <p className="absolute bottom-16 left-1/2 flex h-[72px] -translate-x-1/2 animate-[fade_200ms_ease-out] items-center rounded-full bg-press px-9 text-[32px] whitespace-nowrap text-graphite-2">
           {copy.countdown.waiting}
         </p>
       )}

@@ -14,17 +14,22 @@ export function PhotoPreview({
   cheer?: string;
 }) {
   return (
-    <main className="relative flex h-full w-full items-center justify-center bg-paper px-24 pt-40 pb-24">
-      <ShotProgress index={index} total={total} taken />
+    <main className="relative flex h-full w-full items-center justify-center bg-canvas px-24 pt-44 pb-24">
+      <ShotProgress
+        index={index}
+        total={total}
+        taken
+        className="absolute top-14 left-1/2 -translate-x-1/2"
+      />
       {cheer && (
-        <p className="absolute right-24 bottom-20 z-10 -rotate-3 animate-[tick_300ms_ease-out] rounded-[28px] border-[3px] border-ink bg-mint px-10 py-4 text-[56px] leading-none font-extrabold">
+        <p className="absolute right-20 bottom-20 z-10 flex h-[120px] animate-[tick_300ms_ease-out] items-center rounded-full bg-cream px-14 text-[56px] font-semibold tracking-[-0.025em] text-graphite shadow-soft">
           {cheer}
         </p>
       )}
       <img
         src={url}
         alt=""
-        className="layered max-h-full max-w-full animate-[fade_200ms_ease-out] rounded-[20px] border-[2.5px] border-ink bg-white"
+        className="max-h-full max-w-full animate-[fade_200ms_ease-out] rounded-3xl bg-surface shadow-float"
       />
     </main>
   );
