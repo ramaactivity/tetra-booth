@@ -36,4 +36,15 @@ export const files = {
     for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
   },
+  /** Nama isi folder; folder belum ada = kosong. */
+  list: async (path: string): Promise<string[]> =>
+    Filesystem.readdir({ path, directory: Directory.Data }).then(
+      (r) => r.files.map((f) => f.name),
+      // Hanya "folder belum ada" yang berarti kosong; error lain diteruskan, bukan ditelan.
+      (e: unknown) =>
+        /not exist|does not exist|no such/i.test(String((e as Error)?.message))
+          ? []
+          : Promise.reject(e),
+    ),
+  remove: (path: string) => Filesystem.rmdir({ path, directory: Directory.Data, recursive: true }),
 };

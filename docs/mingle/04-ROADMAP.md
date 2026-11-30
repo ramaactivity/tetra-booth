@@ -28,10 +28,11 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 - [x] Mockup M01–M05 disetujui Rama sebelum dikode (`02-DESIGN-NOTES.md`). _(30 Nov 2026: landscape disetujui sebagai MVP, nilai Rama 8/10 setelah 4 putaran (6,5 → 7 → 7,5 → 8). Sumber: `docs/design/mingle/Tetra Mingle M01-M05.html` + `screenshots/`. Portrait, foto contoh resolusi tinggi, dan pengembangan lanjutan menyusul.)_
 
 ## MG3 — Alur Mingle offline
-- [ ] M03 panduan sambung kamera per merek + label "Teruji Tetra"/"Didukung, belum diuji".
-- [ ] M04 live view MJPEG + bingkai frame di atasnya + strip status fotografer.
-- [ ] Jepret dari tombol kamera → `template-engine` render (variabel `{pickup_code}`) → M05 hasil + QR + nomor pendek → kembali ke live view.
-- [ ] Simpan sesi & aset ke SQLite dalam satu transaksi; tidak ada langkah yang menunggu jaringan.
+- [x] M03 panduan sambung kamera per merek + label "Teruji Tetra"/"Didukung, belum diuji". _(30 Nov 2026, dengan kamera simulasi — DECISIONS #334)_
+- [ ] M04 live view MJPEG + bingkai frame di atasnya + strip status fotografer. _(30 Nov 2026: layar jadi sesuai mockup v3 dengan frame live view dari kamera simulasi; aliran MJPEG native menyusul di MG3 bagian 2.)_
+- [x] Jepret dari tombol kamera → `template-engine` render (variabel `{pickup_code}`) → M05 hasil + QR + nomor pendek → kembali ke live view. _(30 Nov 2026, rana kamera simulasi; jepretan diantrekan)_
+- [x] Simpan sesi & aset ke SQLite dalam satu transaksi; tidak ada langkah yang menunggu jaringan. _(30 Nov 2026: folder sesi + manifest ditulis terakhir, bukan SQLite — DECISIONS #334)_
+- [ ] **MG3 bagian 2:** plugin kamera native (`packages/capacitor-ptp-camera`: libgphoto2 + JNI MG1, live view MJPEG localhost, foto tombol kamera ditulis native ke folder sesi) menggantikan kamera simulasi; butuh Pad 6 + kamera untuk dibuktikan.
 
 **Selesai jika:** 100 jepretan beruntun tanpa internet di Pad 6, jumlah sesi = jumlah jepretan, jepret → hasil ≤ 3 detik.
 

@@ -1,0 +1,162 @@
+import { ArrowUp, BatteryMedium, Camera as CameraIcon, UserCog } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { MingleEvent } from "../bundle";
+import type { CameraInfo, MingleCamera } from "../camera";
+import { copy } from "../copy";
+
+const t = copy.live;
+
+/** Persen baterai tablet (Battery Status API di WebView Android); tidak tersedia = tidak ditampilkan. */
+function useBattery() {
+  const [pct, setPct] = useState<number | null>(null);
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      getBattery?: () => Promise<{
+        level: number;
+        addEventListener(e: string, f: () => void): void;
+      }>;
+    };
+    void nav.getBattery?.().then((b) => {
+      const on = () => setPct(Math.round(b.level * 100));
+      on();
+      b.addEventListener("levelchange", on);
+    });
+  }, []);
+  return pct;
+}
+
+/**
+ * M04: live view penuh layar menghadap tamu (mockup v3, DECISIONS #331). Sudut putih = area cetak, stiker nama
+ * acara di kiri bawah, tab "Lihat ke kamera" menunjuk lensa, tumpukan foto terakhir; kontrol fotografer di tepi.
+ */
+export function Live({
+  camera,
+  info,
+  event,
+  recent,
+  count,
+  composing,
+  onShoot,
+  onCrew,
+}: {
+  camera: MingleCamera;
+  info: CameraInfo;
+  event: MingleEvent;
+  /** Object URL hasil cetak terakhir (maks. 3), terbaru dulu. */
+  recent: string[];
+  count: number;
+  composing: boolean;
+  onShoot: () => void;
+  onCrew: () => void;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const battery = useBattery();
+
+  useEffect(() => {
+    const c = ref.current;
+    const g = c?.getContext("2d");
+    if (!c || !g) return;
+    void camera.startLiveView(({ source, width, height }) => {
+      // Isi penuh layar (cover), sama seperti potongan bingkai cetak 3:2 di layar 16:10.
+      const s = Math.max(c.width / width, c.height / height);
+      const w = width * s;
+      const h = height * s;
+      g.drawImage(source, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    });
+    return () => void camera.stopLiveView();
+  }, [camera]);
+
+  const corner = "absolute size-11 border-white/90";
+  return (
+    <section className="absolute inset-0 overflow-hidden bg-ink" data-screen="live">
+      <canvas ref={ref} width={1280} height={800} className="absolute inset-0 size-full" />
+      <span className={`${corner} top-6 left-10 rounded-tl-[10px] border-t-4 border-l-4`} />
+      <span className={`${corner} top-6 right-10 rounded-tr-[10px] border-t-4 border-r-4`} />
+      <span className={`${corner} bottom-6 left-10 rounded-bl-[10px] border-b-4 border-l-4`} />
+      <span className={`${corner} right-10 bottom-6 rounded-br-[10px] border-r-4 border-b-4`} />
+
+      <div className="layered absolute -top-[3px] left-1/2 flex h-[66px] -translate-x-1/2 items-center gap-3 rounded-b-3xl border-[3px] border-t-0 border-ink bg-butter pt-1 pr-[30px] pl-[22px] text-[23px] font-extrabold tracking-[-0.015em] [--lb:3px] [--lx:6px]">
+        <ArrowUp size={24} strokeWidth={3} />
+        {t.look}
+      </div>
+
+      <div className="absolute top-[22px] left-[100px] flex items-center gap-2.5">
+        <button
+          type="button"
+          aria-label={t.crew}
+          onClick={onCrew}
+          className="grid size-[52px] place-items-center rounded-full border-[2.5px] border-ink bg-lavender"
+        >
+          <UserCog size={22} strokeWidth={2.25} />
+        </button>
+        <span className="flex h-11 items-center gap-4 rounded-full bg-ink/80 px-4 text-[15px] font-bold text-paper">
+          <span className="flex items-center gap-1.5">
+            <CameraIcon size={16} strokeWidth={2.25} />
+            {info.model}
+          </span>
+          {battery !== null && (
+            <span className="flex items-center gap-1.5">
+              <BatteryMedium size={16} strokeWidth={2.25} />
+              {battery}%
+            </span>
+          )}
+          <span className="font-mono">{t.photos(count)}</span>
+        </span>
+      </div>
+
+      <div className="layered absolute bottom-12 left-16 origin-bottom-left -rotate-[2.5deg] rounded-[26px] border-[3px] border-ink bg-white pt-3.5 pr-6 pb-4 pl-5 [--lb:3px] [--lx:10px] [--under:var(--lavender)]">
+        {event.tagline && (
+          <span className="inline-flex h-8 items-center gap-2 rounded-full border-[2.5px] border-ink pr-[13px] pl-1.5 text-[15px] font-bold">
+            <i className="size-5 rounded-full border-[2.5px] border-ink bg-lavender" />
+            {event.tagline}
+          </span>
+        )}
+        <b className="mt-2 block max-w-[520px] truncate text-[46px] leading-[.95] font-extrabold tracking-[-0.05em]">
+          {event.name}
+        </b>
+        <span className="mt-1.5 block font-mono text-base text-text-2">{event.date}</span>
+      </div>
+
+      {recent.length > 0 && (
+        <div className="absolute right-[132px] bottom-[54px] size-[150px]">
+          {recent
+            .slice(0, 3)
+            .reverse()
+            .map((url, i, all) => (
+              <span
+                key={url}
+                className={`absolute w-[132px] rounded-lg border-[2.5px] border-ink bg-white p-[7px] pb-[22px] ${i === all.length - 1 ? "layered [--lx:6px]" : ""}`}
+                style={{
+                  right: 4 + i * 6,
+                  bottom: 26 - i * 11,
+                  rotate: `${[9, -6, 2][i + 3 - all.length]}deg`,
+                }}
+              >
+                <img
+                  src={url}
+                  alt=""
+                  className="block aspect-[3/2] w-full rounded-[3px] object-cover"
+                />
+              </span>
+            ))}
+        </div>
+      )}
+
+      {composing && (
+        <span className="absolute top-1/2 left-1/2 -translate-1/2 rounded-full border-[2.5px] border-ink bg-paper px-6 py-3 text-xl font-extrabold">
+          {t.composing}
+        </span>
+      )}
+
+      <button
+        type="button"
+        aria-label={t.shoot}
+        onClick={onShoot}
+        disabled={composing}
+        className="layered absolute top-1/2 right-[30px] grid size-[84px] -translate-y-1/2 place-items-center rounded-full border-[3px] border-ink bg-paper [--lb:3px] [--lx:6px]"
+      >
+        <span className="size-[58px] rounded-full border-[3px] border-ink bg-white" />
+      </button>
+    </section>
+  );
+}

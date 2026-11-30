@@ -1,7 +1,7 @@
 import { loadEvent } from "@tetra/booth-core";
 import { files, kv } from "@tetra/platform-capacitor";
-import { EventBundleSchema } from "@tetra/shared";
-import { cpuCanvas, type RenderContext, render } from "@tetra/template-engine";
+import { EventBundleSchema, type LayoutSpec } from "@tetra/shared";
+import { cpuCanvas, type ImageLike, type RenderContext, render } from "@tetra/template-engine";
 import { ApiError, api } from "./api";
 
 const dir = (id: string) => `events/${id}/bundle`;
@@ -59,30 +59,60 @@ function samplePhoto(w: number, h: number) {
   return c;
 }
 
+/** Acara aktif siap render: bundle + gambar/font termuat + layout Mingle. */
+export type MingleEvent = {
+  id: string;
+  name: string;
+  tagline?: string | undefined;
+  date: string;
+  layout: LayoutSpec;
+  images: Record<string, ImageBitmap>;
+  ctx: RenderContext;
+};
+
 /**
- * Pratinjau hasil cetak Mingle lewat template-engine (aturan #2: satu renderer). Sampai frame khusus Mingle ada
- * (MG4, DECISIONS #333), dipakai desain Photo Stage (4R landscape satu foto) bila ada, selain itu layout utama.
+ * Muat acara dari bundle di tablet (offline). Sampai frame khusus Mingle ada (MG4, DECISIONS #333) dipakai desain
+ * Photo Stage (4R landscape satu foto) bila ada, selain itu layout utama; satu foto mengisi semua slot.
  */
-export async function previewUrl(id: string): Promise<string> {
+export async function loadMingleEvent(id: string): Promise<MingleEvent> {
   const raw = new TextDecoder().decode(await files.read(`${dir(id)}/config.json`));
   const bundle = EventBundleSchema.parse(JSON.parse(raw));
   const ev = await loadEvent(bundle, {
     asset: (_eventId, assetId) => files.read(`${dir(id)}/${bundle.assets[assetId] ?? ""}`),
   });
   const fonts = ev.render?.fonts ?? {};
-  const ctx: RenderContext = {
-    createCanvas: cpuCanvas,
-    fontFamily: (fontId) => fonts[fontId] ?? "Geist Variable",
+  return {
+    id,
+    name: ev.name,
+    tagline: ev.tagline,
+    date: ev.date,
+    layout: bundle.stageLayout ?? bundle.layout,
+    images: ev.render?.images ?? {},
+    ctx: { createCanvas: cpuCanvas, fontFamily: (fontId) => fonts[fontId] ?? "Geist Variable" },
   };
-  const layout = bundle.stageLayout ?? bundle.layout;
+}
+
+/** Render hasil cetak lewat template-engine (aturan #2: satu renderer). */
+export async function renderStrip(
+  ev: MingleEvent,
+  photo: ImageLike,
+  pickupCode?: string,
+): Promise<Blob> {
   const canvas = render(
-    layout,
+    ev.layout,
     {
-      photos: layout.slots.map((s) => samplePhoto(s.w, s.h)),
-      assets: ev.render?.images ?? {},
-      vars: { event_name: ev.name, date: ev.date },
+      photos: ev.layout.slots.map(() => photo),
+      assets: ev.images,
+      vars: { event_name: ev.name, date: ev.date, ...(pickupCode && { pickup_code: pickupCode }) },
     },
-    ctx,
+    ev.ctx,
   ) as OffscreenCanvas;
-  return URL.createObjectURL(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 }));
+  return canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+}
+
+/** Pratinjau M02: hasil cetak dengan foto contoh bergaris. */
+export async function previewUrl(id: string): Promise<string> {
+  const ev = await loadMingleEvent(id);
+  const s = ev.layout.slots[0];
+  return URL.createObjectURL(await renderStrip(ev, samplePhoto(s?.w ?? 1200, s?.h ?? 800)));
 }

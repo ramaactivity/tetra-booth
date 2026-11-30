@@ -1,21 +1,53 @@
+import { KeepAwake } from "@capacitor-community/keep-awake";
 import { Stage } from "@tetra/booth-core";
 import { kv } from "@tetra/platform-capacitor";
 import { PairResponse } from "@tetra/shared";
-import { useEffect, useState } from "react";
-import { copy } from "./copy";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { loadMingleEvent, type MingleEvent, renderStrip } from "./bundle";
+import { type CameraInfo, createSimulatedCamera } from "./camera";
+import { Camera } from "./screens/Camera";
 import { Events } from "./screens/Events";
-import { Pair as PairScreen } from "./screens/Pair";
-import { MINGLE_CANVAS, TopBar } from "./ui";
+import { Live } from "./screens/Live";
+import { Pair } from "./screens/Pair";
+import { Result } from "./screens/Result";
+import {
+  discardSession,
+  listSessions,
+  newManifest,
+  nextPickupCode,
+  requestPrint,
+  type SessionManifest,
+  saveSession,
+  stripUrl,
+} from "./sessions";
+import { MINGLE_CANVAS } from "./ui";
 
-/** Alur Mingle sebagai state machine eksplisit (konvensi CLAUDE.md). MG3 menambah kamera, live view, hasil. */
+/** Detik layar hasil sebelum kembali ke live view (events.settings.mingle.result_screen_sec di MG4). */
+const RESULT_SEC = 6;
+
+/** Alur Mingle sebagai state machine eksplisit (konvensi CLAUDE.md). */
 type Screen =
   | { name: "boot" }
   | { name: "pair" }
   | { name: "events"; device: PairResponse }
-  | { name: "camera"; device: PairResponse; eventName: string };
+  | { name: "camera"; device: PairResponse; event: MingleEvent }
+  | { name: "live"; device: PairResponse; event: MingleEvent; info: CameraInfo }
+  | {
+      name: "result";
+      device: PairResponse;
+      event: MingleEvent;
+      info: CameraInfo;
+      session: SessionManifest;
+      url: string;
+    };
 
 export function App() {
   const [screen, setScreen] = useState<Screen>({ name: "boot" });
+  // ponytail: kamera simulasi sampai plugin libgphoto2 native (MG3 bagian 2) tersambung.
+  const camera = useMemo(() => createSimulatedCamera(), []);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [count, setCount] = useState(0);
+  const [composing, setComposing] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -24,39 +56,118 @@ export function App() {
     })();
   }, []);
 
+  // Layar tetap menyala selama live view & hasil (02-DESIGN-NOTES aturan 7).
+  const shooting = screen.name === "live" || screen.name === "result";
+  useEffect(() => {
+    if (!shooting) return;
+    void KeepAwake.keepAwake().catch(() => {});
+    return () => void KeepAwake.allowSleep().catch(() => {});
+  }, [shooting]);
+
+  // Jepretan dari tombol kamera / layar → render (template-engine) → simpan lokal → M05. Tanpa jaringan.
+  // Jepretan diantrekan, tidak pernah ditolak: rana boleh ditekan lagi saat foto sebelumnya masih disimpan.
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const process = useCallback(async (photo: Blob) => {
+    const s = screenRef.current;
+    if (s.name !== "live" && s.name !== "result") return;
+    setComposing(true);
+    const bitmap = await createImageBitmap(photo);
+    const pickupCode = await nextPickupCode(s.event.id, s.device.shortCode);
+    const strip = await renderStrip(s.event, bitmap, pickupCode);
+    bitmap.close();
+    const session = newManifest(s.event.id, pickupCode);
+    const url = URL.createObjectURL(strip);
+    // Tamu langsung melihat hasil; jepretan berikutnya menunggu sampai sesi ini tersimpan.
+    setScreen({ ...s, name: "result", session, url });
+    setComposing(false);
+    await saveSession(session, photo, strip);
+    setRecent((r) => [url, ...r].slice(0, 3));
+    setCount((n) => n + 1);
+  }, []);
+  const shoot = useCallback(
+    (photo: Blob) => {
+      queue.current = queue.current
+        .then(() => process(photo))
+        .catch((e: unknown) => {
+          setComposing(false);
+          console.error("jepretan gagal diproses", e);
+        });
+    },
+    [process],
+  );
+  useEffect(() => (shooting ? camera.onShutter(shoot) : undefined), [camera, shooting, shoot]);
+
+  const toLive = useCallback(
+    () => setScreen((s) => (s.name === "result" ? { ...s, name: "live" } : s)),
+    [],
+  );
+  const onReady = useCallback(
+    (info: CameraInfo) =>
+      setScreen((s) => (s.name === "camera" ? { ...s, name: "live", info } : s)),
+    [],
+  );
+
   return (
     <Stage design={MINGLE_CANVAS}>
       {screen.name === "pair" && (
-        <PairScreen onPaired={(device) => setScreen({ name: "events", device })} />
+        <Pair onPaired={(device) => setScreen({ name: "events", device })} />
       )}
       {screen.name === "events" && (
         <Events
           device={screen.device}
           onUse={async (e) => {
             await kv.set("activeEvent", e.id);
-            setScreen({ name: "camera", device: screen.device, eventName: e.name });
+            const event = await loadMingleEvent(e.id);
+            const done = await listSessions(e.id);
+            setCount(done.length);
+            setRecent(await Promise.all(done.slice(0, 3).map((s) => stripUrl(s.id))));
+            setScreen({ name: "camera", device: screen.device, event });
           }}
         />
       )}
       {screen.name === "camera" && (
-        // ponytail: layar penanda sampai M03 Sambungkan kamera dibangun di MG3.
-        <section className="absolute inset-0 bg-paper" data-screen="camera">
-          <TopBar step={2} device={screen.device.name} />
-          <div className="absolute top-[200px] left-14 w-[680px]">
-            <p className="text-[17px] font-bold text-text-2">{screen.eventName}</p>
-            <h1 className="mt-2 text-[52px] font-extrabold tracking-[-0.04em]">
-              {copy.next.title}
-            </h1>
-            <p className="mt-4 text-[19px] font-medium text-text-2">{copy.next.soon}</p>
-            <button
-              type="button"
-              onClick={() => setScreen({ name: "events", device: screen.device })}
-              className="layered mt-8 h-16 rounded-[20px] border-[2.5px] border-ink bg-white px-6 text-[19px] font-extrabold [--lx:6px]"
-            >
-              {copy.next.back}
-            </button>
-          </div>
-        </section>
+        <Camera
+          camera={camera}
+          device={screen.device.name}
+          onReady={onReady}
+          onBack={() => setScreen({ name: "events", device: screen.device })}
+        />
+      )}
+      {screen.name === "live" && (
+        <Live
+          camera={camera}
+          info={screen.info}
+          event={screen.event}
+          recent={recent}
+          count={count}
+          composing={composing}
+          onShoot={() => void camera.capture().then(shoot)}
+          onCrew={() => setScreen({ name: "events", device: screen.device })}
+        />
+      )}
+      {screen.name === "result" && (
+        <Result
+          key={screen.session.id}
+          sessionId={screen.session.id}
+          stripUrl={screen.url}
+          pickupCode={screen.session.pickupCode}
+          seconds={RESULT_SEC}
+          printed={screen.session.print === "queued"}
+          onPrint={() => {
+            const session = { ...screen.session, print: "queued" as const };
+            void requestPrint(session);
+            setScreen({ ...screen, session });
+          }}
+          onDiscard={() => {
+            void discardSession(screen.session.id);
+            setRecent((r) => r.filter((u) => u !== screen.url));
+            setCount((n) => Math.max(0, n - 1));
+            toLive();
+          }}
+          onDone={toLive}
+        />
       )}
     </Stage>
   );

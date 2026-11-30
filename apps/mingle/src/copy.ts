@@ -38,9 +38,80 @@ export const copy = {
     detailNoDate: "Contoh hasil cetak acara ini",
     previewWait: "Menyiapkan contoh cetak…",
   },
-  next: {
-    title: "Sambungkan kamera",
-    soon: "Layar kamera dibangun di MG3. Acara aktif sudah tersimpan di tablet.",
-    back: "Ganti acara",
+  camera: {
+    step: (n: number) => `Langkah ${n} dari 3`,
+    cable: {
+      title: "Colok kabel USB ke kamera dan tablet",
+      why: "Pakai kabel data, bukan kabel cas. Nyalakan kamera setelah kabel terpasang.",
+    },
+    permission: {
+      title: "Izinkan akses USB",
+      why: "Di jendela Android yang muncul, centang Selalu, lalu tekan OK.",
+    },
+    /** Langkah setelan USB per merek; label menu mengikuti kamera berbahasa Indonesia/Inggris. */
+    brands: {
+      sony: {
+        label: "Sony",
+        title: "Setel kamera ke PC Remote",
+        paths: [
+          ["MENU", "Pengaturan", "Koneksi USB", "PC Remote"],
+          ["Pasokan Daya USB", "Mati"],
+        ],
+        why: "Pasokan daya dimatikan supaya kamera tidak menyedot baterai tablet lewat kabel.",
+      },
+      canon: {
+        label: "Canon",
+        title: "Matikan Wi-Fi kamera",
+        paths: [
+          ["MENU", "Wi-Fi/NFC", "Nonaktif"],
+          ["MENU", "Mati otomatis", "Nonaktif"],
+        ],
+        why: "Canon EOS tidak perlu setelan USB khusus. Wi-Fi yang menyala membuat kabel USB tidak terbaca.",
+      },
+      lumix: {
+        label: "Lumix",
+        title: "Setel kamera ke PC (Tether)",
+        paths: [["MENU", "Setup", "Mode USB", "PC (Tether)"]],
+        why: "Lumix GH5 butuh firmware 2.3 atau lebih baru.",
+      },
+      nikon: {
+        label: "Nikon",
+        title: "Setel USB ke MTP/PTP",
+        paths: [["MENU", "Setup", "USB", "MTP/PTP"]],
+        why: "Kalau menu USB tidak ada, biarkan setelan bawaan kamera.",
+      },
+      fuji: {
+        label: "Fuji",
+        title: "Setel kamera ke USB Tether",
+        paths: [["MENU", "Setup", "Mode koneksi PC", "USB Tether Shooting Auto"]],
+        why: "Matikan Bluetooth kamera kalau koneksi USB putus-putus.",
+      },
+    },
+    checks: { cable: "Kabel tersambung", mode: "Mode kamera", permission: "Izinkan akses USB" },
+    done: "Selesai",
+    waiting: "Menunggu",
+    tested: "Teruji Tetra",
+    untested: "Didukung, belum diuji",
+    detecting: "Mencari kamera…",
+    battery: "Live view menguras baterai kamera. Siapkan baterai cadangan.",
+    back: "Kembali",
+    wait: "Menunggu kamera",
+  },
+  live: {
+    look: "Lihat ke kamera, ya",
+    crew: "Crew",
+    shoot: "Jepret",
+    photos: (n: number) => `${n} foto`,
+    composing: "Menyusun fotomu…",
+    lost: "Kamera terlepas. Colok lagi kabelnya.",
+  },
+  result: {
+    scan: "Scan untuk simpan fotomu",
+    pickup: "Nomor cetakanmu",
+    pickupHint: "Tunjukkan di meja foto.",
+    back: (s: number) => `Kembali ke kamera dalam ${s} detik`,
+    discard: "Buang",
+    print: "Cetak",
+    printed: "Masuk antrean cetak",
   },
 };

@@ -35,7 +35,8 @@ export type RenderInputs = {
   /** Aset gambar (overlay, background) berdasarkan assetId. */
   assets: Readonly<Record<string, ImageLike>>;
   /** Nilai placeholder teks. */
-  vars: { event_name?: string; date?: string; custom?: string };
+  /** `pickup_code`: nomor ambil cetakan Tetra Mingle, mis. M1-127 (docs/mingle/03-ARSITEKTUR §4). */
+  vars: { event_name?: string; date?: string; custom?: string; pickup_code?: string };
   /** CSS filter pilihan tamu untuk foto di slot (#116); kosong/"none" = tanpa filter. Overlay & teks tidak kena. */
   photoFilter?: string;
   /** Link halaman tamu untuk elemen QR (`spec.qr`); kosong = URL contoh (editor, pratinjau). */

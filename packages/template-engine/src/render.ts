@@ -99,7 +99,7 @@ export const dateVars = (date = "") => {
 const substitute = (value: string, vars: RenderInputs["vars"]): string => {
   const all: Record<string, string | undefined> = { ...dateVars(vars.date), ...vars };
   return value.replace(
-    /\{(event_name|date|custom|date_iso|date_long|date_dot)\}/g,
+    /\{(event_name|date|custom|date_iso|date_long|date_dot|pickup_code)\}/g,
     (_, k) => all[k] ?? "",
   );
 };
