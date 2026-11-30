@@ -115,7 +115,7 @@ Syarat sebelum masuk Fase 6:
 
 **Selesai jika:** satu event berjalan dengan iPad/tablet Android di depan tamu + laptop Air Station + DNP, tanpa internet.
 
-**Tetra Mingle** (tablet keliling, live view dari kamera, cetak lewat Air Station) direncanakan di `docs/mingle/` (DECISIONS #327), roadmap sendiri di `docs/mingle/04-ROADMAP.md`. Belum boleh dikerjakan sebelum Rama memutuskan pengecualian Gerbang Windows Matang.
+**Tetra Mingle** (tablet keliling, live view dari kamera, cetak lewat Air Station) direncanakan di `docs/mingle/` (DECISIONS #327), roadmap sendiri di `docs/mingle/04-ROADMAP.md`. Dikerjakan paralel, tidak menunggu Gerbang Windows Matang (izin Rama 30 Nov 2026, DECISIONS #328).
 
 ## Fase 8 — Siap SaaS
 - [ ] Onboarding organisasi baru (self-serve).

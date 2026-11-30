@@ -2,10 +2,10 @@
 
 Milestone kecil, 1–2 per sesi. Tiap milestone ditutup dengan: tsc + lint + test hijau, uji jalur asli (tablet + kamera beneran bila menyentuh kamera), centang di sini, catat keputusan di `docs/DECISIONS.md`, update `docs/HANDOFF.md`, commit + push.
 
-**Gerbang:** tidak ada kode Mingle sebelum Rama menyetujui pengecualian aturan #11 (`00-BRIEF.md` "Yang perlu diputuskan Rama" no. 1).
+**Gerbang:** pengecualian aturan #11 disetujui Rama 30 Nov 2026 (DECISIONS #328). Mingle boleh dikerjakan paralel dengan pematangan Windows.
 
 ## MG0 — Persiapan (tanpa kode fitur)
-- [ ] Rama menyetujui jalur paralel Mingle (pengecualian aturan #11) → DECISIONS + ubah `CLAUDE.md` #11.
+- [x] Rama menyetujui jalur paralel Mingle (pengecualian aturan #11) → DECISIONS + ubah `CLAUDE.md` #11. _(30 Nov 2026, DECISIONS #328)_
 - [ ] Rama mengecek versi Android & MIUI/HyperOS di Xiaomi Pad 5 (Setelan → Tentang tablet) dan firmware GH5 (harus ≥ 2.3; kalau kurang, update dulu).
 - [ ] Claude memasang JDK, Android command-line tools, platform-tools (adb), dan NDK di Mac tanpa sudo; catat versinya.
 - [ ] Rama menyalakan USB debugging di Pad 5 (dipandu langkah demi langkah), tablet terdeteksi `adb devices`.
