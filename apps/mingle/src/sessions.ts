@@ -1,5 +1,5 @@
 import { files, kv } from "@tetra/platform-capacitor";
-import { newSessionId } from "@tetra/shared";
+import { AssetKindSchema, newSessionId } from "@tetra/shared";
 import { z } from "zod";
 
 /**
@@ -15,6 +15,14 @@ export const SessionManifest = z.object({
   createdAt: z.string(),
   /** Fotografer menekan Cetak; dikirim ke meja cetak di MG5. */
   print: z.enum(["no", "queued"]).default("no"),
+  /** Aset unggahan (hasil buildOutputs booth-core), dibuat sekali di belakang layar. */
+  assets: z
+    .array(
+      z.object({ kind: AssetKindSchema, idx: z.number(), path: z.string(), bytes: z.number() }),
+    )
+    .optional(),
+  /** Semua aset sudah tercatat di cloud (upload_status complete). */
+  uploaded: z.boolean().default(false),
 });
 export type SessionManifest = z.infer<typeof SessionManifest>;
 
@@ -35,6 +43,7 @@ export const newManifest = (eventId: string, pickupCode: string): SessionManifes
   pickupCode,
   createdAt: new Date().toISOString(),
   print: "no",
+  uploaded: false,
 });
 
 /** Simpan foto + hasil cetak, manifest terakhir (lihat atas). */
@@ -45,7 +54,7 @@ export async function saveSession(m: SessionManifest, original: Blob, strip: Blo
   await writeManifest(m);
 }
 
-const writeManifest = (m: SessionManifest) =>
+export const writeManifest = (m: SessionManifest) =>
   files.write(`${dir(m.id)}/session.json`, new TextEncoder().encode(JSON.stringify(m)));
 
 export const requestPrint = (m: SessionManifest) => writeManifest({ ...m, print: "queued" });
@@ -56,14 +65,18 @@ export const discardSession = (id: string) => files.remove(dir(id));
 export const stripUrl = async (id: string) =>
   URL.createObjectURL(new Blob([await files.read(`${dir(id)}/strip.jpg`)], { type: "image/jpeg" }));
 
-/** Sesi lengkap untuk acara ini, terbaru dulu. Folder tanpa manifest (terputus) diabaikan. */
-export async function listSessions(eventId: string): Promise<SessionManifest[]> {
+/** Semua sesi lengkap di tablet (semua acara), terbaru dulu. Folder tanpa manifest (terputus) diabaikan. */
+export async function listAllSessions(): Promise<SessionManifest[]> {
   const out: SessionManifest[] = [];
   for (const id of await files.list("sessions")) {
     const raw = await files.read(`${dir(id)}/session.json`).catch(() => null);
     if (!raw) continue;
     const m = SessionManifest.safeParse(JSON.parse(new TextDecoder().decode(raw)));
-    if (m.success && m.data.eventId === eventId) out.push(m.data);
+    if (m.success) out.push(m.data);
   }
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
+
+/** Sesi lengkap untuk acara ini, terbaru dulu. */
+export const listSessions = async (eventId: string) =>
+  (await listAllSessions()).filter((m) => m.eventId === eventId);

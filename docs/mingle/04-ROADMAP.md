@@ -37,8 +37,8 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 **Selesai jika:** 100 jepretan beruntun tanpa internet di Pad 6, jumlah sesi = jumlah jepretan, jepret → hasil ≤ 3 detik.
 
 ## MG4 — Unggah & galeri
-- [ ] Antrean unggah memakai API booth (`03-TSD.md` §4.2), idempotent, berhenti saat offline.
-- [ ] Sesi Mingle muncul di galeri tamu, galeri acara, galeri klien, dan TV live bersama sesi booth.
+- [x] Antrean unggah memakai API booth (`03-TSD.md` §4.2), idempotent, berhenti saat offline. _(30 Nov 2026, diuji native ke produksi — DECISIONS #335)_
+- [x] Sesi Mingle muncul di galeri tamu, galeri acara, galeri klien, dan TV live bersama sesi booth. _(30 Nov 2026: halaman tamu diuji di produksi; galeri/TV/ZIP lewat filter source)_
 - [ ] Admin: pilih frame Mingle per acara (`surface = 'mingle'`) dan setelan `events.settings.mingle`.
 
 ## MG5 — Meja cetak (Air Station)

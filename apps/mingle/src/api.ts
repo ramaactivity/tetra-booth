@@ -1,5 +1,12 @@
 import { Capacitor } from "@capacitor/core";
-import { BoothEventsResponse, BundleManifest, PairResponse } from "@tetra/shared";
+import {
+  AssetsResponse,
+  BoothEventsResponse,
+  BundleManifest,
+  PairResponse,
+  type SessionUpsert,
+  SignResponse,
+} from "@tetra/shared";
 
 // Tablet: alamat produksi (fetch lewat HTTP native, capacitor.config.ts). Browser dev: proxy Vite ke web lokal.
 const BASE =
@@ -28,6 +35,11 @@ async function call(path: string, init: RequestInit = {}): Promise<unknown> {
 }
 
 const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
+const post = (token: string, body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
 
 export const api = {
   pair: async (code: string) =>
@@ -42,4 +54,13 @@ export const api = {
     BoothEventsResponse.parse(await call("/api/booth/events", auth(token))),
   bundle: async (token: string, id: string) =>
     BundleManifest.parse(await call(`/api/booth/events/${id}/bundle`, auth(token))),
+  upsertSession: (token: string, s: SessionUpsert) => call("/api/booth/sessions", post(token, s)),
+  sign: async (token: string, sessionId: string, assets: { kind: string; idx: number }[]) =>
+    SignResponse.parse(await call("/api/booth/uploads/sign", post(token, { sessionId, assets }))),
+  recordAssets: async (
+    token: string,
+    id: string,
+    assets: { kind: string; idx: number; bytes: number }[],
+  ) =>
+    AssetsResponse.parse(await call(`/api/booth/sessions/${id}/assets`, post(token, { assets }))),
 };

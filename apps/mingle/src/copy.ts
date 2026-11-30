@@ -102,6 +102,8 @@ export const copy = {
     crew: "Crew",
     shoot: "Jepret",
     photos: (n: number) => `${n} foto`,
+    pending: (n: number) => `${n} menunggu unggah`,
+    offline: (n: number) => `${n} tersimpan, belum terunggah`,
     composing: "Menyusun fotomu…",
     lost: "Kamera terlepas. Colok lagi kabelnya.",
   },

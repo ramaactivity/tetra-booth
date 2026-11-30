@@ -1,8 +1,16 @@
-import { ArrowUp, BatteryMedium, Camera as CameraIcon, UserCog } from "lucide-react";
+import {
+  ArrowUp,
+  BatteryMedium,
+  Camera as CameraIcon,
+  CloudOff,
+  CloudUpload,
+  UserCog,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
 import type { CameraInfo, MingleCamera } from "../camera";
 import { copy } from "../copy";
+import type { UploadState } from "../upload";
 
 const t = copy.live;
 
@@ -35,6 +43,7 @@ export function Live({
   event,
   recent,
   count,
+  upload,
   composing,
   onShoot,
   onCrew,
@@ -45,6 +54,8 @@ export function Live({
   /** Object URL hasil cetak terakhir (maks. 3), terbaru dulu. */
   recent: string[];
   count: number;
+  /** Antrean unggah (MG4): belum terunggah + error terakhir ("offline" dst.). */
+  upload: UploadState;
   composing: boolean;
   onShoot: () => void;
   onCrew: () => void;
@@ -98,6 +109,16 @@ export function Live({
             <span className="flex items-center gap-1.5">
               <BatteryMedium size={16} strokeWidth={2.25} />
               {battery}%
+            </span>
+          )}
+          {upload.pending > 0 && (
+            <span className="flex items-center gap-1.5">
+              {upload.error ? (
+                <CloudOff size={16} strokeWidth={2.25} />
+              ) : (
+                <CloudUpload size={16} strokeWidth={2.25} />
+              )}
+              {upload.error ? t.offline(upload.pending) : t.pending(upload.pending)}
             </span>
           )}
           <span className="font-mono">{t.photos(count)}</span>

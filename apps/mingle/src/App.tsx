@@ -21,6 +21,7 @@ import {
   stripUrl,
 } from "./sessions";
 import { MINGLE_CANVAS } from "./ui";
+import { startUploader, type UploadState } from "./upload";
 
 /** Detik layar hasil sebelum kembali ke live view (events.settings.mingle.result_screen_sec di MG4). */
 const RESULT_SEC = 6;
@@ -48,6 +49,19 @@ export function App() {
   const [recent, setRecent] = useState<string[]>([]);
   const [count, setCount] = useState(0);
   const [composing, setComposing] = useState(false);
+  const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
+  const uploader = useRef<ReturnType<typeof startUploader> | null>(null);
+  // Antrean unggah jalan sejak tablet terpasang, terpisah dari layar (MG4, TSD §4.2).
+  const token = "device" in screen ? screen.device.token : null;
+  useEffect(() => {
+    if (!token) return;
+    const u = startUploader(token, setUpload);
+    uploader.current = u;
+    return () => {
+      u.stop();
+      uploader.current = null;
+    };
+  }, [token]);
 
   useEffect(() => {
     void (async () => {
@@ -85,6 +99,7 @@ export function App() {
     await saveSession(session, photo, strip);
     setRecent((r) => [url, ...r].slice(0, 3));
     setCount((n) => n + 1);
+    uploader.current?.kick();
   }, []);
   const shoot = useCallback(
     (photo: Blob) => {
@@ -142,6 +157,7 @@ export function App() {
           event={screen.event}
           recent={recent}
           count={count}
+          upload={upload}
           composing={composing}
           onShoot={() => void camera.capture().then(shoot)}
           onCrew={() => setScreen({ name: "events", device: screen.device })}
