@@ -200,9 +200,7 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     // Video latar benar-benar diputar (CSP media-src mengizinkan blob:, #115).
     await expect
       .poll(() =>
-        w.evaluate(
-          () => document.querySelector<HTMLVideoElement>("main video")?.currentTime ?? 0,
-        ),
+        w.evaluate(() => document.querySelector<HTMLVideoElement>("main video")?.currentTime ?? 0),
       )
       .toBeGreaterThan(0.3);
     await expect(w.getByText("· @tetraphoto")).toBeVisible();
