@@ -1,14 +1,13 @@
 import type { LayoutSpec } from "@tetra/shared";
-import { Button } from "@tetra/ui";
-import { ArrowRight, Images } from "lucide-react";
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowRight, Camera, Images } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 import { CrewHotspot, useCrewKeys } from "../crew/CrewEntry";
 import type { BoothEvent } from "../event";
 import { encode } from "../finalize";
 import { usePlatform } from "../PlatformContext";
 import type { BoothStorage, SessionPiece } from "../platform";
-import { Logo } from "../ui";
+import { LogoV4, Tri, V4Button } from "../v4";
 
 export const START_GUARD_MS = 800;
 /** Tahan logo selama ini untuk membuka mode crew. */
@@ -52,8 +51,7 @@ function useFitTitle(name: string) {
   return ref;
 }
 
-// Kolom hasil di kanan: offset vertikal & warna lapisan belakang per kartu (A1).
-const UNDER = ["var(--peach)", "var(--sky)", "var(--lavender)", "var(--mint-soft)"];
+// Kolom hasil di panel kanan: offset vertikal per kolom (A1).
 const COLUMNS = [0, -180, -60];
 /** Lebar total kolom (px kanvas 1920); kartu dibagi rata, jarak antar kolom 44. */
 const AREA_W = 748;
@@ -86,13 +84,11 @@ export function columnItems<T>(items: T[], c: number, n: number, height: (x: T) 
   return [...half, ...half];
 }
 
-/** Layar awal dibangun bertahap (#105), kurva sama dengan bumper: masuk cepat, sedikit overshoot. */
+/** Layar awal dibangun bertahap (#105); v4: easing lembut tanpa overshoot (#342). */
 const rise = (ms: number) =>
   ({
-    animation: `rise 560ms cubic-bezier(.34,1.56,.64,1) ${ms}ms both`,
+    animation: `rise 600ms var(--ease-soft) ${ms}ms both`,
   }) as const;
-const pop = (ms: number) =>
-  ({ animation: `pop 700ms cubic-bezier(.34,1.56,.64,1) ${ms}ms both` }) as const;
 
 type Piece = { url: string; w: number; h: number; session?: SessionPiece };
 
@@ -178,11 +174,11 @@ export function SampleCard({ name, layout }: { name?: string; layout: LayoutSpec
   const { width: cw, height: ch } = layout.canvas;
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
-    <div style={{ aspectRatio: `${cw} / ${ch}` }} className="relative bg-white">
+    <div style={{ aspectRatio: `${cw} / ${ch}` }} className="relative bg-print">
       {layout.slots.map((s) => (
         <div
           key={s.id}
-          className="stripes absolute rounded-lg"
+          className="absolute rounded-lg bg-press"
           style={{
             left: pct(s.x, cw),
             top: pct(s.y, ch),
@@ -192,7 +188,7 @@ export function SampleCard({ name, layout }: { name?: string; layout: LayoutSpec
         />
       ))}
       {name && (
-        <div className="absolute bottom-3 left-1/2 max-w-[88%] -translate-x-1/2 truncate rounded-full border-2 border-ink bg-white px-3.5 py-1 text-[15px] font-extrabold tracking-[-0.01em]">
+        <div className="absolute bottom-3 left-1/2 max-w-[88%] -translate-x-1/2 truncate text-[16px] font-semibold tracking-[-0.01em] text-graphite">
           {name}
         </div>
       )}
@@ -269,96 +265,80 @@ export function Attract({
     );
   }, [crew]);
 
+  const media = theme?.imageUrl;
+  const amp = eventName.indexOf(" & ");
   return (
     <main
-      className="relative h-full w-full overflow-hidden bg-paper"
+      className="relative h-full w-full overflow-hidden bg-canvas text-graphite"
       style={theme?.background ? { background: theme.background } : undefined}
     >
-      {theme?.imageUrl && theme.video ? (
-        <video
-          src={theme.imageUrl}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      ) : theme?.imageUrl ? (
-        <img src={theme.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      ) : (
-        <>
-          <div
-            style={pop(0)}
-            className="absolute -bottom-[260px] -left-[220px] size-[760px] rounded-full bg-mint-soft"
-          />
-          <div
-            style={pop(90)}
-            className="absolute -bottom-[160px] -left-[120px] size-[560px] rounded-full border-2 border-white"
-          />
-          <div
-            style={pop(180)}
-            className="absolute -bottom-[60px] -left-5 size-[360px] rounded-full border-2 border-white"
-          />
-          <div
-            style={pop(120)}
-            className="absolute -top-[120px] right-[560px] size-[280px] rounded-full bg-peach portrait:hidden"
-          />
-        </>
-      )}
-
-      {/* Kolom hasil sesi asli (atau contoh sebelum ada sesi), bergerak lambat (loop vertikal). */}
+      {/* Panel kanan (mockup v4 01): gambar layar awal acara, atau hasil sesi asli yang bergerak pelan. */}
       <div
-        hidden={theme?.samples === false}
-        data-testid="attract-columns"
-        className="absolute -top-[60px] -bottom-[60px] right-[110px] flex gap-11 portrait:hidden"
+        style={rise(200)}
+        className="absolute top-10 right-10 bottom-10 w-[860px] overflow-hidden rounded-[40px] bg-sage portrait:hidden"
       >
-        {COLUMNS.slice(0, cols.n).map((offset, c) => {
-          const items = columnItems(cards, c, cols.n, (x) => cols.width * (x.h / x.w));
-          const half = items.reduce((a, x) => a + cols.width * (x.h / x.w) + 48, 0) / 2;
-          return (
-            <div
-              key={offset}
-              style={{ marginTop: offset, ...rise(260 + c * 90) }}
-              className="overflow-visible"
-            >
-              <div
-                style={{ animationDuration: `${Math.round(half / DRIFT_PX_S)}s` }}
-                className="flex animate-[drift_linear_infinite] flex-col gap-12 pb-12 motion-reduce:animate-none"
-              >
-                {items.map((x, i) => (
+        {media && theme.video ? (
+          <video
+            src={media}
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : media ? (
+          <img src={media} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <div
+            hidden={theme?.samples === false}
+            data-testid="attract-columns"
+            className="absolute -top-[60px] -bottom-[60px] left-1/2 flex -translate-x-1/2 gap-11"
+          >
+            {COLUMNS.slice(0, cols.n).map((offset, c) => {
+              const items = columnItems(cards, c, cols.n, (x) => cols.width * (x.h / x.w));
+              const half = items.reduce((a, x) => a + cols.width * (x.h / x.w) + 48, 0) / 2;
+              return (
+                <div key={offset} style={{ marginTop: offset }} className="overflow-visible">
                   <div
-                    // biome-ignore lint/suspicious/noArrayIndexKey: daftar diulang (loop), urutan tetap
-                    key={i}
-                    style={{ width: cols.width, "--under": UNDER[(c + i) % 4] } as CSSProperties}
-                    className="layered shrink-0 overflow-hidden rounded-2xl border-[2.5px] border-ink bg-white"
+                    style={{ animationDuration: `${Math.round(half / DRIFT_PX_S)}s` }}
+                    className="flex animate-[drift_linear_infinite] flex-col gap-12 pb-12 motion-reduce:animate-none"
                   >
-                    {x.url ? (
-                      <button
-                        type="button"
-                        aria-label={copy.attract.openPiece}
-                        disabled={!onGallery}
-                        className="block w-full"
-                        onClick={() => ready && onGallery?.(x.session)}
+                    {items.map((x, i) => (
+                      <div
+                        // biome-ignore lint/suspicious/noArrayIndexKey: daftar diulang (loop), urutan tetap
+                        key={i}
+                        style={{ width: cols.width }}
+                        className="shrink-0 overflow-hidden rounded-md bg-print shadow-float"
                       >
-                        <img
-                          src={x.url}
-                          alt=""
-                          decoding="async"
-                          draggable={false}
-                          data-testid="attract-piece"
-                          style={{ aspectRatio: `${x.w} / ${x.h}` }}
-                          className="block w-full"
-                        />
-                      </button>
-                    ) : (
-                      <SampleCard name={eventName} layout={layout} />
-                    )}
+                        {x.url ? (
+                          <button
+                            type="button"
+                            aria-label={copy.attract.openPiece}
+                            disabled={!onGallery}
+                            className="block w-full"
+                            onClick={() => ready && onGallery?.(x.session)}
+                          >
+                            <img
+                              src={x.url}
+                              alt=""
+                              decoding="async"
+                              draggable={false}
+                              data-testid="attract-piece"
+                              style={{ aspectRatio: `${x.w} / ${x.h}` }}
+                              className="block w-full"
+                            />
+                          </button>
+                        ) : (
+                          <SampleCard name={eventName} layout={layout} />
+                        )}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <button
@@ -366,81 +346,77 @@ export function Attract({
         aria-label="logo (tahan untuk Backstage)"
         data-testid="crew-logo"
         style={rise(0)}
-        className="absolute top-20 left-24 select-none"
+        className="absolute top-14 left-36 select-none portrait:left-16"
         onPointerDown={holdStart}
         onPointerUp={holdEnd}
         onPointerLeave={holdEnd}
         onPointerCancel={holdEnd}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <Logo />
+        <LogoV4 />
       </button>
       {/* Setup pertama (PIN belum dibuat): tombol jelas ke Mode Crew, plus cara masuk lagi nanti. */}
       {needsSetup && (
-        <div className="absolute right-6 bottom-6 z-10 flex max-w-[760px] items-center gap-6 rounded-[22px] border-[2.5px] border-ink bg-white p-5">
-          <p className="text-xl font-semibold text-text-2">{copy.attract.crewHint}</p>
-          <Button
-            className="h-[76px] shrink-0 rounded-[18px] px-7 text-2xl"
-            onClick={() => onCrew?.()}
-          >
-            {copy.attract.setup} <ArrowRight size={24} strokeWidth={2.5} />
-          </Button>
+        <div className="absolute right-14 bottom-14 z-10 flex max-w-[780px] items-center gap-6 rounded-[40px] bg-surface p-6 pl-8 shadow-float">
+          <p className="text-[24px] text-graphite-2">{copy.attract.crewHint}</p>
+          <V4Button className="h-24! shrink-0 text-[32px]!" onClick={() => onCrew?.()}>
+            {copy.attract.setup} <ArrowRight size={30} strokeWidth={2} />
+          </V4Button>
         </div>
       )}
       <CrewHotspot onCrew={onCrew} />
 
-      {/* Kolom judul mulai di bawah logo (top 168 px) supaya tagline/judul panjang tidak menimpa logo. */}
-      {/* Di atas gambar latar: kolom judul di kartu putih supaya tetap terbaca. */}
-      <div
-        className={`absolute top-[168px] bottom-16 left-24 flex w-[860px] flex-col justify-center gap-8 portrait:right-24 portrait:w-auto ${theme?.imageUrl ? "my-auto h-fit rounded-[40px] border-[3px] border-ink bg-white/92 p-14" : ""}`}
-      >
+      {/* Kolom kiri: nama acara (pecah wajar, maks. 3 baris), tanggal, tanda tiga warna, satu ajakan. */}
+      <div className="absolute top-[150px] bottom-24 left-36 flex w-[800px] flex-col justify-center portrait:right-16 portrait:left-16 portrait:w-auto">
         {tagline && (
-          <span
-            style={rise(80)}
-            className="flex items-center gap-3.5 self-start rounded-full border-[2.5px] border-ink bg-white py-3 pr-[26px] pl-3.5 text-[26px] font-bold whitespace-nowrap"
-          >
-            <span className="size-9 rounded-full border-2 border-ink bg-lavender" />
+          <p style={rise(80)} className="mb-5 text-[32px] font-medium text-graphite-2">
             {tagline}
-          </span>
+          </p>
         )}
         <h1
           ref={titleRef}
           style={rise(150)}
-          className="max-w-[680px] overflow-hidden leading-[0.92] font-extrabold tracking-[-0.05em] [overflow-wrap:normal]"
+          className="max-w-[760px] overflow-hidden leading-[0.94] font-semibold tracking-[-0.045em] [overflow-wrap:normal]"
         >
-          {eventName}
+          {/* Pasangan dipecah di "&" (mockup v4 01: "Arif / & Anne"). */}
+          {amp > 0 ? (
+            <>
+              {eventName.slice(0, amp)}
+              <br />
+              {eventName.slice(amp + 1)}
+            </>
+          ) : (
+            eventName
+          )}
         </h1>
-        <p style={rise(220)} className="font-mono text-[40px] text-text-3">
+        <p style={rise(220)} className="mt-10 text-[32px] text-graphite-2">
           {date}
-          {theme?.brand && <span className="text-ink"> · {theme.brand}</span>}
+          {theme?.brand && <span className="text-graphite"> · {theme.brand}</span>}
         </p>
-        <Button
-          style={rise(300)}
-          className="mt-7 h-[136px] w-[680px] justify-between! rounded-[28px] border-[3px]! pr-5 pl-[52px] text-[44px] tracking-[-0.02em] [--lb:3px] [--lx:10px]"
-          onClick={() => ready && onStart()}
-        >
-          {theme?.cta ?? copy.attract.cta}
-          <span className="flex size-24 items-center justify-center rounded-full border-[3px] border-ink bg-mint">
-            <ArrowRight size={44} strokeWidth={2.5} />
-          </span>
-        </Button>
-        {onGallery && total > 0 && (
-          <Button
-            variant="secondary"
-            style={rise(360)}
-            className="h-24 self-start rounded-[24px] pr-4 pl-7 text-[30px]"
-            onClick={() => ready && onGallery()}
+        <div style={rise(240)} className="mt-10">
+          <Tri />
+        </div>
+        <div style={rise(300)} className="mt-24 flex flex-wrap items-center gap-5">
+          <V4Button
+            onClick={() => ready && onStart()}
+            knob={
+              <span className="grid size-[84px] shrink-0 place-items-center rounded-full bg-sage text-graphite">
+                <Camera size={36} strokeWidth={2} />
+              </span>
+            }
           >
-            <Images size={34} strokeWidth={2.25} />
-            {copy.attract.gallery}
-            <span
-              data-testid="gallery-count"
-              className="ml-2 rounded-full border-2 border-ink bg-butter px-4 py-1 text-2xl"
-            >
-              {copy.attract.galleryCount(total)}
-            </span>
-          </Button>
-        )}
+            {theme?.cta ?? copy.attract.cta}
+          </V4Button>
+          {onGallery && total > 0 && (
+            <V4Button kind="secondary" onClick={() => ready && onGallery()}>
+              <Images size={32} strokeWidth={2} />
+              {copy.attract.gallery}
+              <span data-testid="gallery-count" className="text-graphite-2">
+                {copy.attract.galleryCount(total)}
+              </span>
+            </V4Button>
+          )}
+        </div>
       </div>
     </main>
   );

@@ -196,12 +196,12 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     // Layar awal per event: gambar latar, teks tombol sendiri, strip contoh disembunyikan.
     const start = w.getByRole("button", { name: /Ayo Foto!/ });
     await expect(start).toBeVisible();
-    await expect(w.locator("main > video").first()).toHaveAttribute("src", /^blob:/);
+    await expect(w.locator("main video").first()).toHaveAttribute("src", /^blob:/);
     // Video latar benar-benar diputar (CSP media-src mengizinkan blob:, #115).
     await expect
       .poll(() =>
         w.evaluate(
-          () => document.querySelector<HTMLVideoElement>("main > video")?.currentTime ?? 0,
+          () => document.querySelector<HTMLVideoElement>("main video")?.currentTime ?? 0,
         ),
       )
       .toBeGreaterThan(0.3);
