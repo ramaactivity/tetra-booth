@@ -15,6 +15,8 @@ export type GalleryPhoto = {
   /** `audio` = ucapan suara Guest Cam (#197). */
   kind: "strip" | "original" | "animation" | "audio";
   sessionId: string;
+  /** Urutan aset dalam sesi (original_1 = 1): foto pertama sesi untuk sampul galeri publik. */
+  idx: number;
   hour: number;
   /** Photo Stage (#180): foto fotografer pelaminan, dikelompokkan per rombongan; guest = Guest Cam (#197). */
   source: "booth" | "stage" | "guest";
@@ -236,6 +238,7 @@ async function galleryOf(ev: GalleryEvent, withFavorites: boolean): Promise<Gall
           id: a.id,
           kind: KIND[a.kind],
           sessionId: a.session_id,
+          idx: a.idx,
           hour: hourWib(started.get(a.session_id) ?? ev.event_date),
           source: SOURCE[meta.get(a.session_id)?.source ?? ""] ?? "booth",
           group:

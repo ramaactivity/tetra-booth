@@ -159,7 +159,7 @@ function GuestCard({ promo, tags }: { promo: Promo; tags: string[] }) {
               </p>
             </div>
           </div>
-          <button type="button" className={`${main} bg-white!`} onClick={() => setOpen(true)}>
+          <button type="button" className={main} onClick={() => setOpen(true)}>
             {promo.offer ? t.ctaOffer(promo.offer.reward) : t.ctaShort}
           </button>
         </div>

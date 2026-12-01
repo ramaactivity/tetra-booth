@@ -106,7 +106,7 @@ test("animasi di galeri, toggle galeri publik, tamu melihat read-only", async ({
     await expect(guest.getByTestId("gallery-photo")).toHaveCount(2);
     await expect(guest.getByRole("button", { name: /Favorit/ })).toHaveCount(0);
     await expect(guest.getByRole("link", { name: /Download Semua/ })).toHaveCount(0);
-    await guest.getByRole("button", { name: "Animasi" }).click();
+    // Satu kartu per sesi (#355): penampil berisi semua foto sesi itu (strip + animasi).
     await guest.getByTestId("gallery-photo").first().click();
     await expect(guest.getByRole("dialog")).toContainText("1 / 2");
     await expect(guest.getByRole("button", { name: /Favorit/ })).toHaveCount(0);

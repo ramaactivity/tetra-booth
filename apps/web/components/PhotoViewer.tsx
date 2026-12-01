@@ -435,7 +435,10 @@ export function PhotoViewer({
       )}
 
       {children && (
-        <div className="mx-auto flex w-full max-w-xl flex-col px-4 pt-4 text-ink">{children}</div>
+        // Latar penampil gelap: tombol utama (jembatan #349 = graphite) dibuat pill terang supaya bentuknya terlihat.
+        <div className="mx-auto flex w-full max-w-xl flex-col px-4 pt-4 text-ink [&_.pressable.bg-butter]:bg-surface! [&_.pressable.bg-butter]:text-graphite!">
+          {children}
+        </div>
       )}
     </div>
   );

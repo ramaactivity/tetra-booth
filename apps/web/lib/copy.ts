@@ -172,6 +172,12 @@ export const copy = {
     link: "Lihat galeri acara",
     title: "Galeri acara",
     back: "‹ Foto kamu",
+    sessions: (n: number) => `${n.toLocaleString("id-ID")} sesi`,
+    tap: "ketuk fotomu",
+    all: "Semua",
+    photos: (n: number) => `${n} foto`,
+    save: "Simpan foto ini",
+    session: (t: string) => `Sesi jam ${t}`,
     gone: "Mohon maaf, galeri acara tidak tersedia",
     goneBody:
       "Penyelenggara belum membuka galeri ini, atau masa simpannya sudah berakhir. Fotomu sendiri tetap bisa dibuka dari link fotomu.",

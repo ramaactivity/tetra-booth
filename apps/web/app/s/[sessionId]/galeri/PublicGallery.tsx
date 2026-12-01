@@ -1,13 +1,13 @@
-import { GalleryView } from "@/app/g/[token]/GalleryView";
 import { GuestPromo } from "@/components/GuestPromo";
 import { copy } from "@/lib/copy";
 import type { Gallery } from "@/lib/gallery";
 import { longDate } from "@/lib/guest";
 import type { GuestPromo as Promo } from "@/lib/promo";
+import { SessionGallery } from "./SessionGallery";
 
 const t = copy.publicGallery;
 
-/** Galeri publik read-only (DECISIONS #72); `back` = link kembali ke halaman foto tamu. */
+/** Galeri publik read-only (DECISIONS #72, tampilan per sesi #355); `back` = link kembali ke halaman foto tamu. */
 export function PublicGallery({
   g,
   back,
@@ -37,10 +37,14 @@ export function PublicGallery({
               {g.name}
             </h1>
             <p className="mt-2 font-mono text-xs text-text-2">
-              {longDate(g.date)} · {g.photos.length.toLocaleString("id-ID")} foto
+              {longDate(g.date)} ·{" "}
+              {t.sessions(
+                new Set(g.photos.filter((p) => p.kind !== "audio").map((p) => p.sessionId)).size,
+              )}{" "}
+              · {t.tap}
             </p>
           </header>
-          <GalleryView token="" photos={g.photos} stripRatio={g.stripRatio} readOnly />
+          <SessionGallery photos={g.photos} />
           {promo && (
             <div className="mx-auto w-full max-w-[480px]">
               <GuestPromo promo={promo} />
