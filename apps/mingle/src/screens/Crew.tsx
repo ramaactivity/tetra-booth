@@ -34,6 +34,7 @@ import type { CameraInfo, MingleCamera } from "../camera";
 import { copy } from "../copy";
 import { hasPin, setPin, verifyPin } from "../crew";
 import { type DeskState, type PrintState, sessionPrint } from "../desk";
+import { kioskLocked, setKiosk } from "../kiosk";
 import { finish, type Overrides, pause, type Run, resume, runMs } from "../run";
 import {
   listSessions,
@@ -493,6 +494,9 @@ export function Crew({
                   }
                 />
               </Group>
+              <Group title={b.groups.lock}>
+                <KioskRow />
+              </Group>
             </div>
             <div className="grid content-start gap-4">
               <Group title={b.groups.result}>
@@ -760,6 +764,37 @@ export function Crew({
         </div>
       )}
     </section>
+  );
+}
+
+/** Kunci layar acara (sematan layar Android): hanya bisa dibuka dari Backstage yang dijaga PIN. */
+function KioskRow() {
+  const [on, setOn] = useState<boolean | null>(null);
+  // Android meminta konfirmasi "Sematkan aplikasi?" dulu, dan crew bisa melepas lewat tombol sistem: status dibaca
+  // ulang tiap 2 dtk supaya sakelar selalu cocok dengan keadaan sebenarnya.
+  useEffect(() => {
+    const read = () => void kioskLocked().then(setOn, () => setOn(false));
+    read();
+    const id = setInterval(read, 2000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <Item
+      icon={<Lock size={22} />}
+      title={b.set.kiosk}
+      sub={on ? b.set.kioskOn : b.set.kioskSub}
+      action={
+        <Toggle
+          on={!!on}
+          label={b.set.kiosk}
+          onChange={(v) => {
+            void setKiosk(v)
+              .then(() => kioskLocked())
+              .then(setOn, () => setOn(false));
+          }}
+        />
+      }
+    />
   );
 }
 

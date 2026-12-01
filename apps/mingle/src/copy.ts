@@ -268,6 +268,7 @@ export const copy = {
       desk: "Meja cetak",
       failed: "Cetakan gagal",
       shoot: "Memotret dari tablet",
+      lock: "Keamanan",
       result: "Layar hasil",
       print: "Cetak",
       status: "Status",
@@ -328,6 +329,9 @@ export const copy = {
       sound: "Suara hitung mundur",
       soundSub: "Tik tiap detik",
       off: "Mati",
+      kiosk: "Kunci layar acara",
+      kioskSub: "Tamu tidak bisa keluar dari aplikasi",
+      kioskOn: "Terkunci · buka lagi dari Backstage",
     },
     cam: {
       live: "Live view",

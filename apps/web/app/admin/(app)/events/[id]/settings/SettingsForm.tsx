@@ -78,6 +78,9 @@ export type SettingsValues = {
   mingleResultSec: number;
   mingleAutoPrint: boolean;
   minglePrint: boolean;
+  mingleMirrorSec: number;
+  mingleCountdownSec: number;
+  mingleCountdownSound: boolean;
   /** Guest Cam (#197): kamera HP tamu lewat /c/{slug}. */
   guestCam: GuestCamSettings;
   gc_shots: number;
@@ -1439,6 +1442,30 @@ export function SettingsForm({
               >
                 {num("mingleResultSec", 3, 120)}
               </Field>
+              <Field
+                id="mingleMirrorSec"
+                label="Ngaca dulu (tablet)"
+                unit="detik"
+                hint="Saat tamu menekan Foto di tablet, layar ngaca dulu sebelum hitung mundur. 0 = langsung hitung mundur. Rana kamera selalu langsung jepret."
+                def="5 detik"
+              >
+                {num("mingleMirrorSec", 0, 30)}
+              </Field>
+              <Field
+                id="mingleCountdownSec"
+                label="Hitung mundur (tablet)"
+                unit="detik"
+                hint="Hitungan sebelum jepret saat tamu memotret dari tablet."
+                def="3 detik"
+              >
+                {num("mingleCountdownSec", 1, 10)}
+              </Field>
+              <ToggleRow
+                name="mingleCountdownSound"
+                defaultChecked={v.mingleCountdownSound}
+                title="Suara hitung mundur"
+                hint="Bunyi tik tiap detik hitung mundur di tablet. Bawaan: mati."
+              />
               <ToggleRow
                 name="minglePrint"
                 defaultChecked={v.minglePrint}

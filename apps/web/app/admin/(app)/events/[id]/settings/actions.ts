@@ -117,6 +117,8 @@ const Form = z.object({
   stageTvSec: int(10, 120).default(30),
   // Tetra Mingle (MG4); wizard tidak mengirimnya → bawaan.
   mingleResultSec: int(3, 120).default(60),
+  mingleMirrorSec: int(0, 30).default(5),
+  mingleCountdownSec: int(1, 10).default(3),
   // Guest Cam (#197); wizard tidak mengirimnya → bawaan.
   gc_shots: int(1, 50).default(15),
   /** Batas tamu tier Guest Cam (#221); "" = tak terbatas. */
@@ -320,6 +322,9 @@ export async function applySettings(
       resultSec: f.mingleResultSec,
       autoPrint: form.get("mingleAutoPrint") === "on",
       print: form.get("minglePrint") === "on",
+      mirrorSec: f.mingleMirrorSec,
+      countdownSec: f.mingleCountdownSec,
+      countdownSound: form.get("mingleCountdownSound") === "on",
     },
     guestCam: GuestCamSettingsSchema.parse(
       form.has("gc_present")
