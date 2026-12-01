@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galeri premium: tiga arah (v4 Lembut)</title>
+<style>
+@font-face {
+  font-family: "Jakarta";
+  src: url("../mingle/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800;
+  font-display: block;
+}
+/* Sistem C "Lembut" (docs/design/v4/DESIGN.md): skala 24/32/40/56/84, radius 999 tappable / 40 permukaan,
+   jalan keluar kiri atas, tombol utama kanan bawah (tepi bawah y=1008). */
+:root {
+  --canvas: #F2F3EF; --surface: #FCFCFA; --ink: #23272B; --ink-2: #5A6166; --line: #E1E4DE; --press: #EEF0EB;
+  --mint: #D9E8DF; --mint-2: #C3DACB; --mint-deep: #3C705B; --butter: #EFE3BF; --peach: #F1D6C6;
+  --peach-soft: #F7E7DD; --peach-deep: #9A5536; --paper: #FAFAF7;
+  --shadow-soft: 0 1px 2px rgb(35 45 40 / .05), 0 12px 32px -12px rgb(35 45 40 / .14);
+  --shadow-float: 0 2px 6px rgb(35 45 40 / .05), 0 40px 80px -28px rgb(35 55 45 / .30);
+  --shadow-over: 0 2px 6px rgb(20 20 25 / .14), 0 20px 48px -14px rgb(20 20 25 / .40);
+  --kebaya: url('../mingle/foto/kebaya.jpg');
+  --marun: url('../mingle/foto/pengantin-marun.jpg');
+  --rombongan: url('../mingle/foto/rombongan.jpg');
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #D9DCD5; }
+body { font-family: "Jakarta", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; padding: 48px; display: grid; gap: 24px; justify-content: center; }
+.caption { font-size: 18px; font-weight: 500; color: #4B5257; padding-top: 24px; max-width: 1920px; line-height: 1.5; }
+.board { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--canvas); font-variant-numeric: tabular-nums; }
+svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.t84 { font-size: 84px; line-height: 1.02; font-weight: 600; letter-spacing: -0.035em; }
+.t56 { font-size: 56px; line-height: 1.08; font-weight: 600; letter-spacing: -0.025em; }
+.t40 { font-size: 40px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; }
+.b32 { font-size: 32px; line-height: 1.4; color: var(--ink-2); }
+.b24 { font-size: 24px; line-height: 1.45; color: var(--ink-2); }
+.l32 { font-size: 32px; line-height: 1.2; font-weight: 500; }
+.l24 { font-size: 24px; line-height: 1.3; font-weight: 500; }
+
+.btn { display: inline-flex; align-items: center; gap: 20px; border: 0; border-radius: 999px; font: inherit; font-weight: 500; white-space: nowrap; }
+.btn-primary { background: var(--ink); color: #F6F7F3; height: 120px; padding: 0 56px; font-size: 40px; letter-spacing: -0.01em; }
+.btn-primary svg.i { font-size: 36px; }
+.btn-sec { background: var(--surface); color: var(--ink); height: 96px; padding: 0 40px; font-size: 32px; box-shadow: inset 0 0 0 2px var(--line); gap: 14px; }
+.btn-sec svg.i { font-size: 32px; }
+.btn-sec.sm { height: 72px; padding: 0 30px 0 24px; font-size: 24px; }
+.btn-sec.sm svg.i { font-size: 26px; }
+.esc { position: absolute; top: 56px; left: 40px; }
+.primary-slot { position: absolute; right: 40px; bottom: 72px; display: flex; gap: 20px; }
+
+/* stepper photobox */
+.steps { position: absolute; top: 56px; right: 40px; height: 72px; display: flex; align-items: center; gap: 28px; font-size: 24px; font-weight: 500; color: var(--ink-2); }
+.steps span { display: inline-flex; align-items: center; gap: 12px; }
+.steps b { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: var(--press); font-weight: 500; font-size: 20px; }
+.steps .on { color: var(--ink); }
+.steps .on b { background: var(--ink); color: #F6F7F3; }
+
+/* chip ukuran */
+.sizes { position: absolute; left: 40px; right: 40px; top: 272px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.size { height: 136px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); display: flex; align-items: center; gap: 24px; padding: 0 44px 0 28px; }
+.size .ic { width: 80px; height: 80px; border-radius: 999px; background: var(--press); display: grid; place-items: center; flex: none; }
+.size .ic i { display: block; background: var(--surface); border-radius: 3px; box-shadow: 0 0 0 2px var(--ink-2); }
+.size .txt { flex: 1; min-width: 0; }
+.size .price { font-size: 32px; font-weight: 600; letter-spacing: -0.015em; }
+.size .price small { display: block; font-size: 20px; font-weight: 400; color: var(--ink-2); text-align: right; letter-spacing: 0; }
+.size.on { background: var(--ink); color: #F6F7F3; box-shadow: none; }
+.size.on .b24, .size.on .price small { color: #C5CBCF; }
+.size.on .ic { background: #3A3F44; }
+.size.on .ic i { background: #3A3F44; box-shadow: 0 0 0 2px #F6F7F3; }
+
+/* daftar frame */
+.list-head { position: absolute; left: 40px; right: 40px; top: 456px; display: flex; align-items: baseline; gap: 20px; }
+.frames { position: absolute; left: 40px; right: 40px; top: 520px; bottom: 40px; display: flex; gap: 24px; }
+.frame { flex: 1; min-width: 0; border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); padding: 14px; display: flex; flex-direction: column; }
+.frame .panel { flex: 1; border-radius: 30px; display: flex; align-items: center; justify-content: center; gap: 10px; overflow: hidden; }
+.frame .nm { padding: 18px 14px 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.frame.seen { box-shadow: var(--shadow-soft), inset 0 0 0 3px var(--mint-deep); }
+.bg-mint { background: var(--mint); } .bg-peach { background: var(--peach-soft); } .bg-butter { background: #F4ECD6; } .bg-press { background: var(--press); }
+
+/* cetakan */
+.print { background: var(--paper); border-radius: 6px; box-shadow: var(--shadow-float); display: flex; flex-direction: column; }
+.ph { background-repeat: no-repeat; background-size: cover; background-color: #ccc; background-image: var(--src); }
+.strip { width: 600px; height: 1800px; padding: 36px 36px 0; }
+.strip .ph { height: 400px; border-radius: 14px; flex: none; }
+.strip .ph + .ph { margin-top: 22px; }
+.s1 { background-position: 50% 30%; } .s2 { background-size: 150% auto; background-position: 8% 20%; } .s3 { background-size: 150% auto; background-position: 94% 20%; }
+.foot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.foot .nm1 { font-size: 64px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
+.foot .dt { margin-top: 18px; font-size: 30px; font-weight: 500; color: var(--ink-2); }
+.tri { display: flex; gap: 8px; margin-top: 28px; }
+.tri span { height: 6px; border-radius: 999px; }
+.tri span:nth-child(1) { width: 56px; background: var(--mint-2); } .tri span:nth-child(2) { width: 28px; background: var(--butter); } .tri span:nth-child(3) { width: 16px; background: var(--peach); }
+/* varian strip */
+.strip.dark { background: var(--ink); } .strip.dark .nm1 { color: #F6F7F3; } .strip.dark .dt { color: #AEB4B8; }
+.strip.sage { background: var(--mint); }
+.strip.arch .ph { border-radius: 260px 260px 14px 14px; }
+.strip.blush { background: var(--peach-soft); } .strip.blush .nm1 { color: var(--peach-deep); }
+.strip.mini .ph { height: 470px; } .strip.mini .nm1 { font-size: 40px; letter-spacing: 0; font-weight: 500; }
+/* 4R */
+.r4 { width: 1200px; height: 1800px; padding: 56px 56px 0; }
+.r4 .ph { border-radius: 18px; }
+.r4.two .ph { height: 700px; } .r4.two .ph + .ph { margin-top: 32px; }
+.r4.quad .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; } .r4.quad .ph { height: 640px; }
+.r4.hero .ph.big { height: 1080px; } .r4.hero .row { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; } .r4.hero .row .ph { height: 330px; }
+.r4.dark { background: var(--ink); } .r4.dark .nm1 { color: #F6F7F3; } .r4.dark .dt { color: #AEB4B8; }
+.r4 .foot .nm1 { font-size: 96px; } .r4 .foot .dt { font-size: 40px; }
+.q2 { background-position: 12% 25%; background-size: 160% auto; } .q3 { background-position: 88% 25%; background-size: 160% auto; } .q4 { background-position: 55% 18%; background-size: 160% auto; }
+/* polaroid 3x4 */
+.pol { width: 900px; height: 1200px; padding: 56px 56px 0; }
+.pol .ph { height: 788px; border-radius: 4px; }
+.pol .foot .nm1 { font-size: 60px; }
+
+.zoom-s { zoom: .2; } .zoom-r { zoom: .2; } .zoom-p { zoom: .26; }
+
+/* preview besar */
+.stage { position: absolute; left: 40px; top: 40px; bottom: 40px; width: 1080px; border-radius: 40px; background: var(--mint); display: flex; align-items: center; justify-content: center; gap: 28px; }
+.nav { position: absolute; top: 50%; width: 96px; height: 96px; margin-top: -48px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); display: grid; place-items: center; font-size: 44px; }
+.col { position: absolute; left: 1160px; right: 40px; top: 56px; }
+.tag { display: inline-flex; height: 56px; align-items: center; gap: 12px; padding: 0 24px; border-radius: 999px; background: var(--press); font-size: 24px; font-weight: 500; }
+.facts { margin-top: 36px; display: flex; flex-direction: column; gap: 18px; }
+.facts div { display: flex; align-items: center; gap: 16px; font-size: 32px; }
+.facts svg.i { font-size: 32px; color: var(--mint-deep); }
+.thumbs { margin-top: 56px; display: flex; gap: 14px; }
+.thumbs .t { width: 92px; height: 140px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; }
+.thumbs .t.on { box-shadow: inset 0 0 0 3px var(--mint-deep); background: var(--mint); }
+.zoom-t { zoom: .055; }
+
+/* dialog konfirmasi */
+.dim { position: absolute; inset: 0; background: rgb(35 39 43 / .45); }
+.dialog { position: absolute; left: 50%; top: 50%; width: 1160px; transform: translate(-50%, -50%); border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-float); padding: 24px; display: flex; gap: 48px; }
+.dialog .mini { width: 340px; height: 520px; border-radius: 30px; background: var(--mint); display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; }
+.dialog .body { flex: 1; padding: 32px 24px 16px 0; display: flex; flex-direction: column; }
+.dialog .facts { margin-top: 28px; gap: 14px; }
+.dialog .actions { margin-top: auto; display: flex; justify-content: flex-end; gap: 20px; padding-top: 40px; }
+
+/* ===== v2: lebih ringan, frame jadi bintang (masukan Rama 1 Des) ===== */
+.title { position: absolute; left: 40px; top: 168px; }
+/* A: tab geser ringan */
+.seg { position: absolute; right: 40px; top: 176px; height: 88px; padding: 8px; border-radius: 999px; background: var(--press); display: flex; gap: 4px; }
+.seg span { height: 72px; padding: 0 36px; border-radius: 999px; display: grid; place-items: center; font-size: 32px; font-weight: 500; color: var(--ink-2); }
+.seg span.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-soft); }
+.shelf { position: absolute; left: 40px; right: 40px; top: 340px; bottom: 40px; display: flex; justify-content: space-between; align-items: flex-end; }
+.item { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.item .meta { display: flex; flex-direction: column; gap: 2px; }
+.item .meta .l32 { font-weight: 500; }
+/* B: tab teks bergaris bawah + rak sage */
+.utabs { position: absolute; left: 40px; top: 176px; display: flex; gap: 56px; align-items: baseline; }
+.utabs span { font-size: 40px; font-weight: 600; letter-spacing: -0.015em; color: #9AA0A4; padding-bottom: 14px; }
+.utabs span.on { color: var(--ink); box-shadow: inset 0 -4px 0 var(--mint-deep); }
+.rack { position: absolute; left: 40px; right: 40px; top: 296px; bottom: 40px; border-radius: 40px; background: var(--mint); padding: 56px 64px 44px; display: flex; justify-content: space-between; align-items: flex-end; }
+/* C: kolom ukuran */
+.rail { position: absolute; left: 40px; top: 312px; width: 440px; display: flex; flex-direction: column; gap: 12px; }
+.rail div { height: 120px; border-radius: 999px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; }
+.rail div.on { background: var(--mint); }
+.rail .t40 { font-weight: 600; }
+.rail div:not(.on) .t40 { color: var(--ink-2); font-weight: 500; }
+.grid-r { position: absolute; left: 560px; right: 0; top: 200px; bottom: 40px; display: flex; gap: 72px; align-items: flex-end; overflow: hidden; padding-right: 40px; }
+/* pratinjau & konfirmasi ramping */
+.stage2 { position: absolute; left: 40px; top: 40px; bottom: 40px; width: 1000px; border-radius: 40px; background: var(--mint); display: grid; place-items: center; }
+.col2 { position: absolute; left: 1120px; right: 40px; top: 56px; }
+.film { margin-top: 64px; display: flex; gap: 20px; align-items: flex-end; }
+.film .t { padding: 10px; border-radius: 24px; }
+.film .t.on { background: var(--mint); box-shadow: inset 0 0 0 3px var(--mint-deep); }
+.dialog2 { position: absolute; left: 50%; top: 50%; width: 1000px; transform: translate(-50%, -50%); border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-float); padding: 24px; display: flex; gap: 48px; }
+.dialog2 .mini { width: 260px; height: 400px; border-radius: 30px; background: var(--mint); display: grid; place-items: center; flex: none; }
+.dialog2 .body { flex: 1; padding: 40px 16px 16px 0; display: flex; flex-direction: column; }
+.dialog2 .actions { margin-top: auto; display: flex; justify-content: flex-end; gap: 20px; }
+.cap-h { font-size: 22px; font-weight: 600; color: #23272B; }
+
+/* ===== putaran 3: puluhan frame per ukuran (masukan Rama 1 Des) ===== */
+.count { position: absolute; left: 40px; top: 236px; }
+.tags { position: absolute; left: 40px; right: 40px; top: 300px; display: flex; gap: 12px; }
+.tags span { height: 64px; padding: 0 28px; border-radius: 999px; display: grid; place-items: center; font-size: 24px; font-weight: 500; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
+.tags span.on { background: var(--ink); color: #F6F7F3; box-shadow: none; }
+.tags b { font-weight: 400; color: var(--ink-2); margin-left: 8px; }
+.tags span.on b { color: #C5CBCF; }
+.wall { position: absolute; left: 40px; right: 64px; bottom: 0; display: grid; column-gap: 40px; row-gap: 40px; align-content: start; justify-items: center; overflow: hidden; }
+.wall .cell { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.wall .cell.seen .print { box-shadow: var(--shadow-float), 0 0 0 4px var(--mint-deep); }
+.scrollbar { position: absolute; right: 22px; width: 8px; border-radius: 99px; background: var(--line); }
+.scrollbar i { position: absolute; left: 0; right: 0; border-radius: 99px; background: var(--ink-2); }
+.film3 { margin-top: 48px; height: 470px; overflow: hidden; display: grid; gap: 16px; align-content: start; justify-items: center; padding-right: 28px; }
+.film3 .t { padding: 8px; border-radius: 20px; display: grid; place-items: center; }
+.film3 .t.on { background: var(--mint); box-shadow: inset 0 0 0 3px var(--mint-deep); }
+.dim-strong { position: absolute; inset: 0; background: rgb(35 39 43 / .92); }
+.r4.quad .ph { background-size: cover; }
+/* polaroid 3x4 (900x1200 px), satu potong */
+.pol { width: 900px; height: 1200px; padding: 60px 60px 0; }
+.pol .ph { height: 830px; border-radius: 6px; background-position: 50% 25%; }
+.pol .foot .nm1 { font-size: 64px; } .pol .foot .dt { font-size: 32px; }
+.pol.dark { background: var(--ink); } .pol.dark .nm1 { color: #F6F7F3; } .pol.dark .dt { color: #AEB4B8; }
+.pol.sage { background: var(--mint); } .pol.blush { background: var(--peach-soft); } .pol.blush .nm1 { color: var(--peach-deep); }
+.pol.round .ph { border-radius: 999px 999px 6px 6px; } .pol.cream { background: #F4ECD6; }
+
+.board.tab { width: 1280px; height: 800px; }
+.photo { background-size: cover; background-position: 50% 30%; background-image: var(--src); }
+/* grid galeri */
+.ghead { position: absolute; left: 40px; right: 40px; top: 40px; height: 72px; display: flex; align-items: center; justify-content: space-between; }
+.gtitle { position: absolute; left: 40px; top: 136px; display: flex; align-items: baseline; gap: 20px; }
+.hours { position: absolute; left: 40px; right: 40px; top: 228px; display: flex; gap: 12px; }
+.hours span { height: 64px; padding: 0 28px; border-radius: 999px; display: inline-flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 500; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
+.hours span.on { background: var(--ink); color: #F6F7F3; box-shadow: none; }
+.hours span b { font-weight: 400; color: var(--ink-2); }
+.hours span.on b { color: #C5CBCF; }
+.hours span.warn { background: var(--peach-soft); color: var(--peach-deep); box-shadow: none; }
+.grid { position: absolute; left: 40px; right: 40px; top: 324px; bottom: 0; display: grid; gap: 24px; align-content: start; overflow: hidden; }
+.tile { position: relative; aspect-ratio: 3 / 2; border-radius: 28px; overflow: hidden; box-shadow: var(--shadow-soft); }
+.tile .pill { position: absolute; bottom: 14px; height: 48px; padding: 0 18px; border-radius: 999px; background: var(--surface); display: inline-flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 500; color: var(--ink); box-shadow: var(--shadow-soft); }
+.tile .pill.l { left: 14px; } .tile .pill.r { right: 14px; }
+.tile .pill svg.i { font-size: 22px; }
+.tile .pill.ok { color: var(--mint-deep); } .tile .pill.bad { background: var(--peach-soft); color: var(--peach-deep); } .tile .pill.mute { color: var(--ink-2); }
+.tile.sel { box-shadow: var(--shadow-soft), 0 0 0 4px var(--mint-deep); }
+.sechead { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; margin: 4px 0 -8px; }
+/* detail (= layar hasil, mode galeri) */
+.box { position: absolute; border-radius: 40px; overflow: hidden; background: var(--ink); }
+.box .photo { position: absolute; inset: 0; background-size: contain; background-repeat: no-repeat; background-position: center; }
+.arrow { position: absolute; top: 50%; width: 88px; height: 88px; margin-top: -44px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); display: grid; place-items: center; font-size: 36px; }
+.row { position: absolute; display: flex; align-items: center; gap: 28px; }
+.chips { display: flex; padding: 8px; gap: 4px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.chips span { height: 72px; padding: 0 30px; border-radius: 999px; display: inline-flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 500; color: var(--ink-2); }
+.chips span.on { background: var(--ink); color: #F6F7F3; }
+.cnt { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; }
+.cnt small { font-size: 22px; font-weight: 400; color: var(--ink-2); }
+.dots { display: flex; gap: 8px; } .dots i { width: 14px; height: 14px; border-radius: 99px; background: var(--line); } .dots i.on { width: 44px; background: var(--mint-deep); }
+.side { position: absolute; border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.side .sep { width: 100%; height: 2px; background: var(--line); }
+.stat { width: 100%; border-radius: 28px; background: var(--press); padding: 24px; text-align: left; display: flex; gap: 16px; align-items: center; }
+.stat .ic { width: 60px; height: 60px; border-radius: 999px; background: var(--surface); display: grid; place-items: center; font-size: 28px; flex: none; }
+.cap-h { font-size: 22px; font-weight: 600; color: #23272B; }
+
+.tri { display:flex; gap:8px; } .tri span { height:6px; border-radius:999px; }
+.tri span:nth-child(1){width:56px;background:var(--mint-2)} .tri span:nth-child(2){width:28px;background:var(--butter)} .tri span:nth-child(3){width:16px;background:var(--peach)}
+.qrb { height:72px; padding:0 30px 0 24px; font-size:24px; background:var(--ink); color:#F6F7F3; gap:14px; }
+.ph2 { background-size:cover; background-position:50% 30%; background-image:var(--src); }
+.cap { display:flex; align-items:baseline; gap:14px; margin-top:14px; }
+.cap b { font-size:32px; font-weight:600; letter-spacing:-0.015em; }
+.cap span { font-size:24px; color:var(--ink-2); }
+.cap .new { color:var(--mint-deep); font-weight:500; }
+.name128 { font-size:128px; line-height:1; font-weight:600; letter-spacing:-0.045em; }
+.name84 { font-size:84px; line-height:1.02; font-weight:600; letter-spacing:-0.035em; }
+
+/* A · Sampul */
+.a-left { position:absolute; left:40px; top:0; bottom:0; width:560px; }
+.a-index { display:flex; flex-direction:column; gap:4px; }
+.a-index div { height:76px; border-radius:999px; padding:0 32px; display:flex; align-items:center; justify-content:space-between; font-size:32px; font-weight:500; color:var(--ink-2); }
+.a-index div b { font-weight:500; }
+.a-index div span { font-size:24px; font-weight:400; }
+.a-index div.on { background:var(--mint); color:var(--ink); }
+.a-index div.on b { font-weight:600; }
+.a-grid { position:absolute; left:660px; right:40px; top:40px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:24px; row-gap:32px; }
+.a-grid .t .img { aspect-ratio:3/2; border-radius:28px; box-shadow:var(--shadow-soft); }
+.a-grid .hero { grid-column:span 2; grid-row:span 2; display:flex; flex-direction:column; }
+.a-grid .hero .img { flex:1; aspect-ratio:auto; border-radius:40px; }
+
+/* B · Tumpukan */
+.b-head { position:absolute; left:40px; right:40px; top:168px; display:flex; align-items:baseline; gap:24px; }
+.table { position:absolute; left:40px; right:40px; top:264px; bottom:168px; border-radius:40px; background:var(--mint); overflow:hidden; }
+.stacks { position:absolute; inset:52px 64px 0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); column-gap:72px; row-gap:44px; }
+.stack { position:relative; aspect-ratio:3/2; }
+.stack .pr { position:absolute; inset:0; background:var(--paper); padding:12px; border-radius:8px; box-shadow:var(--shadow-float); }
+.stack .pr .ph2 { width:100%; height:100%; border-radius:4px; }
+.stack .pr.b1 { transform:rotate(-5deg) translate(-14px,10px); }
+.stack .pr.b2 { transform:rotate(4deg) translate(16px,4px); }
+.stack.two .pr.b2 { display:none; }
+.scrub { position:absolute; left:40px; right:40px; bottom:40px; height:96px; }
+.scrub .ticks { position:absolute; left:0; right:0; top:8px; height:40px; display:flex; align-items:flex-end; justify-content:space-between; }
+.scrub .ticks i { width:3px; background:#C9CDC6; border-radius:99px; }
+.scrub .win { position:absolute; top:0; height:56px; border-radius:999px; box-shadow:inset 0 0 0 3px var(--mint-deep); background:rgb(217 232 223 / .55); }
+.scrub .hrs { position:absolute; left:0; right:0; top:64px; display:flex; justify-content:space-between; font-size:24px; font-weight:500; color:var(--ink-2); }
+
+/* C · Garis waktu */
+.c-head { position:absolute; left:40px; top:160px; display:flex; align-items:baseline; gap:24px; }
+.c-row { position:absolute; left:0; right:0; display:flex; }
+.c-row .hr { width:300px; padding-left:40px; flex:none; }
+.c-row .hr .num { font-size:84px; line-height:1; font-weight:600; letter-spacing:-0.035em; }
+.c-row .hr .num.sm { font-size:56px; letter-spacing:-0.025em; }
+.c-row .hr span { display:block; margin-top:10px; font-size:24px; color:var(--ink-2); }
+.c-row .strip2 { display:flex; gap:24px; flex:none; }
+.c-row .strip2 .img { border-radius:28px; box-shadow:var(--shadow-soft); }
+.c-row .strip2 .cap { margin-top:12px; }
+.c-line { position:absolute; left:40px; right:40px; height:2px; background:var(--line); }
+
+.board.tab .cap b { font-size:24px; } .board.tab .cap span { font-size:20px; } .board.tab .cap { margin-top:10px; gap:10px; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></symbol>
+  <symbol id="stack" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="qr-ic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="qr" viewBox="0 0 29 29" shape-rendering="crispEdges"><path stroke="#23272B" d="M0 0.5h7m2 0h1m2 0h2m2 0h1m2 0h2m1 0h7M0 1.5h1m5 0h1m2 0h2m1 0h2m1 0h2m3 0h1m1 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h3m1 0h3m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h1m3 0h1m1 0h1m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h1m2 0h4m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h4m1 0h3m1 0h1m4 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h1m3 0h1m1 0h2M0 8.5h1m1 0h5m2 0h1m1 0h4m1 0h4m2 0h5M0 9.5h1m1 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h1m2 0h8m3 0h1M0 10.5h2m1 0h1m2 0h3m1 0h2m3 0h1m1 0h1m3 0h2m1 0h1M0 11.5h2m1 0h1m3 0h1m1 0h1m2 0h1m1 0h1m3 0h1m2 0h1m1 0h3m1 0h1M0 12.5h1m1 0h1m1 0h4m1 0h2m1 0h6m2 0h2m1 0h1m1 0h2M2 13.5h2m1 0h1m2 0h3m2 0h1m4 0h7m3 0h1M0 14.5h3m1 0h1m1 0h3m3 0h1m1 0h5m1 0h1m1 0h2m1 0h2M0 15.5h2m2 0h2m4 0h1m3 0h2m5 0h3m3 0h1M1 16.5h12m2 0h1m1 0h1m7 0h2M0 17.5h1m1 0h2m1 0h1m1 0h2m4 0h1m2 0h5m1 0h3m1 0h1m1 0h1M0 18.5h1m2 0h1m1 0h2m1 0h3m2 0h5m5 0h1m2 0h1M0 19.5h1m1 0h1m5 0h2m3 0h1m1 0h1m3 0h1m1 0h1m1 0h1m3 0h1M0 20.5h1m1 0h1m3 0h2m3 0h1m2 0h2m1 0h1m2 0h5m1 0h3M8 21.5h1m1 0h3m3 0h5m3 0h5M0 22.5h7m3 0h3m2 0h2m2 0h2m1 0h1m1 0h3M0 23.5h1m5 0h1m1 0h4m2 0h1m1 0h1m2 0h2m3 0h1m2 0h1M0 24.5h1m1 0h3m1 0h1m1 0h1m1 0h1m6 0h2m1 0h5m1 0h3M0 25.5h1m1 0h3m1 0h1m1 0h7m2 0h2m6 0h4M0 26.5h1m1 0h3m1 0h1m1 0h6m1 0h3m1 0h1m1 0h7M0 27.5h1m5 0h1m2 0h1m3 0h2m4 0h2m4 0h1m1 0h1M0 28.5h7m1 0h1m2 0h7m1 0h1m4 0h1m1 0h1"/></symbol>
+</svg>
+<div class="board">
+<div class="a-left">
+  <button class="btn btn-sec sm" style="position:absolute;top:56px;left:0"><svg class="i"><use href="#arrow-l"/></svg>Kembali ke awal</button>
+  <div class="name128" style="position:absolute;top:196px">Arif<br>&amp; Anne</div>
+  <div class="b32" style="position:absolute;top:478px">Sabtu, 28 November 2026</div>
+  <div class="tri" style="position:absolute;top:556px"><span></span><span></span><span></span></div>
+  <div class="a-index" style="position:absolute;top:612px;left:0;right:0">
+    <div class="on"><b>Semua jam</b><span>128 sesi</span></div><div><b>20.00</b><span>22 sesi</span></div><div><b>19.00</b><span>41 sesi</span></div><div><b>18.00</b><span>65 sesi</span></div>
+  </div>
+  <button class="btn qrb" style="position:absolute;left:0;bottom:40px"><svg class="i" style="font-size:26px"><use href="#qr-ic"/></svg>Semua foto acara</button>
+</div>
+<div class="a-grid"><div class="t hero"><div class="img ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>20.41</b><span>3 foto</span><span class="new">terbaru</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div><div class="cap"><b>20.39</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>20.36</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/penari.jpg')"></div><div class="cap"><b>20.31</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/pengantin.jpg')"></div><div class="cap"><b>20.27</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>20.22</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div><div class="cap"><b>20.18</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>20.12</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/penari.jpg')"></div><div class="cap"><b>20.07</b><span>3 foto</span></div></div></div>
+</div><p class="caption"><span class="cap-h">A · Sampul (booth).</span> Galeri = lanjutan layar awal: nama acara besar, tanggal, garis tiga warna. Kolom kiri jadi indeks jam yang tenang (bukan deretan chip). Sesi terbaru tampil besar, sisanya 3 kolom; jam & jumlah foto di bawah foto, tidak menutupi wajah. Digulir ke bawah.</p><div class="board tab">
+<div class="a-left" style="left:32px;width:360px">
+  <button class="btn btn-sec sm" style="position:absolute;top:32px;left:0;height:60px;font-size:22px"><svg class="i"><use href="#arrow-l"/></svg>Kembali ke kamera</button>
+  <div class="name84" style="position:absolute;top:140px">Arif<br>&amp; Anne</div>
+  <div class="b24" style="position:absolute;top:326px">Sabtu, 28 November 2026</div>
+  <div class="tri" style="position:absolute;top:376px"><span></span><span></span><span></span></div>
+  <div class="a-index" style="position:absolute;top:432px;left:0;right:0"><div class="on" style="height:60px;font-size:24px;padding:0 24px"><b>Semua jam</b><span style="font-size:20px">54</span></div><div style="height:60px;font-size:24px;padding:0 24px"><b>20.00</b><span style="font-size:20px">12</span></div><div style="height:60px;font-size:24px;padding:0 24px"><b>19.00</b><span style="font-size:20px">20</span></div><div style="height:60px;font-size:24px;padding:0 24px"><b>18.00</b><span style="font-size:20px">22</span></div></div>
+  <button class="btn qrb" style="position:absolute;left:0;bottom:32px;height:60px;font-size:22px"><svg class="i" style="font-size:26px"><use href="#qr-ic"/></svg>Semua foto acara</button>
+</div>
+<div class="a-grid" style="left:432px;right:32px;top:32px;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:24px"><div class="t hero" style="grid-row:auto"><div class="img ph2" style="aspect-ratio:2/1;--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>20.41</b><span>3 foto</span><span class="new">terbaru</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div><div class="cap"><b>20.39</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>20.36</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/penari.jpg')"></div><div class="cap"><b>20.31</b><span>3 foto</span></div></div><div class="t"><div class="img ph2" style="--src:url('../mingle/foto/pengantin.jpg')"></div><div class="cap"><b>20.27</b><span>3 foto</span></div></div></div>
+</div><p class="caption"><span class="cap-h">A · Sampul (Mingle 1280×800).</span> Sama: kolom kiri nama + indeks jam, kanan foto 2 kolom dengan sesi terbaru melebar.</p><div class="board">
+<button class="btn btn-sec sm esc"><svg class="i"><use href="#arrow-l"/></svg>Kembali ke awal</button><button class="btn qrb" style="position:absolute;top:56px;right:40px"><svg class="i" style="font-size:26px"><use href="#qr-ic"/></svg>Semua foto acara</button>
+<div class="b-head"><span class="t56">Arif &amp; Anne</span><span class="b32">Sabtu, 28 November 2026</span><span class="tri" style="align-self:center;margin-left:8px"><span></span><span></span><span></span></span></div>
+<div class="table"><div class="stacks"><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.41</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/penari.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.39</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/pengantin.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/penari.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.36</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/pengantin.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/penari.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.31</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/pengantin.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.27</b><span>3 foto</span></div></div><div><div class="stack two"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.22</b><span>2 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/penari.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.18</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/pengantin.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/penari.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.12</b><span>3 foto</span></div></div></div></div>
+<div class="scrub"><div class="ticks"><i style="height:14px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:34px"></i><i style="height:22px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:10px"></i><i style="height:10px"></i><i style="height:22px"></i><i style="height:28px"></i><i style="height:18px"></i><i style="height:40px"></i><i style="height:40px"></i><i style="height:10px"></i><i style="height:14px"></i><i style="height:28px"></i><i style="height:28px"></i><i style="height:18px"></i><i style="height:18px"></i><i style="height:40px"></i><i style="height:14px"></i><i style="height:40px"></i><i style="height:10px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:40px"></i><i style="height:34px"></i><i style="height:40px"></i><i style="height:18px"></i><i style="height:40px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:18px"></i><i style="height:34px"></i><i style="height:40px"></i><i style="height:34px"></i><i style="height:40px"></i><i style="height:40px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:40px"></i><i style="height:28px"></i><i style="height:18px"></i><i style="height:34px"></i><i style="height:22px"></i><i style="height:28px"></i><i style="height:14px"></i><i style="height:14px"></i><i style="height:14px"></i><i style="height:22px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:40px"></i><i style="height:40px"></i><i style="height:28px"></i><i style="height:40px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:18px"></i><i style="height:28px"></i><i style="height:34px"></i><i style="height:18px"></i><i style="height:40px"></i><i style="height:40px"></i><i style="height:28px"></i><i style="height:14px"></i><i style="height:22px"></i><i style="height:22px"></i><i style="height:28px"></i><i style="height:18px"></i><i style="height:22px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:18px"></i><i style="height:40px"></i><i style="height:40px"></i><i style="height:10px"></i><i style="height:10px"></i><i style="height:10px"></i><i style="height:22px"></i><i style="height:34px"></i><i style="height:18px"></i><i style="height:28px"></i><i style="height:28px"></i><i style="height:34px"></i><i style="height:22px"></i><i style="height:34px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:34px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:34px"></i><i style="height:34px"></i><i style="height:22px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:22px"></i><i style="height:34px"></i><i style="height:28px"></i><i style="height:18px"></i><i style="height:34px"></i><i style="height:28px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:40px"></i><i style="height:10px"></i><i style="height:34px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:40px"></i><i style="height:28px"></i><i style="height:28px"></i><i style="height:40px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:18px"></i></div><div class="win" style="right:0;width:300px"></div><div class="hrs"><span>17.00</span><span>18.00</span><span>19.00</span><span>20.00</span><span style="color:var(--ink)">Sekarang</span></div></div>
+</div><p class="caption"><span class="cap-h">B · Tumpukan (booth).</span> Tiap sesi = tumpukan cetakan foto asli di atas meja sage (foto pertama di atas, foto berikutnya mengintip di belakang), jadi jumlah foto terbaca tanpa ikon. Di bawah: penggeser waktu (tiap garis = satu sesi); geser jendela untuk loncat ke jam lain, tidak perlu chip.</p><div class="board tab">
+<button class="btn btn-sec sm" style="position:absolute;top:32px;left:32px;height:60px;font-size:22px"><svg class="i"><use href="#arrow-l"/></svg>Kembali ke kamera</button><button class="btn qrb" style="position:absolute;top:32px;right:32px;height:60px;font-size:22px"><svg class="i" style="font-size:26px"><use href="#qr-ic"/></svg>Semua foto acara</button>
+<div class="b-head" style="left:32px;top:116px;gap:16px"><span class="t40">Arif &amp; Anne</span><span class="b24">Sabtu, 28 November 2026</span></div>
+<div class="table" style="left:32px;right:32px;top:184px;bottom:112px;border-radius:32px"><div class="stacks" style="inset:36px 44px 0;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:52px;row-gap:28px"><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.41</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/penari.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.39</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/pengantin.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/penari.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.36</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/pengantin.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/penari.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.31</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/pengantin.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.27</b><span>3 foto</span></div></div><div><div class="stack"><div class="pr b2"><div class="ph2" style="--src:url('../mingle/foto/kebaya.jpg')"></div></div><div class="pr b1"><div class="ph2" style="--src:url('../mingle/foto/pengantin-marun.jpg')"></div></div><div class="pr"><div class="ph2" style="--src:url('../mingle/foto/rombongan.jpg')"></div></div></div><div class="cap" style="margin-top:22px"><b>20.22</b><span>3 foto</span></div></div></div></div>
+<div class="scrub" style="left:32px;right:32px;bottom:24px;height:72px"><div class="ticks" style="height:30px"><i style="height:12px"></i><i style="height:16px"></i><i style="height:20px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:16px"></i><i style="height:30px"></i><i style="height:8px"></i><i style="height:16px"></i><i style="height:30px"></i><i style="height:30px"></i><i style="height:16px"></i><i style="height:8px"></i><i style="height:16px"></i><i style="height:16px"></i><i style="height:16px"></i><i style="height:12px"></i><i style="height:30px"></i><i style="height:20px"></i><i style="height:26px"></i><i style="height:30px"></i><i style="height:8px"></i><i style="height:16px"></i><i style="height:26px"></i><i style="height:12px"></i><i style="height:20px"></i><i style="height:16px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:20px"></i><i style="height:26px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:26px"></i><i style="height:8px"></i><i style="height:16px"></i><i style="height:8px"></i><i style="height:20px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:16px"></i><i style="height:16px"></i><i style="height:26px"></i><i style="height:8px"></i><i style="height:20px"></i><i style="height:12px"></i><i style="height:20px"></i><i style="height:12px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:30px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:30px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:8px"></i><i style="height:26px"></i><i style="height:20px"></i><i style="height:26px"></i><i style="height:12px"></i><i style="height:16px"></i></div><div class="win" style="right:0;width:200px;height:44px"></div><div class="hrs" style="top:48px;font-size:20px"><span>17.00</span><span>18.00</span><span>19.00</span><span>20.00</span><span style="color:var(--ink)">Sekarang</span></div></div>
+</div><p class="caption"><span class="cap-h">B · Tumpukan (Mingle).</span> 3 kolom tumpukan, penggeser waktu yang sama.</p><div class="board">
+<button class="btn btn-sec sm esc"><svg class="i"><use href="#arrow-l"/></svg>Kembali ke awal</button><button class="btn qrb" style="position:absolute;top:56px;right:40px"><svg class="i" style="font-size:26px"><use href="#qr-ic"/></svg>Semua foto acara</button>
+<div class="c-head"><span class="t56">Arif &amp; Anne</span><span class="b32">Sabtu, 28 November 2026</span><span class="tri" style="align-self:center;margin-left:8px"><span></span><span></span><span></span></span></div>
+<div class="c-row" style="top:268px"><div class="hr"><div class="num">20.00</div><span>22 sesi</span></div><div class="strip2"><div><div class="img ph2" style="width:480px;height:320px;--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>20.41</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:480px;height:320px;--src:url('../mingle/foto/pengantin-marun.jpg')"></div><div class="cap"><b>20.39</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:480px;height:320px;--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>20.36</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:480px;height:320px;--src:url('../mingle/foto/penari.jpg')"></div><div class="cap"><b>20.31</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:480px;height:320px;--src:url('../mingle/foto/pengantin.jpg')"></div><div class="cap"><b>20.27</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:480px;height:320px;--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>20.22</b><span>3 foto</span></div></div></div></div>
+<div class="c-line" style="top:684px"></div>
+<div class="c-row" style="top:720px"><div class="hr"><div class="num sm">19.00</div><span>41 sesi</span></div><div class="strip2"><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>19.55</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/penari.jpg')"></div><div class="cap"><b>19.49</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/pengantin.jpg')"></div><div class="cap"><b>19.43</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>19.37</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/pengantin-marun.jpg')"></div><div class="cap"><b>19.31</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>19.25</b><span>3 foto</span></div></div></div></div>
+<div class="c-line" style="top:1050px"></div>
+<div class="c-row" style="top:1086px"><div class="hr"><div class="num sm">18.00</div><span>65 sesi</span></div><div class="strip2"><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/pengantin.jpg')"></div><div class="cap"><b>18.55</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>18.49</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/pengantin-marun.jpg')"></div><div class="cap"><b>18.43</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>18.37</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/penari.jpg')"></div><div class="cap"><b>18.31</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:354px;height:236px;--src:url('../mingle/foto/pengantin.jpg')"></div><div class="cap"><b>18.25</b><span>3 foto</span></div></div></div></div>
+</div><p class="caption"><span class="cap-h">C · Garis waktu (booth).</span> Satu baris per jam, jam terbaru di atas dan paling besar. Angka jam besar di kiri jadi jangkar (tamu ingat "tadi sekitar jam 8"); foto dalam satu jam digeser ke samping, jam lain digulir ke bawah. Foto terpotong di tepi kanan = tanda masih ada lagi.</p><div class="board tab">
+<button class="btn btn-sec sm" style="position:absolute;top:32px;left:32px;height:60px;font-size:22px"><svg class="i"><use href="#arrow-l"/></svg>Kembali ke kamera</button><button class="btn qrb" style="position:absolute;top:32px;right:32px;height:60px;font-size:22px"><svg class="i" style="font-size:26px"><use href="#qr-ic"/></svg>Semua foto acara</button>
+<div class="c-head" style="left:32px;top:116px;gap:16px"><span class="t40">Arif &amp; Anne</span><span class="b24">Sabtu, 28 November 2026</span></div>
+<div class="c-row" style="top:196px"><div class="hr" style="width:200px;padding-left:32px"><div class="num" style="font-size:56px;letter-spacing:-0.025em">20.00</div><span style="font-size:20px">12 sesi</span></div><div class="strip2" style="gap:16px"><div><div class="img ph2" style="width:330px;height:220px;border-radius:22px;--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>20.41</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:330px;height:220px;border-radius:22px;--src:url('../mingle/foto/pengantin-marun.jpg')"></div><div class="cap"><b>20.39</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:330px;height:220px;border-radius:22px;--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>20.36</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:330px;height:220px;border-radius:22px;--src:url('../mingle/foto/penari.jpg')"></div><div class="cap"><b>20.31</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:330px;height:220px;border-radius:22px;--src:url('../mingle/foto/pengantin.jpg')"></div><div class="cap"><b>20.27</b><span>3 foto</span></div></div></div></div>
+<div class="c-line" style="left:32px;right:32px;top:486px"></div>
+<div class="c-row" style="top:512px"><div class="hr" style="width:200px;padding-left:32px"><div class="num" style="font-size:40px;letter-spacing:-0.025em">19.00</div><span style="font-size:20px">20 sesi</span></div><div class="strip2" style="gap:16px"><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>19.55</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/penari.jpg')"></div><div class="cap"><b>19.49</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/pengantin.jpg')"></div><div class="cap"><b>19.43</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>19.37</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/pengantin-marun.jpg')"></div><div class="cap"><b>19.31</b><span>3 foto</span></div></div></div></div>
+<div class="c-line" style="left:32px;right:32px;top:722px"></div>
+<div class="c-row" style="top:748px"><div class="hr" style="width:200px;padding-left:32px"><div class="num" style="font-size:40px;letter-spacing:-0.025em">18.00</div><span style="font-size:20px">22 sesi</span></div><div class="strip2" style="gap:16px"><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/pengantin.jpg')"></div><div class="cap"><b>18.55</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/rombongan.jpg')"></div><div class="cap"><b>18.49</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/pengantin-marun.jpg')"></div><div class="cap"><b>18.43</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/kebaya.jpg')"></div><div class="cap"><b>18.37</b><span>3 foto</span></div></div><div><div class="img ph2" style="width:225px;height:150px;border-radius:22px;--src:url('../mingle/foto/penari.jpg')"></div><div class="cap"><b>18.31</b><span>3 foto</span></div></div></div></div>
+</div><p class="caption"><span class="cap-h">C · Garis waktu (Mingle).</span> Baris per jam yang sama, ukuran tablet.</p><div class="board">
+  <div class="box" style="left:40px;top:40px;width:1290px;height:860px"><div class="photo" style="--src:url('../mingle/foto/rombongan.jpg');background-image:var(--src)"></div>
+   <span class="arrow" style="right:28px"><svg class="i"><use href="#arrow-r"/></svg></span></div>
+  <div class="row" style="left:40px;top:932px;width:1290px;height:108px">
+    <div class="chips"><span class="on"><svg class="i" style="font-size:28px"><use href="#cam"/></svg>Foto</span><span><svg class="i" style="font-size:28px"><use href="#print"/></svg>Cetakan</span></div>
+    <div class="cnt">Foto 1 <small>dari 3</small><span class="dots"><i class="on"></i><i></i><i></i></span></div>
+    <span class="b24" style="margin-left:auto">Sesi jam 20.41</span>
+  </div>
+  <div class="side" style="left:1370px;right:40px;top:40px;bottom:40px;padding:44px 36px 36px">
+    <button class="btn btn-sec sm" style="align-self:flex-start"><svg class="i"><use href="#arrow-l"/></svg>Semua foto</button>
+    <div class="t40" style="margin-top:36px">Scan untuk simpan<br>foto sesi ini</div>
+    <svg style="width:260px;height:260px;margin-top:24px"><use href="#qr"/></svg>
+    <div class="sep" style="margin:32px 0 28px"></div>
+    <div class="l32">Cetak lagi berapa?</div>
+    <div style="display:flex;align-items:center;gap:28px;margin-top:18px"><b style="width:96px;height:96px;border-radius:999px;background:var(--press);display:grid;place-items:center;font-size:40px;font-weight:400">−</b><span style="font-size:84px;font-weight:600;letter-spacing:-0.035em;width:80px">1</span><b style="width:96px;height:96px;border-radius:999px;background:var(--press);display:grid;place-items:center;font-size:40px;font-weight:400">+</b></div>
+    <div class="b24" style="margin-top:8px">Sudah dicetak 1 lembar</div>
+    <button class="btn btn-primary" style="margin-top:auto;width:100%;height:104px;justify-content:center;font-size:32px"><svg class="i" style="font-size:32px"><use href="#print"/></svg>Cetak lagi</button>
+  </div>
+</div><p class="caption"><span class="cap-h">Detail (semua arah sama).</span> Ketuk sesi = layar hasil versi galeri (#354), sudah dinilai Rama: foto utuh + geser, Foto | Cetakan, QR sesi ini, Cetak lagi tanpa batas. Mingle = layar hasil M13 dengan tombol Cetak lagi.</p><div class="board tab">
+  <div class="box" style="left:32px;top:32px;width:820px;height:547px"><div class="photo" style="--src:url('../mingle/foto/rombongan.jpg');background-image:var(--src)"></div>
+   <span class="arrow" style="right:20px;width:72px;height:72px;margin-top:-36px;font-size:30px"><svg class="i"><use href="#arrow-r"/></svg></span></div>
+  <div class="row" style="left:32px;top:604px;width:820px;height:88px;gap:20px">
+    <div class="chips" style="padding:6px"><span class="on" style="height:60px;font-size:24px;padding:0 22px"><svg class="i" style="font-size:22px"><use href="#cam"/></svg>Foto</span><span style="height:60px;font-size:24px;padding:0 22px"><svg class="i" style="font-size:22px"><use href="#print"/></svg>Cetakan</span></div>
+    <div class="cnt" style="font-size:24px">Foto 1 <small>dari 3</small><span class="dots"><i class="on"></i><i></i><i></i></span></div>
+  </div>
+  <div class="side" style="left:880px;right:32px;top:32px;bottom:32px;padding:28px 24px 24px">
+    <button class="btn btn-sec sm" style="align-self:flex-start;height:60px;font-size:22px"><svg class="i"><use href="#arrow-l"/></svg>Semua foto</button>
+    <div class="l32" style="margin-top:22px;font-size:26px;font-weight:600">Scan untuk simpan<br>foto sesi ini</div>
+    <svg style="width:190px;height:190px;margin-top:16px"><use href="#qr"/></svg>
+    <div class="sep" style="margin:20px 0 16px"></div>
+    <button class="btn" style="height:72px;padding:0 28px;font-size:24px;background:var(--canvas);box-shadow:inset 0 0 0 2px var(--line);gap:12px"><svg class="i" style="font-size:24px"><use href="#print"/></svg>Cetak lagi</button>
+    <div class="b24" style="font-size:20px;margin-top:12px">Ambil di meja cetak</div>
+  </div>
+</div><p class="caption"><span class="cap-h">Detail Mingle..</span> </p>
+</body></html>
