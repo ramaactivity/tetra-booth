@@ -6,8 +6,8 @@ import { _electron as electron, expect, test } from "@playwright/test";
 
 /**
  * Batalkan sesi & perbesar foto (Rama 14 Okt, #272): tombol Batal selalu lewat konfirmasi; selama konfirmasi
- * hitung mundur berhenti; "Lanjut foto" melanjutkan sesi, "Ya, batalkan" kembali ke layar awal. Di cek foto,
- * ketuk foto = tampil besar, Tutup = kembali.
+ * hitung mundur berhenti; "Lanjut foto" melanjutkan sesi, "Ya, batalkan" kembali ke layar awal. Layar hasil
+ * (#354, pola Mingle) tanpa Batal: "Selesai tanpa cetak" yang mengakhiri sesi.
  */
 
 const appDir = join(__dirname, "..");
@@ -25,7 +25,7 @@ test("batal sesi lewat konfirmasi, hitung mundur tertahan; perbesar foto di cek 
   try {
     const w = await app.firstWindow();
     const start = async () => {
-      const b = w.getByRole("button", { name: /sentuh untuk mulai/i });
+      const b = w.getByRole("button", { name: /tap untuk mulai/i });
       await expect(b).toBeVisible();
       await w.waitForTimeout(1000); // START_GUARD_MS
       await b.click();
@@ -62,27 +62,16 @@ test("batal sesi lewat konfirmasi, hitung mundur tertahan; perbesar foto di cek 
     await expect(w.getByText("Batalkan sesi foto?")).toHaveCount(0);
 
     // Sesi lanjut sampai cek foto; foto bisa diperbesar lalu ditutup.
-    await expect(w.getByRole("heading", { name: "Udah pas?" })).toBeVisible({
+    await expect(w.getByRole("heading", { name: "Scan untuk simpan semua fotomu" })).toBeVisible({
       timeout: 60_000,
     });
-    // Cek foto (kerangka v4 #342): Batal kiri atas kolom isi, di atas judul, tidak menutupinya.
+    // Layar hasil: tidak ada tombol Batal; "Selesai tanpa cetak" → status → Giliran berikutnya → layar awal.
     await w.waitForTimeout(400); // animasi masuk layar
-    const rvBox = await cancel.boundingBox();
-    expect((rvBox?.x ?? vw) < vw / 2).toBe(true);
-    expect(overlap(rvBox, await w.getByRole("heading", { name: "Udah pas?" }).boundingBox())).toBe(
-      false,
-    );
+    await expect(w.getByRole("button", { name: "Batal", exact: true })).toHaveCount(0);
     await w.screenshot({ path: "test-results/cancel-review.png" });
-    await w.getByRole("button", { name: "Perbesar foto 1" }).click();
-    await expect(w.getByRole("button", { name: "Kembali ke cek foto" })).toBeVisible();
-    await w.screenshot({ path: "test-results/review-zoom.png" });
-    await w.getByRole("button", { name: "Tutup", exact: true }).click();
-    await expect(w.getByRole("button", { name: "Kembali ke cek foto" })).toHaveCount(0);
-
-    // Batal dari cek foto → Ya, batalkan → layar awal; sesi berikutnya mulai normal.
-    await w.getByRole("button", { name: "Batal", exact: true }).click();
-    await w.getByRole("button", { name: "Ya, batalkan" }).click();
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await w.getByRole("button", { name: /Selesai tanpa cetak/ }).click();
+    await w.getByRole("button", { name: /Giliran berikutnya/ }).click({ timeout: 30_000 });
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
     await start();
   } finally {
     await app.close();

@@ -45,7 +45,7 @@ test("bumper: video H.264 diputar di atas layar awal, lalu hilang; sentuh = lewa
     await w.waitForTimeout(150);
     await w.screenshot({ path: "test-results/bumper-transition.png" });
     await expect(bumper).toBeHidden();
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
   } finally {
     await app.close();
   }

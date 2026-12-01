@@ -36,7 +36,7 @@ test("Tes Cetak menyusun lembar kalibrasi", async () => {
   });
   try {
     const w = await app.firstWindow();
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
     for (let i = 0; i < 5; i++) await w.getByTestId("crew-hotspot").click();
     await typePin(w, "2468");
     await typePin(w, "2468");

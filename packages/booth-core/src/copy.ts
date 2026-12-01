@@ -46,7 +46,7 @@ export const copy = {
     forgotten: "Laptop stage dilupakan. Tutup Backstage untuk menghubungkan lagi.",
   },
   attract: {
-    cta: "Sentuh untuk Mulai",
+    cta: "Tap untuk Mulai",
     // Hanya tampil sebelum PIN crew dibuat (setup pertama), supaya tamu tidak melihatnya saat event.
     crewHint:
       "Booth belum disiapkan. Nanti Backstage dibuka dengan menahan logo 2 detik, ketuk pojok kanan atas 5×, atau Ctrl+Shift+M.",
@@ -135,23 +135,28 @@ export const copy = {
     title: "Ini strip kalian.",
     sub: "Cek dulu, lalu pilih mau cetak berapa.",
   },
-  review: {
-    title: "Udah pas?",
-    retake: "Ulangi",
-    blurry: "Sepertinya kurang tajam",
-    next: "Lanjut",
-    rule: (n: number) =>
-      `Ada yang merem? Ulangi fotonya. Tiap foto bisa diulang ${n === 1 ? "sekali" : `${n} kali`}.`,
-    retaken: (used: number, max: number) => `Sudah diulang (${used}/${max})`,
-    zoom: (n: number) => `Perbesar foto ${n}`,
-    close: "Tutup",
-    back: "Kembali ke cek foto",
-  },
-  stripZoom: {
-    open: "Perbesar hasil foto",
-    hint: "Ketuk untuk perbesar",
-    close: "Tutup",
-    back: "Kembali dari foto besar",
+  /** Layar hasil padu (#354, pola Mingle M13). */
+  hasil: {
+    qr: "Scan untuk simpan semua fotomu",
+    photo: "Foto",
+    print: "Cetakan",
+    printAlt: "Cetakan, ketuk foto untuk membuka",
+    photoN: (n: number) => `Foto ${n}`,
+    of: (n: number) => `dari ${n}`,
+    prev: "Foto sebelumnya",
+    next: "Foto berikutnya",
+    retake: "Ulang foto ini",
+    retakeOne: "Ulang foto",
+    left: (n: number) => `sisa ${n}`,
+    blurry: "kurang tajam",
+    out: "jatah habis",
+    tapHint: "Ketuk foto di cetakan untuk membuka",
+    howMany: "Mau cetak berapa?",
+    printDone: "Cetak & selesai",
+    noPrint: "Selesai tanpa cetak",
+    payPrint: "Bayar & cetak",
+    included: "1 lembar termasuk paket",
+    extraTotal: (rp: string) => `Tambahan ${rp}, bayar QRIS`,
   },
   compose: { busy: "Menyusun fotomu…" },
   print: {

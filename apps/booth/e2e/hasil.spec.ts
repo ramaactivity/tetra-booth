@@ -4,53 +4,62 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, expect, test } from "@playwright/test";
 
-/** Hasil berframe bisa diperbesar di layar pilih cetak & QR (masukan Rama 27 Nov 2026). */
+/**
+ * Layar hasil padu (#354, pola Mingle M13): foto utuh dengan panah, chip Foto | Cetakan, ketuk foto di cetakan → foto
+ * itu, timer di "Selesai tanpa cetak" dimulai ulang tiap tamu menyentuh layar, lalu cetak → status → layar awal.
+ */
 
 const appDir = join(__dirname, "..");
 const electronPath = createRequire(__filename)("electron") as unknown as string;
 
-test("ketuk hasil foto berframe di pilih cetak & QR → layar penuh, Tutup = kembali", async () => {
+test("layar hasil: geser foto, Foto ⇄ Cetakan, ketuk foto di cetakan, timer mulai ulang, cetak → status", async () => {
   test.setTimeout(120_000);
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({
     executablePath: electronPath,
-    args: [appDir, "--camera=simulated", `--data=${mkdtempSync(join(tmpdir(), "tb-zoom-"))}`],
+    args: [appDir, "--camera=simulated", `--data=${mkdtempSync(join(tmpdir(), "tb-hasil-"))}`],
     env: env as Record<string, string>,
   });
   try {
     const w = await app.firstWindow();
-    const b = w.getByRole("button", { name: /sentuh untuk mulai/i });
+    const b = w.getByRole("button", { name: /tap untuk mulai/i });
     await expect(b).toBeVisible();
     await w.waitForTimeout(1000); // START_GUARD_MS
     await b.click();
-    await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 60_000 });
 
-    const zoom = async (shot: string) => {
-      await w.getByRole("button", { name: "Perbesar hasil foto" }).click({ timeout: 15_000 });
-      await expect(w.getByTestId("strip-zoom").locator("img")).toBeVisible();
-      await w.screenshot({ path: `test-results/${shot}.png` });
-      await w.getByRole("button", { name: "Tutup", exact: true }).click();
-      await expect(w.getByTestId("strip-zoom")).toHaveCount(0);
-    };
-    await zoom("print-select-zoom");
-    await w.getByRole("button", { name: /cetak sekarang/i }).click();
-    // Selama foto diperbesar di layar QR, hitung mundur kembali ke awal berhenti; ditutup = mulai lagi penuh.
-    // v4 (#342): sisa detik ada di lencana tombol Giliran berikutnya.
-    const left = () =>
-      w
-        .getByRole("button", { name: /Giliran berikutnya/ })
-        .getByTestId("knob")
-        .textContent();
-    await expect.poll(left, { timeout: 15_000 }).toMatch(/^\d+$/);
-    await w.getByRole("button", { name: "Perbesar hasil foto" }).click();
-    await w.waitForTimeout(4000);
-    await w.getByRole("button", { name: "Tutup", exact: true }).click();
-    expect(Number(await left())).toBe(45);
-    await zoom("qr-zoom");
-    await w.screenshot({ path: "test-results/qr-strip.png" });
-    await w.getByRole("button", { name: "Giliran berikutnya" }).click();
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    const finish = w.getByRole("button", { name: /Selesai tanpa cetak/ });
+    await expect(finish).toBeVisible({ timeout: 60_000 });
+    await expect(w.getByText("dari 3")).toBeVisible();
+    await expect(w.getByTestId("photo-n")).toHaveText("Foto 1");
+    await w.getByRole("button", { name: "Foto berikutnya" }).click();
+    await expect(w.getByTestId("photo-n")).toHaveText("Foto 2");
+    await w.screenshot({ path: "test-results/hasil-foto.png" });
+
+    // Timer layar hasil dimulai ulang tiap sentuhan (lencana kembali penuh).
+    const left = () => finish.getByTestId("knob").textContent();
+    await w.waitForTimeout(3000);
+    expect(Number(await left())).toBeLessThan(60);
+    await w.getByRole("button", { name: "Foto sebelumnya" }).click();
+    expect(Number(await left())).toBe(60);
+
+    // Cetakan di kotak yang sama; ketuk foto pertama di cetakan → kembali ke tampilan Foto di foto itu.
+    await w.getByRole("button", { name: "Cetakan" }).click();
+    const print = w.getByTestId("hasil-print");
+    await expect(print).toBeVisible({ timeout: 15_000 });
+    await w.screenshot({ path: "test-results/hasil-cetakan.png" });
+    const box = await print.boundingBox();
+    if (!box) throw new Error("cetakan tidak tampil");
+    await print.click({ position: { x: box.width / 2, y: box.height * 0.15 } });
+    await expect(w.getByTestId("photo-n")).toHaveText("Foto 1");
+
+    await w.getByRole("button", { name: "Cetak & selesai" }).click();
+    const next = w.getByRole("button", { name: /Giliran berikutnya/ });
+    await expect(next).toBeVisible({ timeout: 30_000 });
+    await expect(w.getByRole("button", { name: /Selesai tanpa cetak/ })).toHaveCount(0);
+    await w.screenshot({ path: "test-results/hasil-status.png" });
+    await next.click();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
   } finally {
     await app.close();
   }

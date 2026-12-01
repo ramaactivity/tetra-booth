@@ -43,7 +43,7 @@ test("foto sesi diselamatkan saat crew masuk dari layar kamera bermasalah", asyn
       : [];
   try {
     const w = await app.firstWindow();
-    const b = w.getByRole("button", { name: /sentuh untuk mulai/i });
+    const b = w.getByRole("button", { name: /tap untuk mulai/i });
     await expect(b).toBeVisible();
     await w.evaluate(() => {
       const g = window as unknown as G;

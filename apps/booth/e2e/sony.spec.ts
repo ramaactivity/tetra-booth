@@ -75,7 +75,7 @@ for (const b of BODIES) {
     const app = await launch(b.fake, ["--fast"]);
     try {
       const w = await app.firstWindow();
-      const start = w.getByRole("button", { name: /sentuh untuk mulai/i });
+      const start = w.getByRole("button", { name: /tap untuk mulai/i });
       await expect(start).toBeVisible();
       await connected(w, b.model);
       await w.waitForTimeout(1000); // START_GUARD_MS
@@ -84,14 +84,13 @@ for (const b of BODIES) {
       // Frame live view Sony sampai: petunjuk "Lihat ke kamera" (tanpa live view) tidak tampil.
       await expect(w.getByTestId("no-live-hint")).toBeHidden({ timeout: 5000 });
       await w.screenshot({ path: `test-results/sony-${b.fake}-countdown.png` });
-      await expect(w.getByRole("heading", { name: "Udah pas?" })).toBeVisible({
+      await expect(w.getByRole("heading", { name: "Scan untuk simpan semua fotomu" })).toBeVisible({
         timeout: 30_000,
       });
       // Tiga foto di tombol perbesar (strip pratinjau v4 di panel kiri tidak dihitung).
-      await expect(w.locator("main button img")).toHaveCount(3);
-      await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click();
+      await expect(w.getByText("dari 3")).toBeVisible();
       await w.screenshot({ path: `test-results/sony-${b.fake}-print-preview.png` });
-      await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
+      await w.getByRole("button", { name: "Cetak & selesai" }).click();
       // Printer Mac (tanpa driver) menolak job: sesi tetap selesai sendiri dan kembali ke layar awal.
       await expect(start).toBeVisible({ timeout: 90_000 });
       await expect(w.getByText("1 foto")).toBeVisible();
@@ -105,7 +104,7 @@ for (const b of BODIES) {
     const app = await launch(b.fake);
     try {
       const w = await app.firstWindow();
-      await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+      await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
       await connected(w, b.model);
       expect((await status(w))?.tapFocus).toBe(b.tap);
       for (let i = 0; i < 5; i++) await w.getByTestId("crew-hotspot").click();
@@ -165,19 +164,19 @@ test("sony A7 III: kabel dicabut lalu dicolok, booth pulih tanpa restart", async
   try {
     app = await launch("fake", ["--fast"], unplug);
     const w = await app.firstWindow();
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
     await connected(w, "ILCE-7M3");
     writeFileSync(unplug, "");
     await expect.poll(async () => (await status(w))?.connected, { timeout: 10_000 }).toBe(false);
     rmSync(unplug);
     await connected(w, "ILCE-7M3");
     // Sesi tamu setelah colok ulang: jepret jalan tanpa membuka ulang booth.
-    await w.getByRole("button", { name: /sentuh untuk mulai/i }).click();
-    await expect(w.getByRole("heading", { name: "Udah pas?" })).toBeVisible({
+    await w.getByRole("button", { name: /tap untuk mulai/i }).click();
+    await expect(w.getByRole("heading", { name: "Scan untuk simpan semua fotomu" })).toBeVisible({
       timeout: 30_000,
     });
     // Tiga foto di tombol perbesar (strip pratinjau v4 di panel kiri tidak dihitung).
-    await expect(w.locator("main button img")).toHaveCount(3);
+    await expect(w.getByText("dari 3")).toBeVisible();
   } finally {
     await app?.close();
     rmSync(unplug, { force: true });

@@ -76,7 +76,7 @@ for (const ev of EVENTS) {
       if (ev.paper === "4R") await w.screenshot({ path: "test-results/start-events.png" });
       await row.click();
 
-      const start = w.getByRole("button", { name: /sentuh untuk mulai/i });
+      const start = w.getByRole("button", { name: /tap untuk mulai/i });
       await expect(start).toBeVisible();
       const columns = w.getByTestId("attract-columns");
       // Belum ada sesi: kartu contoh (tanpa foto asli), jumlah kolom menurut bentuk kertas.
@@ -87,8 +87,7 @@ for (const ev of EVENTS) {
       await w.screenshot({ path: `test-results/attract-sample-${ev.paper}.png` });
 
       await start.click();
-      await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 30_000 });
-      await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
+      await w.getByRole("button", { name: "Cetak & selesai" }).click({ timeout: 60_000 });
       await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
       await expect(start).toBeVisible();
 

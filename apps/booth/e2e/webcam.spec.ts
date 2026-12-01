@@ -15,7 +15,7 @@ const electronPath = createRequire(__filename)("electron") as unknown as string;
 
 type G = { streams: MediaStream[]; fail: boolean; sawError: boolean };
 const start = async (w: Page) => {
-  const b = w.getByRole("button", { name: /sentuh untuk mulai/i });
+  const b = w.getByRole("button", { name: /tap untuk mulai/i });
   // Kembali ke layar awal setelah sesi bisa > 5 dtk di runner CI yang sibuk (27 Nov, dua kali menahan deploy).
   await expect(b).toBeVisible({ timeout: 30_000 });
   await w.waitForTimeout(1000); // START_GUARD_MS
@@ -24,8 +24,7 @@ const start = async (w: Page) => {
 const session = async (w: Page) => {
   await start(w);
   // Hitung mundur bawaan 5 dtk (#241) × 3 foto: di laptop sibuk sesi bisa > 30 dtk.
-  await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 60_000 });
-  await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
+  await w.getByRole("button", { name: "Cetak & selesai" }).click({ timeout: 60_000 });
   await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
 };
 
@@ -47,7 +46,7 @@ test("webcam: track mati dibuka ulang; layar kamera bermasalah tetap bisa masuk 
   });
   try {
     const w = await app.firstWindow();
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
     // Catat stream yang dibuka booth; `fail` = getUserMedia ditolak (webcam direbut / dimatikan Windows).
     // Layar kamera bermasalah dicatat lewat MutationObserver supaya kemunculan sesaat pun ketahuan.
     await w.evaluate(() => {
@@ -117,7 +116,7 @@ test("webcam: track mati dibuka ulang; layar kamera bermasalah tetap bisa masuk 
       const x = window as unknown as G;
       x.fail = false;
     });
-    await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 30_000 });
+    await w.getByRole("button", { name: /Selesai tanpa cetak/ }).click({ timeout: 30_000 });
   } finally {
     await app.close();
   }

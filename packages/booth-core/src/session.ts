@@ -28,7 +28,6 @@ export type Phase =
   /** Momen strip (v4, #342): strip tersusun tampil sebentar setelah foto terakhir, lalu cek foto. */
   | "reveal"
   | "compose"
-  | "print_select"
   | "printing"
   | "qr";
 
@@ -108,10 +107,10 @@ export type SessionEvent =
   | { type: "CAMERA_READY" }
   | { type: "PREVIEW_DONE" }
   | { type: "RETAKE"; index: number }
-  | { type: "CONTINUE" }
+  /** Layar hasil (#354, pola Mingle M13): selesai dari cek foto dengan jumlah cetak pilihan tamu (0 = tanpa cetak). */
+  | { type: "CONTINUE"; prints: number }
   | { type: "COMPOSED"; strip: Strip }
   | { type: "COMPOSE_FAILED" }
-  | { type: "PRINTS_SELECTED"; count: number }
   | { type: "PRINT_DONE"; ok: boolean }
   | { type: "PRINT_RESULT"; ok: boolean }
   | { type: "FINISH" };
@@ -213,17 +212,16 @@ export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
         case "camera_error":
         case "review":
         case "reveal":
+          // Photobox (satu-satunya pemakai timer): lembar paket sudah dibayar → tetap dicetak 1 (DECISIONS #84).
           return {
             ...s,
             phase: "compose",
             photos: fillPhotos(s.photos),
+            prints: 1,
             retaking: false,
             paused: false,
             held: false,
           };
-        case "print_select":
-          // Photobox (satu-satunya pemakai timer): lembar paket sudah dibayar → tetap dicetak 1 (DECISIONS #84).
-          return { ...s, phase: "printing", prints: 1 };
         default:
           // Pembayaran tambahan yang sedang berjalan tidak dipotong timer.
           return s;
@@ -285,26 +283,34 @@ export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
         held: false,
       };
     case "CONTINUE":
-      if (s.phase !== "review") return s;
-      return { ...s, phase: "compose", held: false };
+      if (s.phase !== "review" || e.prints < 0) return s;
+      // Photobox: lembar paket sudah dibayar → minimal 1 (DECISIONS #84).
+      return {
+        ...s,
+        phase: "compose",
+        prints: s.photobox ? Math.max(1, e.prints) : e.prints,
+        held: false,
+      };
     case "REVEAL_DONE":
       return s.phase === "reveal" ? { ...s, phase: "review" } : s;
     case "FILTER_CHOSEN":
       // Warna dipilih di cek foto (v4, #342: layar filter terpisah dihapus); strip pratinjau ikut berubah.
       return s.phase === "review" ? { ...s, filter: e.filter } : s;
     case "COMPOSED":
-      return s.phase === "compose" ? { ...s, phase: "print_select", strip: e.strip } : s;
+      if (s.phase !== "compose") return s;
+      // Jumlah cetak sudah dipilih di layar hasil: 0 = langsung QR; photobox lembar ke-2 dst. dibayar dulu.
+      if (s.prints === 0) return { ...s, phase: "qr", strip: e.strip };
+      return s.photobox && s.prints > 1
+        ? {
+            ...s,
+            phase: "payment",
+            strip: e.strip,
+            paying: { for: "extra", extraPrints: s.prints - 1 },
+          }
+        : { ...s, phase: "printing", strip: e.strip };
     case "COMPOSE_FAILED":
       // Booth tidak boleh macet: tanpa strip, lewati cetak dan tetap tampilkan QR.
       return s.phase === "compose" ? { ...s, phase: "qr" } : s;
-    case "PRINTS_SELECTED":
-      if (s.phase !== "print_select" || e.count < 0) return s;
-      // 0 = "Tidak Cetak": lewati cetak, langsung QR.
-      if (e.count === 0) return { ...s, phase: "qr", prints: 0 };
-      // Photobox: lembar ke-2 dst. dibayar dulu (A7b "Bayar & Cetak").
-      return s.photobox && e.count > 1
-        ? { ...s, phase: "payment", paying: { for: "extra", extraPrints: e.count - 1 } }
-        : { ...s, phase: "printing", prints: e.count };
     case "PRINT_DONE":
       return s.phase === "printing" ? { ...s, phase: "qr", print: e.ok ? s.print : "failed" } : s;
     case "PRINT_RESULT":

@@ -110,7 +110,7 @@ test("tajamkan foto lama: sesi tanpa piece@2x dirender ulang & strip_web diungga
   const count = (xs: string[], k: string) => xs.filter((x) => x === k).length;
   try {
     const w = await app.firstWindow();
-    const start = w.getByRole("button", { name: /sentuh untuk mulai/i });
+    const start = w.getByRole("button", { name: /tap untuk mulai/i });
     await expect(start).toBeVisible();
     for (let i = 0; i < 5; i++) await w.getByTestId("crew-hotspot").click();
     await typePin(w, "2468");
@@ -134,10 +134,10 @@ test("tajamkan foto lama: sesi tanpa piece@2x dirender ulang & strip_web diungga
     await start.click();
     // v4 (#342): sentuh kartu desain = langsung mulai.
     await w.getByTestId("layout-card").filter({ hasText: "Bingkai Emas" }).click();
-    // v4 (#342): warna dipilih di cek foto, sebelum Lanjut.
-    await w.getByTestId("filter-card").filter({ hasText: "Hangat" }).click({ timeout: 30_000 });
-    await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click();
-    await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
+    // Layar hasil (#354): warna dipilih di tampilan Cetakan, sebelum Cetak & selesai.
+    await w.getByRole("button", { name: "Cetakan" }).click({ timeout: 30_000 });
+    await w.getByTestId("filter-card").filter({ hasText: "Hangat" }).click();
+    await w.getByRole("button", { name: "Cetak & selesai" }).click();
     await expect.poll(() => sessions[0]?.id, { timeout: 30_000 }).toBeTruthy();
     await expect.poll(() => count(puts, "strip_web"), { timeout: 30_000 }).toBe(1);
     await expect.poll(() => count(puts, "thumb_strip"), { timeout: 30_000 }).toBe(1);

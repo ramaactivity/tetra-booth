@@ -106,7 +106,7 @@ test("booth mencetak cetak tamu Guest Cam berpasangan dan melapor", async () => 
   });
   try {
     const w = await app.firstWindow();
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
     // Sambungkan ke akun Tetra lewat menu crew (PIN baru 2468).
     for (let i = 0; i < 5; i++) await w.getByTestId("crew-hotspot").click();
     await typePin(w, "2468");
@@ -183,7 +183,7 @@ test("Print Station: laptop peran print menampilkan QR Guest Cam & daftar cetaka
     await expect(station).toContainText("Cetak foto Guest Cam-mu di sini");
     await expect(station).toContainText("Belum ada cetakan");
     await expect(station.locator("svg")).toHaveCount(1);
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toHaveCount(0);
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toHaveCount(0);
     await w.screenshot({ path: "test-results/print-station.png" });
   } finally {
     await app.close();

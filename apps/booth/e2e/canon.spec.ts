@@ -38,7 +38,7 @@ test("canon (EDSDK palsu): live view dari Camera Service, 3 jepretan sampai laya
   });
   try {
     const w = await app.firstWindow();
-    const start = w.getByRole("button", { name: /sentuh untuk mulai/i });
+    const start = w.getByRole("button", { name: /tap untuk mulai/i });
     await expect(start).toBeVisible();
     await w.waitForTimeout(1500); // Camera Service siap + kamera palsu tersambung
     await start.click();
@@ -63,11 +63,11 @@ test("canon (EDSDK palsu): live view dari Camera Service, 3 jepretan sampai laya
       const before = await frames();
       await expect.poll(frames, { timeout: 5000 }).toBeGreaterThan(before + 5);
     }
-    await expect(w.getByRole("heading", { name: "Udah pas?" })).toBeVisible({
+    await expect(w.getByRole("heading", { name: "Scan untuk simpan semua fotomu" })).toBeVisible({
       timeout: 30_000,
     });
     // Tiga foto di tombol perbesar (strip pratinjau v4 di panel kiri tidak dihitung).
-    await expect(w.locator("main button img")).toHaveCount(3);
+    await expect(w.getByText("dari 3")).toBeVisible();
   } finally {
     await app.close();
   }
@@ -91,7 +91,7 @@ test("canon (EDSDK palsu): setelan ISO dari kamera tampil & bisa diubah di mode 
     const w = await app.firstWindow();
     const logs: string[] = [];
     app.process().stdout?.on("data", (d) => logs.push(String(d)));
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
     await w.waitForTimeout(1500);
     for (let i = 0; i < 5; i++) await w.getByTestId("crew-hotspot").click();
     await typePin(w, "2468");

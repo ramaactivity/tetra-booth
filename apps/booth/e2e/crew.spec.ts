@@ -52,12 +52,11 @@ function makeData() {
 
 /** Satu sesi --fast dari layar awal sampai kembali ke layar awal. */
 const session = async (w: Page) => {
-  const start = w.getByRole("button", { name: /sentuh untuk mulai/i });
+  const start = w.getByRole("button", { name: /tap untuk mulai/i });
   await expect(start).toBeVisible();
   await w.waitForTimeout(1000); // START_GUARD_MS
   await start.click();
-  await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 30_000 });
-  await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
+  await w.getByRole("button", { name: "Cetak & selesai" }).click({ timeout: 60_000 });
   await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
 };
 const openCrew = async (w: Page) => {
@@ -78,7 +77,7 @@ test("mode crew: PIN, pilih event, kertas, peringatan, kunci", async () => {
     env: env as Record<string, string>,
   });
   const w = await app.firstWindow();
-  await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+  await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
 
   // Buat PIN pertama kali (dua kali).
   await openCrew(w);
@@ -213,12 +212,12 @@ test("kiosk: layar penuh, kursor tersembunyi, pulih dari crash renderer", async 
     env: env as Record<string, string>,
   });
   const w = await app.firstWindow();
-  await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+  await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
   expect(
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isKiosk()),
   ).toBe(true);
   // Kursor tersembunyi juga di atas tombol (M-011).
-  const start = w.getByRole("button", { name: /sentuh untuk mulai/i });
+  const start = w.getByRole("button", { name: /tap untuk mulai/i });
   expect(await start.evaluate((b) => getComputedStyle(b).cursor)).toBe("none");
 
   // Renderer crash → dimuat ulang, attract kembali, sesi tidak mulai sendiri (M-011, W-016).
@@ -251,7 +250,7 @@ test("kiosk: tidak bisa ditutup, keluar hanya lewat mode crew", async () => {
     env: env as Record<string, string>,
   });
   const w = await app.firstWindow();
-  await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+  await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
 
   // Tutup jendela (Alt+F4 / tombol X) ditolak.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
@@ -490,7 +489,7 @@ test("cloud: pairing, heartbeat, sync bundle event, sesi terunggah", async () =>
     env: env as Record<string, string>,
   });
   const w = await app.firstWindow();
-  await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+  await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
   await openCrew(w);
   await typePin(w, "2468");
   await typePin(w, "2468");
@@ -835,6 +834,6 @@ test("layar awal: pilih mode lalu event sebelum layar tamu (DECISIONS #86)", asy
   // Pilih pertama saat app dibuka tidak butuh PIN.
   await w.getByRole("button", { name: /Andi & Sari/ }).click();
   await expect(w.getByRole("heading", { name: "Andi & Sari" })).toBeVisible();
-  await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+  await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
   await app.close();
 });

@@ -16,13 +16,12 @@ const slot = (id: string, x: number, y: number, w: number, h: number) =>
   ({ id, x, y, w, h, fit: "cover", z: "below_overlay" }) as const;
 
 const session = async (w: Page) => {
-  const start = w.getByRole("button", { name: /sentuh untuk mulai/i });
+  const start = w.getByRole("button", { name: /tap untuk mulai/i });
   await expect(start).toBeVisible();
   await w.waitForTimeout(1000); // START_GUARD_MS: sentuhan pertama setelah layar muncul diabaikan
   await start.click();
   // Ngaca 20 dtk + hitung mundur 5 dtk × 3 + cermin foto: di runner CI sesi bisa > 30 dtk (sama dengan webcam.spec).
-  await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 60_000 });
-  await w.getByRole("button", { name: /cetak sekarang/i }).click({ timeout: 15_000 });
+  await w.getByRole("button", { name: "Cetak & selesai" }).click({ timeout: 60_000 });
   await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
 };
 
@@ -81,7 +80,7 @@ test("galeri tamu: lihat foto, scan QR, cetak lagi sampai batas", async () => {
     await w.getByRole("button", { name: /Rina & Dimas/ }).click();
 
     // Sebelum ada sesi: tanpa tombol galeri.
-    const start = w.getByRole("button", { name: /sentuh untuk mulai/i });
+    const start = w.getByRole("button", { name: /tap untuk mulai/i });
     await expect(start).toBeVisible();
     const open = w.getByRole("button", { name: /Lihat foto/ });
     await expect(open).toHaveCount(0);

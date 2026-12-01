@@ -30,6 +30,7 @@ import { CancelButton, CancelConfirm } from "./screens/CancelSession";
 import { Capturing } from "./screens/Capturing";
 import { Countdown } from "./screens/Countdown";
 import { Gallery } from "./screens/Gallery";
+import { Hasil } from "./screens/Hasil";
 import { LayoutSelect } from "./screens/LayoutSelect";
 import { LiveView, slotAspect } from "./screens/LiveView";
 import { CameraError, Message } from "./screens/Message";
@@ -37,9 +38,7 @@ import { Mirror, PauseControl } from "./screens/Mirror";
 import { Paid, Payment } from "./screens/Payment";
 import { PhotoboxSelect } from "./screens/PhotoboxSelect";
 import { PhotoPreview } from "./screens/PhotoPreview";
-import { PrintSelect } from "./screens/PrintSelect";
 import { Qr } from "./screens/Qr";
-import { Review } from "./screens/Review";
 import { StripReveal } from "./screens/StripReveal";
 import {
   canCancel,
@@ -60,15 +59,7 @@ const REVEAL_MS = 2500;
 /** Layar "Pembayaran berhasil" sebelum sesi foto mulai (A4a). */
 const PAID_SEC = 3;
 /** Fase yang dibatasi timer sesi photobox. */
-const TIMED = new Set([
-  "countdown",
-  "capture",
-  "preview",
-  "camera_error",
-  "review",
-  "reveal",
-  "print_select",
-]);
+const TIMED = new Set(["countdown", "capture", "preview", "camera_error", "review", "reveal"]);
 /** Mode demo: jeda "tamu" di layar yang butuh sentuhan (dipersingkat di mode cepat stress test). */
 const DEMO_TAP_MS = 1500;
 const FAST_TAP_MS = 150;
@@ -134,6 +125,11 @@ export function SessionRunner({
   // Konfirmasi "Batalkan sesi?" terbuka; sesi ditahan (HOLD) selama ini.
   const [asking, setAsking] = useState(false);
   const send = (e: SessionEvent) => () => dispatch(e);
+  // Layar hasil: tiap sentuhan tamu memulai ulang timer layar (pola Mingle M13), lewat tahan → lepas.
+  const kick = () => {
+    dispatch({ type: "HOLD" });
+    dispatch({ type: "RELEASE" });
+  };
   const askCancel = () => {
     dispatch({ type: "HOLD" });
     setAsking(true);
@@ -213,7 +209,6 @@ export function SessionRunner({
     const cue: Partial<Record<typeof s.phase, Cue | null>> = {
       preview: cheer.cue,
       review: "review",
-      print_select: "cetak",
       qr: "selesai",
       payment: "bayar",
     };
@@ -270,11 +265,13 @@ export function SessionRunner({
       case "review":
         return s.held
           ? undefined
-          : after(demo ? tapMs : cfg.reviewTimeoutSec * 1000, { type: "CONTINUE" });
+          : // Layar hasil diam: event = selesai tanpa cetak (keputusan Rama), photobox = cetak 1 yang sudah dibayar (#84).
+            after(demo ? tapMs : cfg.reviewTimeoutSec * 1000, {
+              type: "CONTINUE",
+              prints: s.photobox || demo ? 1 : 0,
+            });
       case "reveal":
         return after(demo ? tapMs : REVEAL_MS, { type: "REVEAL_DONE" });
-      case "print_select":
-        return demo ? after(tapMs, { type: "PRINTS_SELECTED", count: 1 }) : undefined;
       case "qr":
         return s.held
           ? undefined
@@ -561,13 +558,12 @@ export function SessionRunner({
         />
       )}
       {/* Batal sesi (Rama 14 Okt): mode event; saat kamera memotret tombol terlihat tapi nonaktif. */}
-      {!demo && !s.photobox && (canCancel(s) || s.phase === "capture") && !asking && (
-        <CancelButton
-          disabled={s.phase === "capture"}
-          right={s.phase === "review"}
-          onClick={askCancel}
-        />
-      )}
+      {/* Layar hasil (#354, pola Mingle) tanpa Batal: "Selesai tanpa cetak" yang mengakhiri sesi. */}
+      {!demo &&
+        !s.photobox &&
+        (canCancel(s) || s.phase === "capture") &&
+        s.phase !== "review" &&
+        !asking && <CancelButton disabled={s.phase === "capture"} onClick={askCancel} />}
       {asking && (
         <CancelConfirm
           onYes={() => {
@@ -746,56 +742,53 @@ export function SessionRunner({
         return <StripReveal url={stripView} />;
       case "review":
         return (
-          <Review
+          <Hasil
+            kind="review"
             photos={s.photos}
             blurry={s.photos.map((x) => isBlurry(x?.sharp, sharpNotes.reference(ev.id)))}
-            aspects={s.photos.map((_, i) =>
-              slotAspect(ev.layout.slots[i % ev.layout.slots.length]),
-            )}
+            layout={ev.layout}
+            stripUrl={stripView}
+            qrUrl={`${guestBaseUrl}/s/${s.sessionId}`}
             retakesUsed={s.retakesUsed}
             retakeMax={s.retakeMax}
             onRetake={(index) => dispatch({ type: "RETAKE", index })}
-            stripUrl={stripView}
             filters={cfg.filters}
             filter={s.filter ?? "normal"}
             onFilter={(filter) => dispatch({ type: "FILTER_CHOSEN", filter })}
-            onNext={send({ type: "CONTINUE" })}
-            onZoom={(open) => dispatch({ type: open ? "HOLD" : "RELEASE" })}
-            seconds={demo ? 0 : cfg.reviewTimeoutSec}
+            maxPrints={cfg.maxPrints}
+            extraPrice={s.photobox ? (event.photobox?.extraPrintPrice ?? 0) : undefined}
+            onFinish={(prints) => dispatch({ type: "CONTINUE", prints })}
+            seconds={cfg.reviewTimeoutSec}
+            counting={!s.held && !demo}
+            onActivity={kick}
           />
         );
       case "compose":
         return <Message>{copy.compose.busy}</Message>;
-      case "print_select":
-        return s.strip ? (
-          <PrintSelect
-            stripUrl={s.strip.url}
-            max={cfg.maxPrints}
-            extraPrice={
-              s.photobox && event.photobox && event.photobox.extraPrintPrice > 0
-                ? event.photobox.extraPrintPrice
-                : undefined
-            }
-            onSelect={(count) => dispatch({ type: "PRINTS_SELECTED", count })}
-          />
-        ) : null;
       case "printing":
       case "qr":
-        return (
+        // Cetakan tertunda (A11, mockup v4 10) tetap layar sendiri; selain itu layar hasil yang sama, kini status cetak.
+        return s.strip && s.print === "failed" ? (
           <Qr
             url={`${guestBaseUrl}/s/${s.sessionId}`}
-            stripUrl={s.strip?.url}
             sheets={s.prints}
             counting={s.phase === "qr" && !s.held}
             seconds={cfg.qrScreenSec}
-            print={s.print}
-            brand={event.attract?.brand}
-            photoUrl={s.photos[0]?.url}
-            photoFilter={filterCss(s.filter)}
-            eventName={event.name}
-            date={event.date}
-            onZoom={(open) => dispatch({ type: open ? "HOLD" : "RELEASE" })}
             onDone={send({ type: "FINISH" })}
+          />
+        ) : (
+          <Hasil
+            kind="done"
+            photos={s.photos}
+            layout={ev.layout}
+            stripUrl={s.strip?.url ?? stripView}
+            qrUrl={`${guestBaseUrl}/s/${s.sessionId}`}
+            sheets={s.prints}
+            print={s.print}
+            onDone={send({ type: "FINISH" })}
+            seconds={cfg.qrScreenSec}
+            counting={s.phase === "qr" && !s.held}
+            onActivity={kick}
           />
         );
     }

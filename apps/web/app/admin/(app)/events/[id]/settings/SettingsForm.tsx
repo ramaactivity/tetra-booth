@@ -1134,13 +1134,13 @@ export function SettingsForm({
                 id="attract_cta"
                 label="Teks tombol mulai"
                 hint="Maks. 30 karakter."
-                def="Sentuh untuk Mulai"
+                def="Tap untuk Mulai"
               >
                 <input
                   id="attract_cta"
                   name="attract_cta"
                   maxLength={30}
-                  placeholder="Sentuh untuk Mulai"
+                  placeholder="Tap untuk Mulai"
                   defaultValue={v.attract.cta}
                   aria-describedby="attract_cta-hint"
                   className={input}

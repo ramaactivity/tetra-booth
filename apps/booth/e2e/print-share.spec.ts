@@ -40,7 +40,7 @@ const typePin = async (w: Page, pin: string) => {
 /** Masuk mode crew → halaman Printer. PIN baru dibuat sekali per folder data. */
 const crewPrinter = async (app: ElectronApplication, firstTime: boolean) => {
   const w = await app.firstWindow();
-  await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible({
+  await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible({
     timeout: 30_000,
   });
   for (let i = 0; i < 5; i++) await w.getByTestId("crew-hotspot").click();

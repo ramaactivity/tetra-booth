@@ -38,12 +38,11 @@ describe("sessionReducer", () => {
 
     const qr = run(
       [
-        { type: "CONTINUE" },
+        { type: "CONTINUE", prints: 2 },
         {
           type: "COMPOSED",
           strip: { path: "/s/strip.jpg", piecePath: "/s/strip.jpg", url: "blob:s" },
         },
-        { type: "PRINTS_SELECTED", count: 2 },
         { type: "PRINT_DONE", ok: true },
       ],
       review,
@@ -59,12 +58,11 @@ describe("sessionReducer", () => {
     const printing = run([
       start,
       ...shootAll,
-      { type: "CONTINUE" },
+      { type: "CONTINUE", prints: 1 },
       {
         type: "COMPOSED",
         strip: { path: "/s/strip.jpg", piecePath: "/s/strip.jpg", url: "blob:s" },
       },
-      { type: "PRINTS_SELECTED", count: 1 },
     ]);
     expect(
       run(
@@ -138,7 +136,12 @@ describe("sessionReducer", () => {
   });
 
   it("compose gagal: lewati cetak, langsung QR", () => {
-    const s = run([start, ...shootAll, { type: "CONTINUE" }, { type: "COMPOSE_FAILED" }]);
+    const s = run([
+      start,
+      ...shootAll,
+      { type: "CONTINUE", prints: 1 },
+      { type: "COMPOSE_FAILED" },
+    ]);
     expect(s.phase).toBe("qr");
   });
 
@@ -148,16 +151,20 @@ describe("sessionReducer", () => {
     );
     expect(sessionReducer(initialSession, { type: "FINISH" })).toBe(initialSession);
     const review = run([start, ...shootAll]);
-    expect(sessionReducer(review, { type: "PRINTS_SELECTED", count: 1 })).toBe(review);
-    const printSelect = run(
-      [{ type: "CONTINUE" }, { type: "COMPOSED", strip: { path: "p", piecePath: "p", url: "u" } }],
-      review,
-    );
-    expect(sessionReducer(printSelect, { type: "PRINTS_SELECTED", count: -1 })).toBe(printSelect);
-    expect(run([{ type: "PRINTS_SELECTED", count: 0 }], printSelect)).toMatchObject({
-      phase: "qr",
-      prints: 0,
-    });
+    expect(sessionReducer(review, { type: "CONTINUE", prints: -1 })).toBe(review);
+    expect(
+      sessionReducer(review, { type: "COMPOSED", strip: { path: "p", piecePath: "p", url: "u" } }),
+    ).toBe(review);
+    // Layar hasil (#354): "Selesai tanpa cetak" = 0 lembar → langsung QR setelah dirangkai.
+    expect(
+      run(
+        [
+          { type: "CONTINUE", prints: 0 },
+          { type: "COMPOSED", strip: { path: "p", piecePath: "p", url: "u" } },
+        ],
+        review,
+      ),
+    ).toMatchObject({ phase: "qr", prints: 0 });
     expect(run([start, start]).sessionId).toBe("abc");
   });
 
@@ -186,21 +193,19 @@ describe("sessionReducer", () => {
       expect(run([{ type: "BACK" }], cancel).phase).toBe("attract");
     });
 
-    it("cetak 1 langsung; lebih dari 1 → bayar tambahan → cetak total; batal tambahan → 1 lembar", () => {
-      const select = run(
-        [
-          pbStart,
-          ...shootAll,
-          { type: "CONTINUE" },
-          { type: "COMPOSED", strip: { path: "s", piecePath: "s", url: "u" } },
-        ],
-        paid,
-      );
-      expect(run([{ type: "PRINTS_SELECTED", count: 1 }], select)).toMatchObject({
-        phase: "printing",
-        prints: 1,
-      });
-      const pay = run([{ type: "PRINTS_SELECTED", count: 3 }], select);
+    it("cetak 1 langsung (0 tetap 1, sudah dibayar); lebih dari 1 → bayar tambahan → cetak total; batal tambahan → 1 lembar", () => {
+      const review = run([pbStart, ...shootAll], paid);
+      const done = (n: number) =>
+        run(
+          [
+            { type: "CONTINUE", prints: n },
+            { type: "COMPOSED", strip: { path: "s", piecePath: "s", url: "u" } },
+          ],
+          review,
+        );
+      expect(done(1)).toMatchObject({ phase: "printing", prints: 1 });
+      expect(done(0)).toMatchObject({ phase: "printing", prints: 1 });
+      const pay = done(3);
       expect(pay).toMatchObject({ phase: "payment", paying: { for: "extra", extraPrints: 2 } });
       expect(run([{ type: "PAID", paymentId: "pay-2" }], pay)).toMatchObject({
         phase: "printing",
@@ -213,22 +218,23 @@ describe("sessionReducer", () => {
       });
     });
 
-    it("waktu habis: slot kosong diisi foto terakhir → compose; di pilih cetak → cetak 1 yang sudah dibayar; saat bayar tidak dipotong", () => {
+    it("waktu habis: slot kosong diisi foto terakhir → compose → cetak 1 yang sudah dibayar; saat bayar tidak dipotong", () => {
       const one = run([pbStart, ...shoot(1)], paid);
       const up = run([{ type: "TIME_UP" }], one);
       expect(up.phase).toBe("compose");
       expect(up.photos.map((p) => p?.path)).toEqual(["/s/1.jpg", "/s/1.jpg", "/s/1.jpg"]);
-      const select = run(
+      expect(
+        run([{ type: "COMPOSED", strip: { path: "s", piecePath: "s", url: "u" } }], up),
+      ).toMatchObject({ phase: "printing", prints: 1 });
+      const paying = run(
         [
           pbStart,
           ...shootAll,
-          { type: "CONTINUE" },
+          { type: "CONTINUE", prints: 2 },
           { type: "COMPOSED", strip: { path: "s", piecePath: "s", url: "u" } },
         ],
         paid,
       );
-      expect(run([{ type: "TIME_UP" }], select)).toMatchObject({ phase: "printing", prints: 1 });
-      const paying = run([{ type: "PRINTS_SELECTED", count: 2 }], select);
       expect(run([{ type: "TIME_UP" }], paying).phase).toBe("payment");
     });
 
@@ -255,18 +261,22 @@ describe("sessionReducer", () => {
         reveal,
       );
       expect(picked).toMatchObject({ phase: "review", filter: "bw" });
-      expect(run([{ type: "CONTINUE" }], picked)).toMatchObject({ phase: "compose", filter: "bw" });
+      expect(run([{ type: "CONTINUE", prints: 1 }], picked)).toMatchObject({
+        phase: "compose",
+        filter: "bw",
+      });
       expect(run([{ type: "TIME_UP" }], reveal).phase).toBe("compose");
     });
 
     it("mode event tidak pernah minta bayar", () => {
-      const select = run([
-        start,
-        ...shootAll,
-        { type: "CONTINUE" },
-        { type: "COMPOSED", strip: { path: "s", piecePath: "s", url: "u" } },
-      ]);
-      expect(run([{ type: "PRINTS_SELECTED", count: 2 }], select)).toMatchObject({
+      expect(
+        run([
+          start,
+          ...shootAll,
+          { type: "CONTINUE", prints: 2 },
+          { type: "COMPOSED", strip: { path: "s", piecePath: "s", url: "u" } },
+        ]),
+      ).toMatchObject({
         phase: "printing",
         prints: 2,
       });
@@ -326,9 +336,8 @@ describe("batalkan sesi & tahan timer (Rama 14 Okt)", () => {
     const capturing = run([start, { type: "COUNTDOWN_DONE" }]);
     const qr = run(
       [
-        { type: "CONTINUE" },
+        { type: "CONTINUE", prints: 0 },
         { type: "COMPOSED", strip: { path: "/s/x.jpg", piecePath: "/s/x.jpg", url: "blob:x" } },
-        { type: "PRINTS_SELECTED", count: 0 },
       ],
       review,
     );
@@ -354,7 +363,7 @@ describe("batalkan sesi & tahan timer (Rama 14 Okt)", () => {
     expect(run([{ type: "HOLD" }], review).held).toBe(true);
     expect(run([{ type: "PAUSE" }], review).paused).toBe(false);
     expect(run([{ type: "HOLD" }, { type: "RETAKE", index: 0 }], review).held).toBe(false);
-    expect(run([{ type: "HOLD" }, { type: "CONTINUE" }], review)).toMatchObject({
+    expect(run([{ type: "HOLD" }, { type: "CONTINUE", prints: 1 }], review)).toMatchObject({
       phase: "compose",
       held: false,
     });
@@ -367,21 +376,22 @@ describe("batalkan sesi & tahan timer (Rama 14 Okt)", () => {
     expect(run([{ type: "COUNTDOWN_DONE" }], back).phase).toBe("countdown");
   });
   it("layar cetak/QR: foto diperbesar menahan waktu kembali ke awal, tapi sesi tetap tidak bisa dibatalkan", () => {
-    const composed = run(
-      [
-        { type: "CONTINUE" },
-        { type: "COMPOSED", strip: { path: "/s/x.jpg", piecePath: "/s/x.jpg", url: "blob:x" } },
-      ],
-      review,
-    );
-    const printing = run([{ type: "PRINTS_SELECTED", count: 1 }, { type: "HOLD" }], composed);
+    const composed = (prints: number) =>
+      run(
+        [
+          { type: "CONTINUE", prints },
+          { type: "COMPOSED", strip: { path: "/s/x.jpg", piecePath: "/s/x.jpg", url: "blob:x" } },
+        ],
+        review,
+      );
+    const printing = run([{ type: "HOLD" }], composed(1));
     expect(printing).toMatchObject({ phase: "printing", held: true });
     // Cetak selesai saat foto masih diperbesar: QR tetap tertahan.
     expect(run([{ type: "PRINT_DONE", ok: true }], printing)).toMatchObject({
       phase: "qr",
       held: true,
     });
-    const qr = run([{ type: "PRINTS_SELECTED", count: 0 }, { type: "HOLD" }], composed);
+    const qr = run([{ type: "HOLD" }], composed(0));
     expect(qr).toMatchObject({ phase: "qr", held: true });
     expect(sessionReducer(qr, { type: "CANCEL" })).toBe(qr);
     expect(run([{ type: "RELEASE" }], qr)).toMatchObject({ phase: "qr", held: false, resumes: 1 });

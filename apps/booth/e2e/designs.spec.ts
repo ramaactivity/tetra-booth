@@ -138,7 +138,7 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
   });
   try {
     const w = await app.firstWindow();
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
     for (let i = 0; i < 5; i++) await w.getByTestId("crew-hotspot").click();
     await typePin(w, "2468");
     await typePin(w, "2468");
@@ -251,9 +251,13 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     });
     await w.waitForTimeout(800);
     await w.screenshot({ path: "test-results/designs-reveal.png" });
-    await expect(w.getByRole("button", { name: /^Lanjut\s*\d*$/ })).toBeVisible({
+    // Layar hasil padu (#354, pola Mingle M13): foto utuh + QR + jumlah cetak; warna di tampilan Cetakan.
+    await expect(w.getByRole("button", { name: "Cetak & selesai" })).toBeVisible({
       timeout: 10_000,
     });
+    await w.waitForTimeout(600);
+    await w.screenshot({ path: "test-results/designs-hasil.png" });
+    await w.getByRole("button", { name: "Cetakan" }).click();
     await expect(w.getByTestId("filter-card")).toHaveCount(3);
     await w.getByTestId("filter-card").filter({ hasText: "Hitam Putih" }).click();
     await expect(w.getByTestId("filter-card").filter({ hasText: "Hitam Putih" })).toHaveAttribute(
@@ -262,14 +266,8 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     );
     await w.waitForTimeout(800);
     await w.screenshot({ path: "test-results/designs-review.png" });
-    await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click();
-    await expect(w.getByRole("heading", { name: "Mau cetak berapa?" })).toBeVisible({
-      timeout: 15_000,
-    });
-    await w.waitForTimeout(600);
-    await w.screenshot({ path: "test-results/designs-print.png" });
-    await w.getByRole("button", { name: /cetak sekarang/i }).click();
-    await expect(w.getByRole("heading", { name: "Scan, simpan di HP" })).toBeVisible({
+    await w.getByRole("button", { name: "Cetak & selesai" }).click();
+    await expect(w.getByRole("button", { name: /Giliran berikutnya/ })).toBeVisible({
       timeout: 15_000,
     });
     await w.waitForTimeout(600);

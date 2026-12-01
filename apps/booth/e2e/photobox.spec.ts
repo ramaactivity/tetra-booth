@@ -137,7 +137,7 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
   });
   try {
     const w = await app.firstWindow();
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
     for (let i = 0; i < 5; i++) await w.getByTestId("crew-hotspot").click();
     await typePin(w, "2468");
     await typePin(w, "2468");
@@ -156,7 +156,7 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     await w.getByRole("button", { name: /^Mulai acara/ }).click();
     await w.waitForTimeout(1000);
 
-    await w.getByRole("button", { name: /sentuh untuk mulai/i }).click();
+    await w.getByRole("button", { name: /tap untuk mulai/i }).click();
     // Cermin (v4 #352): tab ukuran → petak frame (tanpa nama, aria-label) → Pilih frame ini → konfirmasi.
     await expect(w.getByRole("heading", { name: "Pilih frame" })).toBeVisible();
     await expect(w.getByTestId("layout-card")).toHaveCount(1);
@@ -190,12 +190,10 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
       timeout: 10_000,
     });
 
-    await w.getByRole("button", { name: /^Lanjut\s*\d*$/ }).click({ timeout: 30_000 });
-    await expect(w.getByRole("heading", { name: "Mau cetak berapa?" })).toBeVisible({
-      timeout: 15_000,
-    });
+    // Layar hasil padu (#354) versi photobox: 1 lembar termasuk paket, tambahan dibayar QRIS.
+    await expect(w.getByText("1 lembar termasuk paket")).toBeVisible({ timeout: 30_000 });
     await w.getByRole("button", { name: "Tambah" }).click();
-    await expect(w.getByTestId("extra-total")).toHaveText("Rp 10.000");
+    await expect(w.getByTestId("extra-total")).toContainText("Rp 10.000");
     // Semua isi A7b muat di kanvas 1080 px (tombol tidak terpotong di layar booth).
     expect(
       await w.evaluate(() =>
@@ -206,7 +204,7 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     ).toBe(true);
     await w.waitForTimeout(400);
     await w.screenshot({ path: "test-results/photobox-A7b-print.png" });
-    await w.getByRole("button", { name: "Bayar & Cetak" }).click();
+    await w.getByRole("button", { name: /Bayar & cetak/ }).click();
     await expect(w.getByTestId("payment-total")).toHaveText("Rp 10.000");
     await expect(w.getByText(/2 lembar/)).toBeVisible({ timeout: 15_000 });
     await w.screenshot({ path: "test-results/photobox-A8-print.png" });
@@ -227,9 +225,9 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     // Tanpa bypass (FSD §1.12): cloud gagal membuat QRIS → "hubungi crew", tidak ada jalan ke sesi foto.
     paymentsDown = true;
     await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
-    await expect(w.getByRole("button", { name: /sentuh untuk mulai/i })).toBeVisible();
+    await expect(w.getByRole("button", { name: /tap untuk mulai/i })).toBeVisible();
     await w.waitForTimeout(1000); // tombol mulai aktif setelah START_GUARD_MS
-    await w.getByRole("button", { name: /sentuh untuk mulai/i }).click();
+    await w.getByRole("button", { name: /tap untuk mulai/i }).click();
     await w.getByTestId("layout-card").first().click();
     await w.getByRole("button", { name: /Pilih frame ini/ }).click();
     await w.getByRole("button", { name: /Ya, lanjut bayar/ }).click();
