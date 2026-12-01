@@ -1,3 +1,4 @@
+import { ChevronRight, Images } from "lucide-react";
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { GuestPromo } from "@/components/GuestPromo";
@@ -39,23 +40,23 @@ function Header({ event, ready }: { event?: GuestEvent | undefined; ready?: bool
   const bg = event?.color;
   return (
     <header
-      className="border-b-[1.5px] border-dashed border-ink px-4 pt-4 pb-4"
-      style={bg ? { background: bg, color: onColor(bg), borderStyle: "solid" } : undefined}
+      className="px-5 pt-[18px] pb-4"
+      style={bg ? { background: bg, color: onColor(bg) } : undefined}
     >
       <div className="animate-rise flex items-center justify-between gap-3">
         {event?.logoUrl ? (
           <img src={event.logoUrl} alt="" className="h-8 max-w-[120px] object-contain" />
         ) : (
-          <span className="flex items-center gap-2 text-sm font-extrabold tracking-[-0.02em]">
-            <span className="flex size-8 items-center justify-center rounded-[9px] border-[1.5px] border-ink bg-mint text-sm font-extrabold text-ink">
+          <span className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
+            <span className="flex size-[30px] items-center justify-center rounded-[10px] bg-sage text-sm text-graphite">
               T
             </span>
             tetra
           </span>
         )}
         {ready && (
-          <span className="flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-mint-soft px-3 py-1 text-xs font-bold text-ink">
-            <span className="size-2 rounded-full bg-green" />
+          <span className="flex h-[30px] items-center gap-[7px] rounded-full bg-sage px-3 text-[13px] font-medium text-graphite">
+            <span className="size-[7px] rounded-full bg-sage-deep" />
             {t.readyPill}
           </span>
         )}
@@ -70,14 +71,14 @@ function Header({ event, ready }: { event?: GuestEvent | undefined; ready?: bool
       )}
       <h1
         style={{ "--d": "100ms" } as CSSProperties}
-        className={`animate-rise text-[26px] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance ${event?.tagline ? "mt-1.5" : "mt-3"}`}
+        className={`animate-rise text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] text-balance ${event?.tagline ? "mt-1.5" : "mt-3.5"}`}
       >
         {event?.name ?? "Tetra Photobooth"}
       </h1>
       {event && (
         <p
           style={{ "--d": "140ms" } as CSSProperties}
-          className={`animate-rise mt-1 font-mono text-[11px] ${bg ? "opacity-75" : "text-text-2"}`}
+          className={`animate-rise mt-1 text-[14px] ${bg ? "opacity-75" : "text-graphite-2"}`}
         >
           {longDate(event.date)}
         </p>
@@ -89,15 +90,15 @@ function Header({ event, ready }: { event?: GuestEvent | undefined; ready?: bool
 /** Penutup halaman (#217): siapa yang membuat foto ini, tanpa terasa iklan. */
 function BrandFooter() {
   return (
-    <footer className="mt-auto flex flex-col items-center gap-2 border-t-[1.5px] border-dashed border-ink px-5 pt-6 pb-10 text-center">
-      <span className="flex items-center gap-2 text-[15px] font-extrabold tracking-[-0.02em]">
-        <span className="flex size-7 items-center justify-center rounded-[8px] border-[1.5px] border-ink bg-mint text-xs">
+    <footer className="mt-auto flex flex-col items-center gap-1.5 px-5 pt-7 pb-10 text-center">
+      <span className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
+        <span className="flex size-[26px] items-center justify-center rounded-[9px] bg-sage text-xs">
           T
         </span>
         Tetra Photobooth
       </span>
-      <p className="font-mono text-[11px] text-text-2">{t.brandLine}</p>
-      <a href={CONTACT_URL} target="_blank" className="text-xs font-bold" rel="noopener">
+      <p className="text-[13px] text-graphite-2">{t.brandLine}</p>
+      <a href={CONTACT_URL} target="_blank" className="text-[13px] font-medium" rel="noopener">
         tetraphoto.com
       </a>
     </footer>
@@ -272,18 +273,27 @@ export default async function GuestPage({ params }: { params: Promise<{ sessionI
           assets={g.assets}
           expiresAt={g.expiresAt ? shortDate(g.expiresAt) : null}
         />
-        <PrivateToggle sessionId={sessionId} on={g.private} />
-        {g.publicGallery && (
-          <a
-            href={`/s/${sessionId}/galeri`}
-            className="pressable layered mx-5 mb-7 flex h-12 items-center justify-between rounded-xl border-[1.5px] border-ink bg-white pr-2 pl-4 text-sm font-bold no-underline [--lb:1.5px] [--lx:4px] [--under:var(--lavender)]"
-          >
-            {copy.publicGallery.link}
-            <span className="flex size-8 items-center justify-center rounded-full border-[1.5px] border-ink bg-lavender">
-              →
-            </span>
-          </a>
-        )}
+        {/* Galeri acara + sembunyikan foto dalam satu kartu (mockup docs/design/tamu-v4 papan 4). */}
+        <section className="mx-5 mt-2 mb-4 rounded-[24px] bg-surface shadow-soft">
+          {g.publicGallery && (
+            <a
+              href={`/s/${sessionId}/galeri`}
+              className="flex items-center gap-3.5 px-[18px] py-4 no-underline"
+            >
+              <span className="flex size-10 flex-none items-center justify-center rounded-full bg-sage">
+                <Images size={18} strokeWidth={2} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold">{copy.publicGallery.link}</span>
+                <span className="mt-0.5 block text-[13px] text-graphite-2">
+                  {copy.publicGallery.linkSub(g.event.name)}
+                </span>
+              </span>
+              <ChevronRight size={20} strokeWidth={2} />
+            </a>
+          )}
+          <PrivateToggle sessionId={sessionId} on={g.private} divided={g.publicGallery} />
+        </section>
         {promo && <GuestPromo promo={promo} />}
         {g.lead && <LeadSheet sessionId={sessionId} lead={g.lead} />}
       </Shell>

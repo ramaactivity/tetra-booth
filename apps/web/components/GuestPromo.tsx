@@ -108,14 +108,11 @@ function GuestCard({ promo, tags }: { promo: Promo; tags: string[] }) {
   ].filter((l) => !!l);
 
   return (
-    <section
-      data-testid="guest-promo"
-      className="animate-rise layered mx-5 mb-9 flex flex-col rounded-[22px] border-[1.5px] border-ink bg-white [--lb:1.5px] [--lx:6px] [--under:var(--lavender)]"
-    >
-      <div className="flex flex-col gap-4 p-5">
+    <section data-testid="guest-promo" className="animate-rise mx-5 mb-9 flex flex-col gap-3.5">
+      <div className="flex flex-col gap-4 rounded-[24px] bg-surface p-5 shadow-soft">
         <div>
-          <p className="text-xs font-bold text-text-2">{t.title}</p>
-          <h2 className="mt-1 text-[22px] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance">
+          <p className="text-[13px] font-medium text-graphite-2">{t.title}</p>
+          <h2 className="mt-1 text-[20px] leading-[1.2] font-semibold tracking-[-0.02em] text-balance">
             {t.headline}
           </h2>
         </div>
@@ -128,7 +125,7 @@ function GuestCard({ promo, tags }: { promo: Promo; tags: string[] }) {
                 href={l.href}
                 target="_blank"
                 rel="noopener"
-                className={`pressable flex h-12 items-center gap-2.5 rounded-xl border-[1.5px] border-ink bg-white px-3 text-[13px] font-bold no-underline ${links.length % 2 && l === links.at(-1) ? "col-span-2" : ""}`}
+                className={`pressable flex h-[46px] items-center justify-center gap-2 rounded-full bg-surface px-3 text-[14px] font-medium no-underline shadow-[inset_0_0_0_1.5px_var(--hairline)] ${links.length % 2 && l === links.at(-1) ? "col-span-2" : ""}`}
               >
                 <span aria-hidden className="flex flex-none">
                   {l.icon}
@@ -140,9 +137,9 @@ function GuestCard({ promo, tags }: { promo: Promo; tags: string[] }) {
         )}
       </div>
       {promo.whatsapp && (
-        <div className="flex flex-col gap-3.5 rounded-b-[20px] border-t-[1.5px] border-dashed border-ink bg-mint-soft p-5">
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 flex-none items-center justify-center rounded-xl border-[1.5px] border-ink bg-butter">
+        <div className="flex flex-col gap-4 rounded-[24px] bg-sage p-5">
+          <div className="flex items-start gap-3.5">
+            <span className="flex size-10 flex-none items-center justify-center rounded-full bg-cream">
               {promo.offer ? (
                 <Gift size={19} strokeWidth={2.5} />
               ) : (
@@ -150,10 +147,10 @@ function GuestCard({ promo, tags }: { promo: Promo; tags: string[] }) {
               )}
             </span>
             <div>
-              <p className="text-[17px] leading-tight font-extrabold tracking-[-0.02em]">
+              <p className="text-[18px] leading-tight font-semibold tracking-[-0.02em]">
                 {t.cta(promo.org)}
               </p>
-              <p className="mt-1 text-[13px] leading-snug text-text-3">
+              <p className="mt-1.5 text-[14px] leading-normal text-graphite-2">
                 {t.ctaSub}
                 {promo.offer && ` ${t.ctaBonus(promo.offer.reward)}`}
               </p>
@@ -372,14 +369,14 @@ function TagRow({ tags }: { tags: string[] }) {
       {tags.map((h) => (
         <span
           key={h}
-          className="rounded-full border-[1.5px] border-ink bg-lavender px-3 py-1 font-mono text-[13px] font-bold"
+          className="rounded-full bg-blush-soft px-3.5 py-1.5 text-[14px] font-medium text-blush-deep"
         >
           {h}
         </span>
       ))}
       <button
         type="button"
-        className="flex min-h-9 items-center gap-1.5 px-2 text-[13px] font-bold underline"
+        className="flex min-h-9 items-center gap-1.5 px-2 text-[14px] font-medium"
         onClick={() =>
           navigator.clipboard?.writeText(tags.join(" ")).then(
             () => setDone(true),

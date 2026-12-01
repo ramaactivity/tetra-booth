@@ -1,18 +1,35 @@
 "use client";
+import { EyeOff } from "lucide-react";
 import { useState } from "react";
 import { copy } from "@/lib/copy";
 
 const t = copy.guest;
 
 /** Tamu menyembunyikan fotonya dari galeri publik acara & layar TV (audit 27 Nov). */
-export function PrivateToggle({ sessionId, on }: { sessionId: string; on: boolean }) {
+export function PrivateToggle({
+  sessionId,
+  on,
+  divided = false,
+}: {
+  sessionId: string;
+  on: boolean;
+  /** Ada baris lain di atasnya dalam kartu yang sama: garis tipis pemisah. */
+  divided?: boolean;
+}) {
   const [v, setV] = useState(on);
   const [busy, setBusy] = useState(false);
   return (
-    <section className="mx-5 mb-7 flex items-center gap-3 rounded-[18px] border-[1.5px] border-dashed border-ink px-4 py-3.5">
+    <div
+      className={`flex items-center gap-3.5 px-[18px] py-4 ${divided ? "border-t border-hairline" : ""}`}
+    >
+      <span className="flex size-10 flex-none items-center justify-center rounded-full bg-press">
+        <EyeOff size={18} strokeWidth={2} />
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold">{v ? t.privateOn : t.privateTitle}</span>
-        <span className="mt-0.5 block text-xs leading-normal text-text-2">{t.privateBody}</span>
+        <span className="block text-[15px] font-semibold">{v ? t.privateOn : t.privateTitle}</span>
+        <span className="mt-0.5 block text-[13px] leading-[1.45] text-graphite-2">
+          {t.privateBody}
+        </span>
       </span>
       <button
         type="button"
@@ -30,13 +47,13 @@ export function PrivateToggle({ sessionId, on }: { sessionId: string; on: boolea
           if (res?.ok) setV(!v);
           setBusy(false);
         }}
-        className={`relative h-[28px] w-[50px] flex-none rounded-full border-[1.5px] border-ink transition-colors ${v ? "bg-mint" : "bg-white"}`}
+        className={`relative h-[28px] w-[46px] flex-none rounded-full transition-colors ${v ? "bg-sage-deep" : "bg-press shadow-[inset_0_0_0_1.5px_var(--hairline)]"}`}
       >
         <span
           aria-hidden
-          className={`absolute top-[2.5px] size-[20px] rounded-full border-[1.5px] border-ink bg-white transition-[left] ${v ? "left-[24px]" : "left-[2.5px]"}`}
+          className={`absolute top-[3px] size-[22px] rounded-full bg-surface shadow-soft transition-[left] ${v ? "left-[21px]" : "left-[3px]"}`}
         />
       </button>
-    </section>
+    </div>
   );
 }

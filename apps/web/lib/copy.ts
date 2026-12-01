@@ -170,6 +170,7 @@ export const copy = {
   },
   publicGallery: {
     link: "Lihat galeri acara",
+    linkSub: (event: string) => `Semua foto tamu ${event}`,
     title: "Galeri acara",
     back: "‹ Foto kamu",
     sessions: (n: number) => `${n.toLocaleString("id-ID")} sesi`,
@@ -524,7 +525,7 @@ export const copy = {
     help: "Tanya Tetra lewat WhatsApp",
     privateTitle: "Sembunyikan fotoku dari galeri acara",
     privateBody:
-      "Fotomu tetap ada di halaman ini dan galeri penyelenggara, tapi tidak tampil untuk tamu lain dan di layar TV.",
+      "Tidak tampil untuk tamu lain & di layar TV. Tetap ada di sini dan di galeri penyelenggara.",
     privateOn: "Disembunyikan dari tamu lain",
     helpText: (url: string) =>
       `Halo Kak, saya mau tanya foto photobooth saya. Link-nya ${url} belum/tidak bisa dibuka.`,

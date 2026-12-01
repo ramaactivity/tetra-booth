@@ -1,5 +1,5 @@
 "use client";
-import { Check, Share2 } from "lucide-react";
+import { Check, Download, Hand, Play, Share2 } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { useResignOnError } from "@/components/useResignOnError";
@@ -111,10 +111,6 @@ export function GuestReady({
     if (r === "retry") toast.show(t.tapAgain);
     else if (r === "saved") toast.show(t.saved);
   };
-  const tile =
-    "pressable relative block w-full overflow-hidden rounded-xl border-[1.5px] border-ink bg-neutral";
-  const chip =
-    "absolute bottom-2 left-2 rounded-full border-[1.5px] border-ink bg-paper px-2 py-0.5 text-[11px] font-bold";
   const open = (a: GuestAsset) => setView(items.indexOf(a));
   const cur = view === null ? undefined : items[view];
 
@@ -134,17 +130,20 @@ export function GuestReady({
               src={strip.url}
               alt=""
               fetchPriority="high"
-              // Muat satu layar bersama header ringkas + tombol simpan: strip tidak tertutup tombol.
-              className="layered block max-h-[calc(100svh-16rem)] w-auto max-w-full rounded-lg border-[1.5px] border-ink bg-white [--lb:1.5px] [--lx:5px] [--under:#fff]"
+              // Setinggi ruang antara header & bar simpan (strip 2R ikut besar), petunjuk di bawahnya tetap terlihat.
+              className="block max-h-[calc(100svh-21rem)] w-auto max-w-full rounded-[4px] bg-print shadow-float"
             />
           </button>
         )}
         {items.length > 0 && (
-          <p className="mt-4 mb-3 text-center font-mono text-[11px] text-text-2">{t.tapHint}</p>
+          <p className="mt-3.5 mb-5 flex items-center justify-center gap-1.5 text-[14px] text-graphite-2">
+            <Hand size={16} strokeWidth={2} />
+            {t.tapHint}
+          </p>
         )}
         {rest.length > 0 && (
-          // Dua kolom berjenjang: foto landscape & portrait tampil utuh tanpa celah besar.
-          <div className="columns-2 gap-2.5">
+          // Dua kolom berbaris kiri-kanan (Foto 1, 2 / 3, 4), label di bawah foto seperti galeri booth (#355).
+          <div className="grid grid-cols-2 gap-3">
             {rest.map((a, i) => (
               <button
                 key={`${a.kind}-${a.idx}`}
@@ -152,59 +151,67 @@ export function GuestReady({
                 aria-label={label(a)}
                 onClick={() => open(a)}
                 style={{ "--d": `${200 + Math.min(i, 8) * 60}ms` } as CSSProperties}
-                className={`animate-rise mb-2.5 break-inside-avoid ${tile}`}
+                className="animate-rise pressable flex flex-col rounded-[20px] bg-surface px-1.5 pt-1.5 text-left shadow-soft"
               >
-                {a.kind === "video" ? (
-                  <video
-                    src={a.url}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    className="block h-auto w-full"
-                  />
-                ) : (
-                  <img
-                    onError={resign}
-                    src={a.kind === "original" ? thumbOf(a) : a.url}
-                    alt=""
-                    loading={i < 4 ? "eager" : "lazy"}
-                    className="block h-auto w-full"
-                  />
-                )}
-                <span className={chip}>{label(a)}</span>
+                <span className="block aspect-[3/2] w-full overflow-hidden rounded-[14px] bg-press">
+                  {a.kind === "video" ? (
+                    <video
+                      src={a.url}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      className="block size-full object-cover"
+                    />
+                  ) : (
+                    <img
+                      onError={resign}
+                      src={a.kind === "original" ? thumbOf(a) : a.url}
+                      alt=""
+                      loading={i < 4 ? "eager" : "lazy"}
+                      className="block size-full object-cover"
+                    />
+                  )}
+                </span>
+                <span className="flex h-[38px] items-center justify-between px-1.5 text-[14px] font-semibold">
+                  {label(a)}
+                  {(a.kind === "animation" || a.kind === "video") && (
+                    <span className="flex items-center gap-1 text-[12px] font-medium text-graphite-2">
+                      <Play size={11} strokeWidth={2.5} />
+                      {a.kind === "animation" ? "GIF" : t.video}
+                    </span>
+                  )}
+                </span>
               </button>
             ))}
           </div>
         )}
       </div>
 
-      <footer className="sticky bottom-0 z-10 border-t-[1.5px] border-ink bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <footer className="sticky bottom-0 z-10 bg-canvas px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--hairline)]">
         <div className="relative flex gap-2.5">
           {toast.node}
           <button
             type="button"
             disabled={busy || !items.length}
             onClick={() => run(retry ?? items, !retry || retry.length > 1)}
-            className="pressable layered h-12 flex-1 rounded-[14px] border-[1.5px] border-ink bg-butter px-4 text-[15px] font-extrabold [--lb:1.5px] [--lx:3px] disabled:opacity-40"
+            className="pressable flex h-[52px] flex-1 items-center justify-center gap-2.5 rounded-full bg-butter px-4 text-[16px] font-medium disabled:opacity-40"
           >
+            <Download size={20} strokeWidth={2} />
             {busy ? t.saving : retry ? t.tapAgain : t.saveEverything(items.length)}
           </button>
           <button
             type="button"
             aria-label={t.share}
             onClick={() => shareLink(eventName, toast.show)}
-            className="pressable layered flex size-12 flex-none items-center justify-center rounded-[14px] border-[1.5px] border-ink bg-white [--lb:1.5px] [--lx:3px]"
+            className="pressable flex size-[52px] flex-none items-center justify-center rounded-full bg-surface shadow-[inset_0_0_0_1.5px_var(--hairline)]"
           >
-            <Share2 size={18} strokeWidth={2.5} />
+            <Share2 size={20} strokeWidth={2} />
           </button>
         </div>
         {expiresAt && (
-          <p className="mt-2 text-center text-[11px] text-text-2">
-            {t.availableUntil}{" "}
-            <span className="font-mono" data-expires>
-              {expiresAt}
-            </span>
+          <p className="mt-2 text-center text-[13px] text-graphite-2">
+            {t.availableUntil} <span data-expires>{expiresAt}</span>
           </p>
         )}
       </footer>
