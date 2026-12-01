@@ -292,6 +292,17 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .dlg .link { font-size: 16px; font-weight: 600; color: var(--ink); background: var(--canvas); border-radius: 999px; padding: 8px 16px; }
 .caption { font-size: 16px; font-weight: 500; color: #4B5257; padding-top: 28px; }
 .caption b { font-weight: 600; color: var(--ink); }
+
+.g-top { position: absolute; left: 40px; right: 40px; top: 24px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.g-top .ttl { font-size: 32px; font-weight: 600; letter-spacing: -0.035em; }
+.g-btn { height: 60px; padding: 0 22px 0 16px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); display: inline-flex; align-items: center; gap: 10px; font: inherit; font-size: 18px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.g-btn.dark { background: var(--ink); color: var(--on-ink); }
+.g-btn svg.i { font-size: 22px; }
+.g-grid { position: absolute; left: 40px; right: 40px; top: 108px; bottom: 32px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-content: start; }
+.g-tile { position: relative; aspect-ratio: 3 / 2; border-radius: 22px; background-size: cover; background-position: 50% 28%; box-shadow: var(--shadow-soft); }
+.g-tile .qrb { position: absolute; right: 10px; bottom: 10px; height: 44px; padding: 0 14px 0 10px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; }
+.g-tile .qrb svg.i { font-size: 18px; }
+.g-tile .tm { position: absolute; left: 10px; bottom: 10px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -326,7 +337,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
 </svg>
 
-<p class="caption"><b>M08a Live view, mode tamu.</b> Tombol besar "Foto sekarang" di tengah bawah (jangkauan tamu). Rana kamera tetap jalan langsung. "Semua foto" = QR galeri acara live. Status crew diringkas ke kiri atas.</p>
+<p class="caption"><b>M08a Live view, mode tamu.</b> Tombol besar "Foto sekarang" di tengah bawah (jangkauan tamu). Rana kamera tetap jalan langsung. Ketuk tumpukan foto = galeri tamu (M08f). Status crew diringkas ke kiri atas.</p>
 <section class="board fb" id="m08a">
   <img class="live" src="../foto/pengantin-marun.jpg" alt="Live view kamera">
   <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
@@ -336,7 +347,6 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <div class="sticker"><small>The Wedding of</small><b>Andi &amp; Sari</b><div class="d">12 Desember 2026 <div class="tri" aria-hidden="true"><span></span><span></span><span></span></div></div></div>
   <span class="hint"><svg class="i"><use href="#i-sparkle"/></svg>Ketuk, lalu bergaya. Foto diambil setelah hitungan 3.</span>
   <button class="guest-go">Foto sekarang <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button>
-  <button class="pill-btn gallery-btn"><svg class="i"><use href="#i-qr2"/></svg>Semua foto</button>
   <div class="recent" aria-label="Foto terakhir">
     <span><i style="background-image:url('../foto/pengantin.jpg')"></i></span>
     <span><i style="background-image:url('../foto/kebaya.jpg')"></i></span>
@@ -383,7 +393,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   </div>
 </section>
 
-<p class="caption"><b>M08e QR galeri acara.</b> Dari tombol "Semua foto" di live view. Galeri publik acara (sama dengan booth), foto baru muncul langsung selama acara.</p>
+<p class="caption"><b>M08e QR galeri acara.</b> Dari tombol "Semua foto acara" di galeri tamu (M08f). Galeri publik acara (sama dengan booth), foto baru muncul langsung selama acara.</p>
 <section class="board fb" id="m08e">
   <img class="live" src="../foto/pengantin-marun.jpg" alt="Live view kamera">
   <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
@@ -395,6 +405,16 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
     <span class="link">booth.tetraphoto.com/l/andi-sari</span>
     <button class="retake" style="margin-top:4px"><svg class="i" style="font-size:22px"><use href="#i-x"/></svg>Tutup</button>
   </div>
+</section>
+
+<p class="caption"><b>M08f Galeri tamu.</b> Ketuk tumpukan foto di live view. Foto acara ini, terbaru dulu, langsung saat acara. Ketuk foto = besar + QR foto itu; "Semua foto acara" = QR galeri publik (M08e). Tanpa cetak/hapus (itu mode crew).</p>
+<section class="board" id="m08f">
+  <div class="g-top">
+    <button class="g-btn"><svg class="i"><use href="#i-left"/></svg>Kembali ke kamera</button>
+    <span class="ttl">Foto acara ini</span>
+    <button class="g-btn dark"><svg class="i"><use href="#i-qr2"/></svg>Semua foto acara</button>
+  </div>
+  <div class="g-grid"><div class="g-tile" style="background-image:url('../foto/pengantin-marun.jpg')"><span class="tm">20.41</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/rombongan.jpg')"><span class="tm">20.39</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/kebaya.jpg')"><span class="tm">20.36</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/penari.jpg')"><span class="tm">20.31</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/pengantin.jpg')"><span class="tm">20.27</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/rombongan.jpg')"><span class="tm">20.22</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div></div>
 </section>
 </body>
 </html>
