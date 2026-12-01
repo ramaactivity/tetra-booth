@@ -13,9 +13,9 @@ di DECISIONS dan 01 diperbarui.
 | | Kondisi sekarang | Yang paling perlu |
 |---|---|---|
 | Crew | Alur pasang → acara → kamera → live sudah jelas. Kamera asli, meja cetak, update APK, dan mode crew jalan. | Cek siap sebelum acara, layar "Selesai acara", kunci layar supaya tamu tidak keluar app, galeri crew ke 8/10. |
-| Tamu | Melihat diri di live view, hasil berbingkai, QR, nomor cetak. Tidak bisa memotret sendiri. Hasil hanya 6 detik. | **Mode Tamu Foto Sendiri**: tombol besar → Ngaca dulu → 3-2-1 → jepret. Layar hasil yang tamu kendalikan (Ulang, Cetak, QR, Selesai). |
+| Tamu | Melihat diri di live view, hasil berbingkai, QR, nomor cetak. Tidak bisa memotret sendiri. Hasil hanya 6 detik. | **Tamu juga bisa memotret dari tablet** (bukan mode terpisah, satu layar dengan operator): tombol besar → Ngaca dulu → 3-2-1 → jepret. Layar hasil yang tamu kendalikan (Ulang, QR, Selesai). |
 
-Rekomendasi urutan kerja: **P0** Mode Tamu Foto Sendiri + layar hasil tamu + kunci layar (2 sesi), **P1** cek siap,
+Rekomendasi urutan kerja: **P0** tamu memotret dari tablet + layar hasil tamu + kunci layar (2 sesi), **P1** cek siap,
 layar Selesai acara, galeri "Foto tadi" untuk tamu (1–2 sesi), **P2** label rombongan, stasiun berbagi di TV,
 filter, GIF (nanti, setelah P0–P1 dipakai di acara nyata).
 
@@ -33,7 +33,7 @@ filter, GIF (nanti, setelah P0–P1 dipakai di acara nyata).
 |---|---|---|
 | Galeri Huawei membuka diri dan merebut kamera | Kamera "tidak bisa dibuka", crew bingung | Petunjuk di M03 + izin ditanya ulang. **Belum**: deteksi "-53" lalu tampilkan kalimat khusus "Tutup Galeri". |
 | Canon nyangkut setelah app ditutup paksa | Harus matikan-nyalakan kamera | Petunjuk di M03. **Belum**: tombol "Sudah saya matikan-nyalakan" + hitung ulang. |
-| AF lewat tablet 3–5 s di 60D | Tamu menunggu lama, foto bisa blur | Checklist Canon menyarankan MF. Penting untuk mode tamu (lihat 3.4). |
+| AF lewat tablet 3–5 s di 60D | Tamu menunggu lama, foto bisa blur | Checklist Canon menyarankan MF. Penting saat tamu memotret dari tablet (lihat 3.4). |
 | 19–20 acara klien tampil di daftar (acara "semua booth") | Salah pilih acara = foto masuk galeri klien lain | **Belum**. Usul di 1.4. |
 | Laptop printer "done" walau DNP error | Tamu menunggu cetakan yang tidak keluar | Diperbaiki di kode (#344), menunggu rilis booth. |
 | Tidak ada tanda kalau tablet di-tutup sampul / tidur | App berhenti, upload/cetak berhenti | `KeepAwake` sudah ada; **perlu** dicek di Huawei (layar mati sendiri saat uji). |
@@ -70,8 +70,8 @@ filter, GIF (nanti, setelah P0–P1 dipakai di acara nyata).
 
 ## 3. Fitur baru yang diusulkan
 
-### 3.1 Mode Tamu Foto Sendiri (P0)
-Dua cara memotret berjalan bersamaan:
+### 3.1 Tamu memotret dari tablet (P0)
+Tidak ada mode terpisah: operator dan tamu memakai **satu layar live view yang sama**, dua cara memotret selalu aktif:
 - **Tombol rana kamera** (operator): seperti sekarang, langsung jepret, tanpa hitung mundur. Operator bisa memberi
   aba-aba mulut "3-2-1".
 - **Tombol di tablet** (tamu): tombol besar "Foto sekarang" di tengah bawah layar (jangkauan tamu yang berdiri di
@@ -79,8 +79,8 @@ Dua cara memotret berjalan bersamaan:
   **hitung mundur 3-2-1** dengan cincin besar + bunyi → **jepret dari tablet** → hasil.
 - Tombol rana kamera yang ditekan selama hitung mundur **mengambil alih** (foto langsung, hitung mundur batal), supaya
   operator tetap "berkuasa" (pola OurBooth).
-- Setelan per acara di admin (bagian Tetra Mingle): Cara memotret (Tombol kamera saja / Tablet saja / Dua-duanya,
-  bawaan Dua-duanya), Ngaca dulu (mati / 3 / 5 / 10 detik), Hitung mundur (3 / 5 detik), Suara hitung mundur.
+- Setelan per acara di admin (bagian Tetra Mingle): lama Ngaca dulu, Hitung mundur (3 / 5 detik), Suara hitung mundur
+  (bawaan mati). Tidak ada pilihan "cara memotret": dua-duanya selalu aktif (keputusan Rama 1 Des).
   Crew bisa mengubah sementara dari mode crew (pola Backstage booth).
 - **Pakai ulang komponen booth**: logika "Ngaca dulu" (#254) dan hitung mundur v4 (cincin, suara 3-2-1) sudah ada di
   `packages/booth-core/src/screens/Mirror.tsx` & `Countdown.tsx`. Ukurannya untuk layar booth 1920; ambil logika
@@ -103,7 +103,7 @@ Dua cara memotret berjalan bersamaan:
 ### 3.4 Catatan teknis yang menentukan rasa (P0)
 - **Jeda rana**: jepret dari tablet di 60D = ± 1,1 s dengan fokus manual, 3–5 s kalau AF gagal. Hitung mundur harus
   memerintah kamera **sebelum** angka 0 sebesar jeda yang terukur per kamera (dikalibrasi dari uji K4), supaya "jepret"
-  terjadi tepat saat angka habis. Mode tamu menyarankan MF untuk Canon lama.
+  terjadi tepat saat angka habis. Untuk jepretan dari tablet, Canon lama disarankan MF.
 - **Layar gelap saat jepret**: live view Canon hilang 1–3 s tiap jepret; tutupi dengan layar "Cekrek!" + foto beku
   terakhir, lalu langsung hasil.
 - **Flash** tetap dipicu kamera (hotshoe), jadi aman dipotret dari tablet.
@@ -111,7 +111,7 @@ Dua cara memotret berjalan bersamaan:
 ## 4. Perubahan tata letak / UI-UX
 | Layar | Sekarang | Usul |
 |---|---|---|
-| M04 Live view | Pil status crew (unggah/cetak) di atas, tombol jepret kecil di kanan, tidak ada petunjuk tamu | Mode tamu: tombol besar "Foto sekarang" tengah bawah (tinggi ≥ 96, pill v4), petunjuk singkat di atas ("Ketuk, lalu bergaya — 3 detik"), status crew dikecilkan ke pojok. Tombol jepret kanan tetap untuk operator. |
+| M04 Live view | Pil status crew (unggah/cetak) di atas, tombol jepret kecil di kanan, tidak ada petunjuk tamu | Satu layar untuk operator & tamu: tombol besar "Foto sekarang" tengah bawah (tinggi ≥ 96, pill v4), petunjuk singkat di atas ("Ketuk, lalu bergaya — 3 detik"), status crew dikecilkan ke pojok. Tombol jepret kanan tetap untuk operator. |
 | M05 Hasil | 6 s, Cetak + Buang | Dua varian: operator (singkat) dan tamu (lama, Ulang/Cetak/Selesai, QR besar). |
 | M02 Pilih acara | Semua acara rata | "Hari ini" di atas + konfirmasi acara lain (1.4). |
 | Baru: Cek siap | — | Chip hijau per komponen + Cek ulang (1.1). |
@@ -156,7 +156,7 @@ alat (booth + beberapa tablet + galeri/TV yang sama), kamera banyak merek di And
 ## 7. Rencana kerja usulan
 | Tahap | Isi | Perkiraan |
 |---|---|---|
-| A | Mockup v4: live view mode tamu, Ngaca dulu + hitung mundur tablet, hasil tamu (Ulang/Cetak/Selesai) → nilai Rama | 1 sesi |
+| A | Mockup v4: live view (operator + tamu), Ngaca dulu + hitung mundur tablet, hasil tamu (Ulang/Cetak/Selesai) → nilai Rama | 1 sesi |
 | B | Kode P0: setelan acara + logika hitung mundur bersama + jepret dari tablet terkalibrasi + hasil tamu + kunci layar; uji di Pad 6 + 60D dan Huawei + GH5 | 1–2 sesi |
 | C | P1: cek siap, Selesai acara, daftar acara "Hari ini", galeri "Foto tadi", galeri crew ke 8/10 | 1–2 sesi |
 | D | Acara percontohan (MG6), lalu P2 sesuai masukan lapangan | — |
