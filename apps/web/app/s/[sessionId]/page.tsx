@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { GuestPromo } from "@/components/GuestPromo";
 import { copy } from "@/lib/copy";
-import { clock, type GuestEvent, loadGuest, longDate, shortDate } from "@/lib/guest";
+import { clock, dayDate, type GuestEvent, loadGuest, shortDate } from "@/lib/guest";
 import { loadPromoForSession } from "@/lib/promo";
 import { AutoRefresh } from "./AutoRefresh";
 import { GuestReady } from "./GuestReady";
@@ -80,7 +80,7 @@ function Header({ event, ready }: { event?: GuestEvent | undefined; ready?: bool
           style={{ "--d": "140ms" } as CSSProperties}
           className={`animate-rise mt-1 text-[14px] ${bg ? "opacity-75" : "text-graphite-2"}`}
         >
-          {longDate(event.date)}
+          {dayDate(event.date)}
         </p>
       )}
     </header>

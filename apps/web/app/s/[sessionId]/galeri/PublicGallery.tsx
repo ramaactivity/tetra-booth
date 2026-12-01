@@ -1,7 +1,7 @@
 import { GuestPromo } from "@/components/GuestPromo";
 import { copy } from "@/lib/copy";
 import type { Gallery } from "@/lib/gallery";
-import { longDate } from "@/lib/guest";
+import { dayDate } from "@/lib/guest";
 import type { GuestPromo as Promo } from "@/lib/promo";
 import { SessionGallery } from "./SessionGallery";
 
@@ -37,7 +37,7 @@ export function PublicGallery({
               {g.name}
             </h1>
             <p className="mt-2 font-mono text-xs text-text-2">
-              {longDate(g.date)} ·{" "}
+              {dayDate(g.date)} ·{" "}
               {t.sessions(
                 new Set(g.photos.filter((p) => p.kind !== "audio").map((p) => p.sessionId)).size,
               )}{" "}

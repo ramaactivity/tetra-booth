@@ -142,6 +142,11 @@ export function GuestReady({
           </p>
         )}
         {rest.length > 0 && (
+          <p className="mb-2.5 text-[13px] font-semibold text-graphite-2">
+            {t.yourPhotos(items.length)}
+          </p>
+        )}
+        {rest.length > 0 && (
           // Dua kolom berbaris kiri-kanan (Foto 1, 2 / 3, 4), label di bawah foto seperti galeri booth (#355).
           <div className="grid grid-cols-2 gap-3">
             {rest.map((a, i) => (

@@ -110,12 +110,9 @@ function GuestCard({ promo, tags }: { promo: Promo; tags: string[] }) {
   return (
     <section data-testid="guest-promo" className="animate-rise mx-5 mb-9 flex flex-col gap-3.5">
       <div className="flex flex-col gap-4 rounded-[24px] bg-surface p-5 shadow-soft">
-        <div>
-          <p className="text-[13px] font-medium text-graphite-2">{t.title}</p>
-          <h2 className="mt-1 text-[20px] leading-[1.2] font-semibold tracking-[-0.02em] text-balance">
-            {t.headline}
-          </h2>
-        </div>
+        <h2 className="text-[20px] leading-[1.2] font-semibold tracking-[-0.02em] text-balance">
+          {t.title} {t.headline}
+        </h2>
         {tags.length > 0 && <TagRow tags={tags} />}
         {links.length > 0 && (
           <div className="grid grid-cols-2 gap-2">

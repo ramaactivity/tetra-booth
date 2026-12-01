@@ -113,7 +113,7 @@ export const copy = {
   /** Kartu promosi halaman tamu (#215). */
   promo: {
     title: "Suka fotonya?",
-    headline: "Pamerin di story, jangan lupa tag kami ya",
+    headline: "Tag kami di story",
     clientTitle: "Puas sama hasilnya?",
     clientHeadline: (org: string) => `Ceritakan pengalamanmu bareng ${org}`,
     clientReview: "Tulis ulasan Google",
@@ -125,8 +125,8 @@ export const copy = {
     copied: "Tersalin",
     instagram: "Instagram",
     tiktok: "TikTok",
-    review: "Beri ulasan Google",
-    website: "Lihat paket & harga",
+    review: "Ulasan Google",
+    website: "Paket & harga",
     cta: (org: string) => `Mau ${org} di acaramu?`,
     ctaSub: "Tinggalkan nomor WhatsApp, admin yang chat duluan.",
     ctaBonus: (reward: string) => `Bonus: ${reward}.`,
@@ -484,6 +484,7 @@ export const copy = {
             : "Simpan foto ini",
     photoN: (i: number) => `Foto ${i}`,
     tapHint: "Ketuk foto untuk lihat & simpan satuan",
+    yourPhotos: (n: number) => `${n} foto dari sesimu`,
     tapAgain: "Ketuk sekali lagi untuk menyimpan",
     inAppTitle: "Biar foto bisa disimpan ke galeri,",
     inAppIos: "buka halaman ini di Safari: ketuk ⋯ di pojok kanan atas → Buka di browser.",
@@ -524,8 +525,8 @@ export const copy = {
       "Foto ini sudah dihapus oleh penyelenggara acara. Kalau menurutmu ini keliru, chat kami ya.",
     help: "Tanya Tetra lewat WhatsApp",
     privateTitle: "Sembunyikan fotoku dari galeri acara",
-    privateBody:
-      "Tidak tampil untuk tamu lain & di layar TV. Tetap ada di sini dan di galeri penyelenggara.",
+    privateShort: "Sembunyikan fotoku",
+    privateBody: "Tidak tampil di galeri acara & layar TV",
     privateOn: "Disembunyikan dari tamu lain",
     helpText: (url: string) =>
       `Halo Kak, saya mau tanya foto photobooth saya. Link-nya ${url} belum/tidak bisa dibuka.`,

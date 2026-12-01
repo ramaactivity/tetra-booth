@@ -148,6 +148,15 @@ export const longDate = (d: string) =>
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${d}T00:00:00Z`));
+/** "Sabtu, 22 November 2026" untuk halaman tamu (tanggal di cetakan booth tetap `longDate`, tanpa hari). */
+export const dayDate = (d: string) =>
+  new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${d}T00:00:00Z`));
 /** "11 Nov 2026" dari timestamp. */
 export const shortDate = (ts: string) =>
   new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", ...tz })

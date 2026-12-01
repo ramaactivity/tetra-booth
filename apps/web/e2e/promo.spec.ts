@@ -86,7 +86,7 @@ test("kartu promosi: WA → bukti ulasan → kode, Hermes menarik lead, promo ma
     await expect(card).toContainText("@dimas.rina");
     await expect(card).toContainText("@wo.bahagia");
     await expect(card).toContainText("@tetraphotobooth");
-    await expect(card.getByRole("link", { name: "Beri ulasan Google" })).toHaveAttribute(
+    await expect(card.getByRole("link", { name: "Ulasan Google" })).toHaveAttribute(
       "href",
       "https://g.page/r/e2e/review",
     );
