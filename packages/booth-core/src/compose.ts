@@ -77,6 +77,29 @@ export async function renderEvent(
   };
 }
 
+/**
+ * Panggung "Cermin" photobox (#352): potongan desain dengan satu foto (frame live view) di semua slot, lewat template
+ * engine yang sama (aturan 2). Tata letak + QR contoh disiapkan sekali; tiap frame cukup `renderPiece` berskala kecil.
+ */
+export function liveStage(event: BoothEvent, layout: LayoutSpec, scale = 0.5) {
+  const ovId = layout.overlay?.assetId;
+  const lay = withQr(layout, ovId ? event.render?.images?.[ovId] : undefined, browserContext());
+  const fonts = event.render?.fonts ?? {};
+  const ctx = { ...browserContext(FONT), fontFamily: (id: string) => fonts[id] ?? FONT };
+  return (photo: OffscreenCanvas) =>
+    renderPiece(
+      lay,
+      {
+        photos: lay.slots.map(() => photo),
+        assets: event.render?.images ?? {},
+        vars: { event_name: event.name, date: event.date },
+        photoFilter: "none",
+      },
+      ctx,
+      scale,
+    ) as unknown as OffscreenCanvas;
+}
+
 /** Foto abu-abu seukuran slot (test print, pratinjau desain); `label` = teks "LABEL n" di tiap foto. */
 export function placeholderPhotos(layout: LayoutSpec, label?: string): OffscreenCanvas[] {
   return layout.slots.map((s, i) => {

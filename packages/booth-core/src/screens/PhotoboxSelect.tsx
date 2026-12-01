@@ -1,8 +1,12 @@
 import type { LayoutSpec, PhotoboxLayout } from "@tetra/shared";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { liveStage } from "../compose";
 import { copy } from "../copy";
+import { errText } from "../errors";
+import type { BoothEvent } from "../event";
 import { rupiah, rupiahShort } from "../format";
+import { usePlatform } from "../PlatformContext";
 import { V4Button } from "../v4";
 import { LAYOUT_IDLE_MS, PhotoboxSteps } from "./LayoutSelect";
 
@@ -61,16 +65,87 @@ function Print({
 }
 
 /**
+ * ponytail: panggung Cermin dirender ulang maks. ±6×/detik (template engine penuh per frame); naikkan kalau laptop
+ * Windows kuat, turunkan kalau live view countdown sesudahnya tersendat.
+ */
+const LIVE_STAGE_FPS = 6;
+
+/**
+ * Panggung "Cermin" (#352): slot foto frame terpilih diisi live view kamera (di-mirror seperti cermin), dirender lewat
+ * template engine. Kamera tanpa live view / gagal = pratinjau desain biasa.
+ */
+function LiveStage({
+  event,
+  d,
+  src,
+  className,
+}: {
+  event: BoothEvent;
+  d: PhotoboxLayout;
+  src: string | undefined;
+  className: string;
+}) {
+  const { camera, mirrorLiveView = true } = usePlatform();
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const draw = liveStage(event, d.layout, 0.6);
+    const shot = new OffscreenCanvas(1, 1);
+    let last = 0;
+    camera
+      .startLiveView(({ source, width, height }) => {
+        const now = performance.now();
+        const canvas = ref.current;
+        const g = canvas?.getContext("2d");
+        const sg = shot.getContext("2d");
+        if (!canvas || !g || !sg || now - last < 1000 / LIVE_STAGE_FPS) return;
+        last = now;
+        // Frame DSLR ditutup tepat setelah callback: salin sinkron ke kanvas foto (mirror = cermin, desain tetap terbaca).
+        if (shot.width !== width || shot.height !== height) {
+          shot.width = width;
+          shot.height = height;
+        }
+        sg.setTransform(mirrorLiveView ? -1 : 1, 0, 0, 1, mirrorLiveView ? width : 0, 0);
+        sg.drawImage(source, 0, 0, width, height);
+        const piece = draw(shot);
+        if (canvas.width !== piece.width || canvas.height !== piece.height) {
+          canvas.width = piece.width;
+          canvas.height = piece.height;
+        }
+        g.drawImage(piece, 0, 0);
+        setLive(true);
+      })
+      .catch((e: unknown) => console.warn(`[photobox] live view panggung: ${errText(e)}`));
+    return () => {
+      setLive(false);
+      void camera.stopLiveView();
+    };
+  }, [camera, mirrorLiveView, event, d.layout]);
+  return (
+    <>
+      <canvas
+        ref={ref}
+        data-testid="live-stage"
+        className={`rounded-md bg-print shadow-float ${className} ${live ? "" : "hidden"}`}
+      />
+      {!live && <Print d={d} src={src} className={className} />}
+    </>
+  );
+}
+
+/**
  * Photobox: pilih ukuran → frame → konfirmasi (mockup v4 "Cermin", docs/design/booth-v4/photobox/pilih-desain-5,
  * DECISIONS #352). Panggung kiri = frame terpilih besar; kanan = tab ukuran + petak frame (tanpa nama, hingga 30 per
  * ukuran, digulir). "Pilih frame ini" membuka konfirmasi; baru "Ya, lanjut bayar" memulai pembayaran.
  */
 export function PhotoboxSelect({
+  event,
   layouts,
   preview,
   onChoose,
   onBack,
 }: {
+  event: BoothEvent;
   layouts: PhotoboxLayout[];
   /** Object URL pratinjau asli per id (#99/#108); belum ada = miniatur slot. */
   preview: Record<string, string>;
@@ -105,7 +180,12 @@ export function PhotoboxSelect({
     <main className="relative h-full w-full bg-canvas text-graphite">
       {/* Panggung: frame terpilih sebesar mungkin (headroom tipis, masukan Rama 1 Des). */}
       <section className="absolute top-10 bottom-10 left-10 grid w-[660px] place-items-center rounded-[40px] bg-sage p-8">
-        <Print d={chosen} src={preview[chosen.id]} className="max-h-full max-w-full min-h-0" />
+        <LiveStage
+          event={event}
+          d={chosen}
+          src={preview[chosen.id]}
+          className="max-h-full max-w-full min-h-0"
+        />
       </section>
 
       <section className="absolute top-14 right-10 bottom-10 left-[740px] flex flex-col">

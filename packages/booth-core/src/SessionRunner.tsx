@@ -652,6 +652,7 @@ export function SessionRunner({
       case "layout_select":
         return event.photobox ? (
           <PhotoboxSelect
+            event={event}
             layouts={event.photobox.layouts}
             preview={previews}
             onChoose={(layoutId) => dispatch({ type: "LAYOUT_CHOSEN", layoutId })}

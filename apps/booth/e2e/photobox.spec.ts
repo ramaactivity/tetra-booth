@@ -166,6 +166,8 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
       "aria-pressed",
       "true",
     );
+    // Cermin: live view kamera (simulasi) mengisi slot frame di panggung.
+    await expect(w.getByTestId("live-stage")).toBeVisible({ timeout: 10_000 });
     await w.screenshot({ path: "test-results/photobox-A2-layout.png" });
     await w.getByRole("button", { name: /Pilih frame ini/ }).click();
     await expect(w.getByRole("dialog", { name: "Pakai frame ini?" })).toBeVisible();
