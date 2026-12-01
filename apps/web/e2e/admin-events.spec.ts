@@ -178,6 +178,7 @@ test("buat event, atur template + overlay, tugaskan booth, booth menarik bundle"
       mirrorSec: 5,
       countdownSec: 3,
       countdownSound: false,
+      orientation: "landscape",
     });
     expect(m.config.layout.slots).toHaveLength(4);
     expect(m.config.sounds).toEqual({ "3": "off", jepret: "snd-jepret" });

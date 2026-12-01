@@ -1,6 +1,7 @@
 package id.tetraphoto.mingle;
 
 import android.app.ActivityManager;
+import android.content.pm.ActivityInfo;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -44,6 +45,18 @@ public class KioskPlugin extends Plugin {
             } catch (Exception e) {
                 call.reject("Buka kunci gagal", e);
             }
+        });
+    }
+
+    /** Mode portrait (#353): layar tegak untuk acara yang tablet & kameranya dipasang berdiri, selain itu mendatar. */
+    @PluginMethod
+    public void orient(PluginCall call) {
+        boolean portrait = Boolean.TRUE.equals(call.getBoolean("portrait", false));
+        getActivity().runOnUiThread(() -> {
+            getActivity().setRequestedOrientation(portrait
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            call.resolve();
         });
     }
 }

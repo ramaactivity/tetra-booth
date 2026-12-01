@@ -105,6 +105,7 @@ describe("buildBundle designs (DECISIONS #99)", () => {
       mirrorSec: 5,
       countdownSec: 3,
       countdownSound: false,
+      orientation: "landscape",
     });
     const none = buildBundle(base) as {
       config: { mingleLayout?: unknown; settings: { mingle: object } };
@@ -117,6 +118,7 @@ describe("buildBundle designs (DECISIONS #99)", () => {
       mirrorSec: 5,
       countdownSec: 3,
       countdownSound: false,
+      orientation: "landscape",
     });
   });
 

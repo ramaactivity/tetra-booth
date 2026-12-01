@@ -81,6 +81,7 @@ export type SettingsValues = {
   mingleMirrorSec: number;
   mingleCountdownSec: number;
   mingleCountdownSound: boolean;
+  minglePortrait: boolean;
   /** Guest Cam (#197): kamera HP tamu lewat /c/{slug}. */
   guestCam: GuestCamSettings;
   gc_shots: number;
@@ -1465,6 +1466,12 @@ export function SettingsForm({
                 defaultChecked={v.mingleCountdownSound}
                 title="Suara hitung mundur"
                 hint="Bunyi tik tiap detik hitung mundur di tablet. Bawaan: mati."
+              />
+              <ToggleRow
+                name="minglePortrait"
+                defaultChecked={v.minglePortrait}
+                title="Tablet & kamera tegak"
+                hint="Untuk frame yang slotnya kebanyakan tegak: tablet dan kamera dipasang berdiri, layar tablet ikut tegak. Bawaan: mendatar. Crew bisa mengubahnya di tablet."
               />
               <ToggleRow
                 name="minglePrint"

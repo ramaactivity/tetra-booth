@@ -1,9 +1,30 @@
 import { Check, CircleAlert, Tablet } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { copy } from "./copy";
 
 /** Kanvas desain Mingle (Pad 6, satuan CSS), diskalakan ke layar tablet lain oleh Stage booth-core. */
 export const MINGLE_CANVAS = { long: 1280, short: 800 };
+
+const PORTRAIT = "(orientation: portrait)";
+/**
+ * Layar sedang tegak (mode portrait #353): Stage booth-core otomatis jadi 800×1280. Untuk hitungan JS (kanvas live
+ * view, pratinjau); tata letak memakai varian Tailwind `portrait:`.
+ */
+export function usePortrait() {
+  const [p, setP] = useState(() => matchMedia(PORTRAIT).matches);
+  useEffect(() => {
+    const m = matchMedia(PORTRAIT);
+    const on = () => setP(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return p;
+}
+/** Ukuran layar desain saat ini. */
+export const screenSize = (portrait: boolean) =>
+  portrait
+    ? { W: MINGLE_CANVAS.short, H: MINGLE_CANVAS.long }
+    : { W: MINGLE_CANVAS.long, H: MINGLE_CANVAS.short };
 
 /** Tanda tangan tiga warna v4 (garis kecil sage · cream · blush). */
 export function Tri({ className = "" }: { className?: string }) {
@@ -178,7 +199,7 @@ export function Pad({
   children: ReactNode;
 }) {
   return (
-    <div className="absolute top-32 right-10 w-[548px] rounded-[40px] bg-surface p-[26px] shadow-soft">
+    <div className="absolute top-32 right-10 w-[548px] rounded-[40px] bg-surface p-[26px] shadow-soft portrait:top-[400px] portrait:right-auto portrait:left-1/2 portrait:-translate-x-1/2">
       <div className="flex items-baseline justify-between gap-4 px-1.5">
         <b className="shrink-0 text-[21px] font-semibold tracking-[-0.02em]">{title}</b>
         <span className="flex min-w-0 items-center gap-[7px] text-[15px] font-medium text-graphite-2">

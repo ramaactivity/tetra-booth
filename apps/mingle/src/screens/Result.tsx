@@ -3,6 +3,7 @@ import { QrCode } from "@tetra/ui";
 import { ArrowLeft, ArrowRight, Camera, Check, Hand, Printer, RotateCcw } from "lucide-react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
+import { usePortrait } from "../ui";
 
 const t = copy.result;
 /** Halaman tamu `/s/{id}` (sama dengan booth); QR bisa di-scan sebelum foto terunggah (desain B02). */
@@ -51,6 +52,7 @@ export function Result({
   /** Panel kanan pengganti (detail galeri); kotak foto & baris bawah tetap sama dengan layar hasil. */
   panel?: ReactNode;
 }) {
+  const portrait = usePortrait();
   const [view, setView] = useState<"photo" | "print">("photo");
   const [i, setI] = useState(Math.min(start, photos.length - 1));
   const [left, setLeft] = useState(seconds ?? 0);
@@ -95,7 +97,7 @@ export function Result({
       // Tamu masih melihat-lihat: hitungan mundur mulai lagi.
       onPointerDownCapture={seconds ? () => setLeft(seconds) : undefined}
     >
-      <div className="absolute top-8 left-8 h-[608px] w-[912px] overflow-hidden rounded-[32px] bg-press shadow-float">
+      <div className="absolute top-8 left-8 h-[608px] w-[912px] overflow-hidden rounded-[32px] bg-press shadow-float portrait:h-[900px] portrait:w-[736px]">
         {view === "photo" ? (
           <div
             className="size-full touch-pan-y"
@@ -124,7 +126,7 @@ export function Result({
               alt={t.printView}
               draggable={false}
               onPointerUp={openSlot}
-              className="max-h-[560px] max-w-[852px] rounded-[4px] shadow-float select-none"
+              className="max-h-[560px] max-w-[852px] rounded-[4px] shadow-float select-none portrait:max-h-[852px] portrait:max-w-[680px]"
               data-testid="result-print"
             />
           </div>
@@ -153,7 +155,7 @@ export function Result({
         )}
       </div>
 
-      <div className="absolute top-[658px] left-8 flex h-[76px] w-[912px] items-center gap-4">
+      <div className="absolute top-[658px] left-8 flex h-[76px] w-[912px] items-center gap-4 portrait:top-[956px] portrait:w-[736px] portrait:gap-3.5">
         <div className="flex h-16 flex-none gap-1 rounded-full bg-surface p-1.5 shadow-soft">
           <button
             type="button"
@@ -187,7 +189,7 @@ export function Result({
               )}
             </span>
             {multi && (
-              <span className="flex items-center gap-2" aria-hidden>
+              <span className="flex items-center gap-2 portrait:hidden" aria-hidden>
                 {photos.map((u, k) => (
                   <i
                     key={u}
@@ -229,62 +231,108 @@ export function Result({
         )}
       </div>
 
-      {panel ?? (
-        <div className="absolute top-8 right-8 bottom-8 left-[968px] flex flex-col items-center rounded-[32px] bg-surface px-6 pt-[30px] pb-6 text-center shadow-soft">
-          <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.025em]">{t.scan}</h1>
-          <div className="mt-[22px]">
-            <QrCode url={`${GUEST_BASE}${sessionId}`} size={228} />
+      {panel ??
+        (portrait ? (
+          // M19c: panel mendatar di bawah — QR, Cetak, Selesai sejangkauan jempol.
+          <div className="absolute right-8 bottom-8 left-8 flex h-[188px] items-center gap-5 rounded-[32px] bg-surface py-[18px] pr-[18px] pl-[22px] shadow-soft">
+            <QrCode url={`${GUEST_BASE}${sessionId}`} size={150} />
+            <div className="grid min-w-0 flex-1 content-center gap-3">
+              <h1 className="max-w-[230px] text-[22px] leading-[1.25] font-semibold tracking-[-0.025em]">
+                {t.scan}
+              </h1>
+              {print === "ready" && (
+                <button
+                  type="button"
+                  onClick={onPrint}
+                  data-testid="result-print-btn"
+                  className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-canvas text-lg font-semibold text-graphite transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+                >
+                  <Printer size={20} />
+                  {t.printBtn}
+                </button>
+              )}
+              {print === "queued" && (
+                <p className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-sage text-base font-semibold text-graphite">
+                  <Check size={20} strokeWidth={2.6} className="text-sage-deep" />
+                  {t.printed}
+                </p>
+              )}
+            </div>
+            <DoneButton left={left} seconds={seconds} onDone={onDone} />
           </div>
-          {print === "ready" && (
-            <button
-              type="button"
-              onClick={onPrint}
-              data-testid="result-print-btn"
-              className="mt-6 flex h-[72px] w-full items-center justify-center gap-3 rounded-full bg-canvas text-[21px] font-semibold text-graphite transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
-            >
-              <Printer size={22} />
-              {t.printBtn}
-            </button>
-          )}
-          {print === "queued" && (
-            <p className="mt-6 flex h-[72px] w-full items-center justify-center gap-2.5 rounded-full bg-sage text-lg font-semibold text-graphite">
-              <Check size={21} strokeWidth={2.6} className="text-sage-deep" />
-              {t.printed}
-            </p>
-          )}
-          <span className="flex-1" />
-          <span className="mb-5 h-px w-full bg-hairline" />
-          <button
-            type="button"
-            onClick={onDone}
-            className="flex h-24 w-full items-center justify-between rounded-full bg-graphite pr-3 pl-[30px] text-[28px] font-semibold text-[#f6f7f3] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
-          >
-            {t.done}
-            <span
-              role="timer"
-              aria-label={t.back(left)}
-              className="relative grid size-[72px] place-items-center rounded-full bg-sage text-[28px] text-graphite"
-            >
-              <svg viewBox="0 0 36 36" className="absolute inset-[5px] -rotate-90" aria-hidden>
-                <circle cx="18" cy="18" r={R} fill="none" stroke="#C3DACB" strokeWidth="1.6" />
-                <circle
-                  cx="18"
-                  cy="18"
-                  r={R}
-                  fill="none"
-                  stroke="var(--sage-deep)"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeDasharray={RING}
-                  strokeDashoffset={RING * (1 - left / (seconds || 1))}
-                  className="transition-[stroke-dashoffset] duration-1000 ease-linear"
-                />
-              </svg>
-              {left}
-            </span>
-          </button>
-        </div>
-      )}
+        ) : (
+          <div className="absolute top-8 right-8 bottom-8 left-[968px] flex flex-col items-center rounded-[32px] bg-surface px-6 pt-[30px] pb-6 text-center shadow-soft">
+            <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.025em]">{t.scan}</h1>
+            <div className="mt-[22px]">
+              <QrCode url={`${GUEST_BASE}${sessionId}`} size={228} />
+            </div>
+            {print === "ready" && (
+              <button
+                type="button"
+                onClick={onPrint}
+                data-testid="result-print-btn"
+                className="mt-6 flex h-[72px] w-full items-center justify-center gap-3 rounded-full bg-canvas text-[21px] font-semibold text-graphite transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+              >
+                <Printer size={22} />
+                {t.printBtn}
+              </button>
+            )}
+            {print === "queued" && (
+              <p className="mt-6 flex h-[72px] w-full items-center justify-center gap-2.5 rounded-full bg-sage text-lg font-semibold text-graphite">
+                <Check size={21} strokeWidth={2.6} className="text-sage-deep" />
+                {t.printed}
+              </p>
+            )}
+            <span className="flex-1" />
+            <span className="mb-5 h-px w-full bg-hairline" />
+            <DoneButton left={left} seconds={seconds} onDone={onDone} wide />
+          </div>
+        ))}
     </section>
+  );
+}
+
+/** Selesai + cincin waktu tersisa (M13 / M19c). */
+function DoneButton({
+  left,
+  seconds,
+  onDone,
+  wide,
+}: {
+  left: number;
+  seconds: number | undefined;
+  onDone: (() => void) | undefined;
+  wide?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onDone}
+      className={`flex h-24 flex-none items-center justify-between gap-5 rounded-full bg-graphite pr-3 pl-[30px] text-[28px] font-semibold text-[#f6f7f3] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] ${wide ? "w-full" : ""}`}
+    >
+      {t.done}
+      <span
+        role="timer"
+        aria-label={t.back(left)}
+        className="relative grid size-[72px] place-items-center rounded-full bg-sage text-[28px] text-graphite"
+      >
+        <svg viewBox="0 0 36 36" className="absolute inset-[5px] -rotate-90" aria-hidden>
+          <circle cx="18" cy="18" r={R} fill="none" stroke="#C3DACB" strokeWidth="1.6" />
+          <circle
+            cx="18"
+            cy="18"
+            r={R}
+            fill="none"
+            stroke="var(--sage-deep)"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeDasharray={RING}
+            strokeDashoffset={RING * (1 - left / (seconds || 1))}
+            className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+          />
+        </svg>
+        {left}
+      </span>
+    </button>
   );
 }

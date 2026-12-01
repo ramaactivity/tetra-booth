@@ -24,8 +24,10 @@ import {
   Printer,
   QrCode as QrIcon,
   RotateCcw,
+  RotateCw,
   ScanFace,
   SlidersHorizontal,
+  Smartphone,
   Tablet,
   Timer,
   Type,
@@ -56,7 +58,7 @@ import {
   type StickerCat,
   stickerStyle,
 } from "../sticker";
-import { Alert, Btn, KEY, KEY_RING, keyOk, Pad, TopBar } from "../ui";
+import { Alert, Btn, KEY, KEY_RING, keyOk, Pad, screenSize, TopBar, usePortrait } from "../ui";
 import {
   allowInstall,
   checkUpdate,
@@ -291,6 +293,8 @@ export function Crew({
     countdownSec: number;
     countdownSound: boolean;
     look: Look;
+    orientation: "landscape" | "portrait";
+    camRotate: 90 | 270;
   };
   onOverrides: (o: Overrides) => void;
   unlocked: boolean;
@@ -407,7 +411,16 @@ export function Crew({
         />
       );
     if (page === "cam")
-      return <CamPage camera={camera} info={info} last={shots[0]?.m.createdAt} photos={photos} />;
+      return (
+        <CamPage
+          camera={camera}
+          info={info}
+          last={shots[0]?.m.createdAt}
+          photos={photos}
+          rotate={settings.orientation === "portrait" ? settings.camRotate : 0}
+          onRotate={(camRotate) => onOverrides({ ...overrides, camRotate })}
+        />
+      );
     if (page === "desk")
       return (
         <Page title={b.nav.desk} sub={deskName ?? t.desk.noneSub}>
@@ -453,7 +466,7 @@ export function Crew({
           sub={b.acaraSub}
           right={n > 0 ? <Act onClick={() => set({})}>{b.reset(n)}</Act> : undefined}
         >
-          <div className="grid min-h-0 grid-cols-2 content-start gap-4">
+          <div className="grid min-h-0 grid-cols-2 content-start gap-4 portrait:grid-cols-1">
             <div className="grid content-start gap-4">
               <Group title={b.groups.shoot}>
                 <Item
@@ -507,6 +520,23 @@ export function Crew({
                         on={settings.countdownSound}
                         label={b.set.sound}
                         onChange={(v) => set({ ...overrides, countdownSound: v })}
+                      />
+                    </span>
+                  }
+                />
+                <Item
+                  icon={<Smartphone size={22} />}
+                  title={b.set.portrait}
+                  sub={b.set.portraitSub}
+                  action={
+                    <span className="flex items-center gap-3">
+                      {dot("orientation")}
+                      <Toggle
+                        on={settings.orientation === "portrait"}
+                        label={b.set.portrait}
+                        onChange={(v) =>
+                          set({ ...overrides, orientation: v ? "portrait" : "landscape" })
+                        }
                       />
                     </span>
                   }
@@ -609,7 +639,7 @@ export function Crew({
     return (
       <Page title={b.nav.ring} sub={b.counts(shots.length, photos, sheets)}>
         <Flow run={run} />
-        <div className="grid min-h-0 grid-cols-2 content-start gap-4">
+        <div className="grid min-h-0 grid-cols-2 content-start gap-4 portrait:grid-cols-1">
           <div className="grid content-start gap-4">
             <Group title={b.groups.action}>
               {failed[0] ? (
@@ -711,8 +741,8 @@ export function Crew({
 
   return (
     <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="crew">
-      <nav className="absolute top-6 bottom-6 left-6 flex w-[232px] flex-col gap-1.5 rounded-[32px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-soft">
-        <div className="px-2.5 pb-3.5">
+      <nav className="absolute top-6 bottom-6 left-6 flex w-[232px] flex-col gap-1.5 rounded-[32px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-soft portrait:top-[100px] portrait:right-6 portrait:bottom-auto portrait:w-auto portrait:flex-row portrait:rounded-[26px] portrait:p-1.5">
+        <div className="px-2.5 pb-3.5 portrait:hidden">
           <b className="block text-[26px] font-semibold tracking-[-0.035em]">{b.title}</b>
           <small className="mt-1 block text-sm leading-snug font-medium text-graphite-2">
             {event.name}
@@ -725,22 +755,25 @@ export function Crew({
             key={k}
             type="button"
             onClick={() => setPage(k)}
-            className={`flex h-[60px] items-center gap-3 rounded-full px-4 text-[19px] font-semibold transition-colors duration-150 ${page === k || (k === "ring" && page === "rekap") ? "bg-graphite text-[#f6f7f3]" : "text-graphite-2"}`}
+            className={`relative flex h-[60px] items-center gap-3 rounded-full px-4 text-[19px] font-semibold transition-colors duration-150 portrait:flex-1 portrait:flex-col portrait:justify-center portrait:gap-1 portrait:rounded-[20px] portrait:px-1 portrait:text-sm ${page === k || (k === "ring" && page === "rekap") ? "bg-graphite text-[#f6f7f3]" : "text-graphite-2"}`}
           >
             {icon}
             {label}
-            {dot && <i className="ml-auto size-2.5 rounded-full bg-blush-deep" />}
+            {dot && (
+              <i className="ml-auto size-2.5 rounded-full bg-blush-deep portrait:absolute portrait:top-2 portrait:right-3" />
+            )}
           </button>
         ))}
         <InfoBox model={info.model} sessions={shots.length} photos={photos} device={device} />
       </nav>
+      <PortraitHead event={event} model={info.model} />
 
-      <div className="absolute top-6 right-6 bottom-[112px] left-[280px] flex flex-col gap-4">
+      <div className="absolute top-6 right-6 bottom-[112px] left-[280px] flex flex-col gap-4 portrait:top-[192px] portrait:right-5 portrait:left-5 portrait:overflow-y-auto portrait:px-1 portrait:pb-2">
         {main}
       </div>
 
       {page !== "rekap" && (
-        <div className="absolute right-6 bottom-6 left-[280px] flex h-[72px] items-center gap-3">
+        <div className="absolute right-6 bottom-6 left-[280px] flex h-[72px] items-center gap-3 portrait:left-6">
           {run.state !== "finished" && (
             <Btn
               knob={<Flag size={21} />}
@@ -843,7 +876,11 @@ function LookPage({
   const [cat, setCat] = useState<StickerCat>(stickerStyle(look.style).cat);
   const [full, setFull] = useState(false);
   const txt = lookTexts(event, { ...look, tag: "", name: "", date: "" });
-  const P = 560 / 1280;
+  // Pratinjau = layar foto diperkecil; layar tegak (M19) → pratinjau tegak di kiri panel.
+  const portrait = usePortrait();
+  const { W, H } = screenSize(portrait);
+  const pw = portrait ? 300 : 560;
+  const P = pw / W;
 
   const seg = <K extends string>(opts: [K, string][], on: K, pick: (k: K) => void) => (
     <span className="grid h-11 flex-1 auto-cols-fr grid-flow-col gap-0.5 rounded-full bg-canvas p-1">
@@ -885,7 +922,9 @@ function LookPage({
             className="min-w-0 flex-1 bg-transparent text-lg font-medium text-graphite outline-none placeholder:text-graphite"
           />
           {!look[key] && fallback && (
-            <small className="flex-none text-sm font-semibold text-sage-deep">{hint}</small>
+            <small className="flex-none text-sm font-semibold text-sage-deep portrait:hidden">
+              {hint}
+            </small>
           )}
         </label>
         <Toggle on={look[onKey]} label={l.show(label)} onChange={(v) => onChange({ [onKey]: v })} />
@@ -904,12 +943,15 @@ function LookPage({
         </Act>
       }
     >
-      <div className="grid grid-cols-[560px_minmax(0,1fr)] gap-4">
+      <div className="grid gap-4" style={{ gridTemplateColumns: `${pw}px minmax(0,1fr)` }}>
         {/* Layar foto 1280×800 diperkecil: posisi & ukuran teks sama persis dengan live view. */}
-        <div className="relative h-[350px] w-[560px] overflow-hidden rounded-[24px] bg-graphite shadow-soft">
+        <div
+          className="relative self-start overflow-hidden rounded-[24px] bg-graphite shadow-soft"
+          style={{ width: pw, height: H * P }}
+        >
           <div
-            className="absolute top-0 left-0 h-[800px] w-[1280px] origin-top-left"
-            style={{ transform: `scale(${P})` }}
+            className="absolute top-0 left-0 origin-top-left"
+            style={{ width: W, height: H, transform: `scale(${P})` }}
           >
             {photo && (
               <Pic
@@ -917,7 +959,7 @@ function LookPage({
                 className="absolute inset-0 size-full object-cover object-[50%_30%]"
               />
             )}
-            <EventLayer event={event} look={look} drag={{ scale: P, onChange }} />
+            <EventLayer event={event} look={look} drag={{ scale: P, onChange }} size={{ W, H }} />
           </div>
           {look.pos === "free" && (
             <span className="absolute top-3 left-1/2 flex h-9 -translate-x-1/2 items-center gap-2 rounded-full bg-surface/95 px-4 text-sm font-semibold whitespace-nowrap">
@@ -1036,7 +1078,7 @@ function LookPage({
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-4 gap-3 portrait:grid-cols-2">
           {STICKER_STYLES.filter((s) => s.cat === cat).map((s) => (
             <button
               key={s.id}
@@ -1059,8 +1101,10 @@ function LookPage({
               className="absolute inset-0 size-full object-cover object-[50%_30%]"
             />
           )}
-          <EventLayer event={event} look={look} drag={{ scale: 1, onChange }} />
-          {event.layout.slots.length > 1 && <MiniMap layout={event.layout} idx={0} filled={[]} />}
+          <EventLayer event={event} look={look} drag={{ scale: 1, onChange }} size={{ W, H }} />
+          {event.layout.slots.length > 1 && (
+            <MiniMap layout={event.layout} idx={0} filled={[]} small={portrait} />
+          )}
           <button
             type="button"
             onClick={() => setFull(false)}
@@ -1072,6 +1116,36 @@ function LookPage({
         </div>
       )}
     </Page>
+  );
+}
+
+/** Kepala Backstage tegak (M19g): judul + acara kiri, kamera & baterai sebagai chip kecil di kanan. */
+function PortraitHead({ event, model }: { event: MingleEvent; model: string }) {
+  const battery = useBattery();
+  const chip =
+    "flex h-10 items-center gap-2 rounded-full bg-surface px-3.5 text-[15px] font-semibold text-graphite-2 shadow-soft";
+  return (
+    <div className="absolute top-6 right-6 left-6 hidden items-start gap-4 portrait:flex">
+      <span className="min-w-0 flex-1">
+        <b className="block text-[30px] font-semibold tracking-[-0.035em]">{b.title}</b>
+        <small className="block truncate text-base font-medium text-graphite-2">
+          {event.name} · {event.date}
+        </small>
+      </span>
+      <span className={chip}>
+        <CameraIcon size={17} className="text-sage-deep" />
+        <span className="max-w-[160px] truncate">{model}</span>
+      </span>
+      {battery !== null && (
+        <span className={chip}>
+          <BatteryMedium
+            size={17}
+            className={battery < 20 ? "text-blush-deep" : "text-sage-deep"}
+          />
+          {battery}%
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -1090,7 +1164,7 @@ function InfoBox({
   const battery = useBattery();
   const row = "flex items-center gap-2.5 text-[15px] font-medium text-graphite";
   return (
-    <div className="mt-auto grid gap-2.5 rounded-[22px] bg-canvas px-4 py-3.5">
+    <div className="mt-auto grid gap-2.5 rounded-[22px] bg-canvas px-4 py-3.5 portrait:hidden">
       <span className={row}>
         <CameraIcon size={17} className="flex-none text-sage-deep" />
         <span className="truncate">{model}</span>
@@ -1130,8 +1204,15 @@ function Page({
   return (
     <>
       <div className="flex items-end gap-4 px-1 pt-1">
-        <h1 className="text-[34px] font-semibold tracking-[-0.035em]">{title}</h1>
-        {sub && <small className="pb-1.5 text-[17px] font-medium text-graphite-2">{sub}</small>}
+        {/* Layar tegak: keterangan di bawah judul supaya tidak patah dua baris di samping judul. */}
+        <div className="flex min-w-0 items-end gap-4 portrait:flex-col portrait:items-start portrait:gap-0.5">
+          <h1 className="text-[34px] font-semibold tracking-[-0.035em]">{title}</h1>
+          {sub && (
+            <small className="pb-1.5 text-[17px] font-medium text-graphite-2 portrait:pb-0">
+              {sub}
+            </small>
+          )}
+        </div>
         <span className="flex-1" />
         {right}
       </div>
@@ -1177,38 +1258,51 @@ function CamPage({
   info,
   last,
   photos,
+  rotate,
+  onRotate,
 }: {
   camera: MingleCamera;
   info: CameraInfo;
   last?: string | undefined;
   photos: number;
+  /** Mode portrait: putaran gambar kamera tegak (#353), 0 = mendatar. */
+  rotate: 0 | 90 | 270;
+  onRotate: (r: 90 | 270) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const tall = usePortrait() && rotate !== 0;
   const [testUrl, setTestUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const c = ref.current;
     const g = c?.getContext("2d");
     if (!c || !g) return;
+    const rot = tall ? rotate : 0;
     void camera.startLiveView(({ source, width, height }) => {
-      const s = Math.max(c.width / width, c.height / height);
-      g.drawImage(
-        source,
-        (c.width - width * s) / 2,
-        (c.height - height * s) / 2,
-        width * s,
-        height * s,
-      );
+      // Sama dengan live view tamu: kamera tegak → gambar diputar dulu.
+      const [fw, fh] = rot ? [height, width] : [width, height];
+      const s = Math.max(c.width / fw, c.height / fh);
+      g.save();
+      g.translate(c.width / 2, c.height / 2);
+      g.rotate((rot * Math.PI) / 180);
+      g.drawImage(source, (-width * s) / 2, (-height * s) / 2, width * s, height * s);
+      g.restore();
     });
     return () => void camera.stopLiveView();
-  }, [camera]);
+  }, [camera, tall, rotate]);
   useEffect(() => () => void (testUrl && URL.revokeObjectURL(testUrl)), [testUrl]);
   return (
     <Page title={b.nav.cam} sub={info.model}>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 portrait:grid-cols-[360px_minmax(0,1fr)]">
         <div className="flex flex-col gap-3.5 self-start rounded-[30px] bg-surface p-5 shadow-soft">
           <div className="relative overflow-hidden rounded-[24px] bg-graphite">
-            <canvas ref={ref} width={900} height={600} className="block aspect-[3/2] w-full" />
+            <canvas
+              key={tall ? "t" : "w"}
+              ref={ref}
+              width={tall ? 600 : 900}
+              height={tall ? 900 : 600}
+              className={`block w-full ${tall ? "aspect-[2/3]" : "aspect-[3/2]"}`}
+            />
             {testUrl && (
               <img src={testUrl} alt="" className="absolute inset-0 size-full object-cover" />
             )}
@@ -1247,6 +1341,16 @@ function CamPage({
               title={b.cam.last}
               sub={last ? b.cam.lastSub(clock(last), photos) : b.cam.none}
             />
+            {rotate !== 0 && (
+              <Item
+                icon={<RotateCw size={22} />}
+                title={b.cam.rotate}
+                sub={b.cam.rotateSub}
+                action={
+                  <Act onClick={() => onRotate(rotate === 90 ? 270 : 90)}>{b.cam.rotateBtn}</Act>
+                }
+              />
+            )}
           </Group>
           <p className="px-2 pt-2 text-[15px] leading-relaxed font-medium text-graphite-2">
             {b.cam.tip}
@@ -1269,7 +1373,7 @@ function TabPage({
   const battery = useBattery();
   return (
     <Page title={b.nav.tab} sub={device}>
-      <div className="grid grid-cols-2 content-start gap-4">
+      <div className="grid grid-cols-2 content-start gap-4 portrait:grid-cols-1">
         <Group title={b.groups.app}>
           <AppRow token={token} />
           {battery !== null && (
@@ -1346,7 +1450,7 @@ function Rekap({
         title={b.rekap}
         sub={`${event.name}${run.endedAt ? ` · ${b.rk.ended(clock(run.endedAt))}` : ""}`}
       >
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-4">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-4 portrait:grid-cols-1">
           <div className="flex flex-col rounded-[30px] bg-surface px-[30px] py-6 shadow-soft">
             <div className="flex items-center gap-4 border-b border-hairline pb-4">
               <b className="text-[26px] font-semibold tracking-[-0.025em]">{b.rk.title}</b>
@@ -1634,7 +1738,7 @@ function Pin({
       data-screen="crew-pin"
     >
       <TopBar device={device} />
-      <div className="absolute top-[150px] left-12 w-[560px]">
+      <div className="absolute top-[150px] left-12 w-[560px] portrait:top-[110px] portrait:right-12 portrait:w-auto">
         <h1 className="text-[46px] leading-[1.04] font-semibold tracking-[-0.042em]">
           {making ? t.newPin : t.title}
         </h1>

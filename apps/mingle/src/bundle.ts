@@ -148,3 +148,26 @@ export async function previewUrl(id: string): Promise<string> {
     (await renderStrip(ev, [samplePhoto(s?.w ?? 1200, s?.h ?? 800)])).piece,
   );
 }
+
+/**
+ * Mode portrait (#353): foto dari kamera yang dipasang tegak. Kamera yang mencatat putaran (EXIF) sudah tegak saat
+ * dibaca browser; foto yang masih mendatar diputar `deg` derajat searah jarum jam (sama dengan putaran live view).
+ */
+export async function uprightPortrait(photo: Blob, deg: 90 | 270): Promise<Blob> {
+  const bmp = await createImageBitmap(photo);
+  if (bmp.height >= bmp.width) {
+    bmp.close();
+    return photo;
+  }
+  const c = new OffscreenCanvas(bmp.height, bmp.width);
+  const g = c.getContext("2d");
+  if (!g) {
+    bmp.close();
+    return photo;
+  }
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate((deg * Math.PI) / 180);
+  g.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  bmp.close();
+  return c.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+}

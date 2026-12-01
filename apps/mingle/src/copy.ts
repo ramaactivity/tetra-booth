@@ -370,6 +370,8 @@ export const copy = {
       kiosk: "Kunci layar acara",
       kioskSub: "Tamu tidak bisa keluar dari aplikasi",
       kioskOn: "Terkunci · buka lagi dari Backstage",
+      portrait: "Tablet & kamera tegak",
+      portraitSub: "Layar ikut tegak. Untuk frame yang slotnya kebanyakan tegak.",
     },
     cam: {
       live: "Live view",
@@ -383,6 +385,9 @@ export const copy = {
       lastSub: (at: string, n: number) => `${at} · ${n} foto acara ini`,
       none: "Belum ada foto",
       tip: "Live view macet atau kamera tidak menjawab? Matikan kamera 5 detik, nyalakan lagi. Foto yang sudah masuk tetap aman.",
+      rotate: "Putar gambar kamera",
+      rotateSub: "Kamera tegak: kalau gambar terbalik, ketuk Putar sekali.",
+      rotateBtn: "Putar",
     },
     battery: "Baterai tablet",
     info: {

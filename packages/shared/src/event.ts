@@ -20,6 +20,8 @@ export const MingleSettingsSchema = z.object({
   countdownSec: z.number().int().min(1).max(10).default(3),
   /** Bunyi tik tiap detik hitung mundur; bawaan mati (Rama 1 Des). */
   countdownSound: z.boolean().default(false),
+  /** Mode portrait (#353, M19): tablet & kamera tegak; bawaan mendatar (paling mudah secara teknis). */
+  orientation: z.enum(["landscape", "portrait"]).default("landscape"),
 });
 export type MingleSettings = z.infer<typeof MingleSettingsSchema>;
 

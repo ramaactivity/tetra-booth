@@ -67,6 +67,13 @@ export const Overrides = z.object({
   mirrorSec: z.number().int().min(0).max(30).optional(),
   countdownSec: z.number().int().min(1).max(10).optional(),
   countdownSound: z.boolean().optional(),
+  /** Mode portrait (#353, M19): tablet & kamera tegak. */
+  orientation: z.enum(["landscape", "portrait"]).optional(),
+  /**
+   * Putaran gambar kamera di mode portrait (derajat searah jarum jam). Live view dari kamera yang diputar tetap
+   * mendatar; arah putarnya tergantung cara crew memasang kamera, jadi dipilih di Backstage → Kamera.
+   */
+  camRotate: z.union([z.literal(90), z.literal(270)]).optional(),
   /** Teks acara di layar foto (Backstage → Tampilan, M17); tidak ada padanannya di dashboard. */
   look: Look.optional(),
 });

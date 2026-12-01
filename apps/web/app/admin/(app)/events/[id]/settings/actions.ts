@@ -325,6 +325,7 @@ export async function applySettings(
       mirrorSec: f.mingleMirrorSec,
       countdownSec: f.mingleCountdownSec,
       countdownSound: form.get("mingleCountdownSound") === "on",
+      orientation: form.get("minglePortrait") === "on" ? "portrait" : "landscape",
     },
     guestCam: GuestCamSettingsSchema.parse(
       form.has("gc_present")

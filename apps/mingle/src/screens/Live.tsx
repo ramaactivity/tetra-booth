@@ -4,6 +4,7 @@ import type { MingleEvent } from "../bundle";
 import type { MingleCamera } from "../camera";
 import { copy } from "../copy";
 import type { Look } from "../sticker";
+import { screenSize, usePortrait } from "../ui";
 import { EventLayer } from "./EventText";
 
 const t = copy.live;
@@ -29,6 +30,7 @@ export function Live({
   filled,
   look,
   quiet,
+  rotate,
 }: {
   camera: MingleCamera;
   event: MingleEvent;
@@ -53,8 +55,14 @@ export function Live({
   look: Look;
   /** Acara dijeda / dialog mulai acara tampil: teks acara disembunyikan (masukan Rama 1 Des). */
   quiet: boolean;
+  /** Mode portrait: putaran gambar live view searah jarum jam (kamera dipasang tegak, #353). */
+  rotate: 0 | 90 | 270;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const portrait = usePortrait();
+  const { W, H } = screenSize(portrait);
+  // Kamera tegak hanya berlaku saat layar memang tegak (layar belum berputar = gambar belum diputar).
+  const rot = portrait ? rotate : 0;
 
   // Alur tablet: tombol di layar → Ngaca dulu (foto pertama sesi saja) → hitung mundur → jepret. Rana kamera tidak
   // lewat sini (langsung jepret, diatur App). Frame > 1 slot: hitung mundur berikutnya jalan sendiri (mockup M08j).
@@ -109,30 +117,34 @@ export function Live({
     const g = c?.getContext("2d");
     if (!c || !g) return;
     void camera.startLiveView(({ source, width, height }) => {
-      // Isi penuh layar (cover), sama seperti potongan bingkai cetak 3:2 di layar 16:10.
-      const s = Math.max(c.width / width, c.height / height);
-      const w = width * s;
-      const h = height * s;
-      g.drawImage(source, (c.width - w) / 2, (c.height - h) / 2, w, h);
+      // Isi penuh layar (cover), sama seperti potongan bingkai cetak 3:2 di layar 16:10. Mode portrait: gambar
+      // kamera yang dipasang tegak diputar dulu (live view kamera selalu mendatar).
+      const [fw, fh] = rot ? [height, width] : [width, height];
+      const s = Math.max(c.width / fw, c.height / fh);
+      g.save();
+      g.translate(c.width / 2, c.height / 2);
+      g.rotate((rot * Math.PI) / 180);
+      g.drawImage(source, (-width * s) / 2, (-height * s) / 2, width * s, height * s);
+      g.restore();
     });
     return () => void camera.stopLiveView();
-  }, [camera]);
+  }, [camera, rot]);
 
   return (
     <section
       className="absolute inset-0 overflow-hidden bg-graphite tabular-nums"
       data-screen="live"
     >
-      <canvas ref={ref} width={1280} height={800} className="absolute inset-0 size-full" />
+      <canvas key={W} ref={ref} width={W} height={H} className="absolute inset-0 size-full" />
       {/* Di bawah semua kontrol: gelapnya hanya menutup gambar kamera, bukan tombol. */}
-      <CropBox layout={event.layout} idx={slotIdx} />
+      <CropBox layout={event.layout} idx={slotIdx} portrait={portrait} />
       {/* Teks acara di bawah kontrol (gradasinya hanya menggelapkan gambar kamera); disembunyikan saat sesi berjalan,
           Ngaca dulu / hitung mundur, mode tes, dan acara dijeda. */}
       <div
         hidden={!!shot || test || !!phase || quiet}
         className="pointer-events-none absolute inset-0"
       >
-        <EventLayer event={event} look={look} />
+        <EventLayer event={event} look={look} size={{ W, H }} />
       </div>
 
       {test && !shot && (
@@ -202,20 +214,20 @@ export function Live({
           type="button"
           aria-label={t.gallery}
           onClick={onGallery}
-          className="absolute right-6 bottom-6 h-[96px] w-[132px]"
+          className="absolute right-6 bottom-6 w-[132px] portrait:w-[100px]"
         >
-          <span className="absolute right-0 bottom-0 w-[132px] rounded-[12px] bg-surface p-1 shadow-over">
+          <span className="block rounded-[12px] bg-surface p-1 shadow-over">
             <img
               src={recent[0]}
               alt=""
-              className="block aspect-[3/2] w-full rounded-[9px] object-cover object-[50%_30%]"
+              className="block aspect-[3/2] w-full rounded-[9px] object-cover object-[50%_30%] portrait:aspect-[2/3]"
             />
           </span>
         </button>
       )}
 
       {event.layout.slots.length > 1 && (
-        <MiniMap layout={event.layout} idx={slotIdx} filled={filled} />
+        <MiniMap layout={event.layout} idx={slotIdx} filled={filled} small={portrait} />
       )}
 
       {phase?.kind === "mirror" && (
@@ -326,22 +338,38 @@ function Ring({
  * Kotak potong slot (mockup M09a/b): kamera memotret 3:2, slot yang bentuknya jauh berbeda (tegak / kotak)
  * memotong sebagian foto. Bagian di luar kotak terang tidak tercetak. Live view 1280×800 = foto 3:2 di-cover.
  */
-function CropBox({ layout, idx }: { layout: MingleEvent["layout"]; idx: number }) {
+function CropBox({
+  layout,
+  idx,
+  portrait,
+}: {
+  layout: MingleEvent["layout"];
+  idx: number;
+  portrait: boolean;
+}) {
   const s = layout.slots[Math.min(idx, layout.slots.length - 1)];
   if (!s) return null;
-  const r = s.w / s.h;
-  if (Math.abs(r - 1.5) / 1.5 < 0.08) return null;
-  // Foto 3:2 selebar layar 1280 → tinggi 853 (atas-bawah sedikit terpotong di layar 800).
-  const imgH = 1280 / 1.5;
-  const w = r < 1.5 ? imgH * r : 1280;
-  const h = r < 1.5 ? imgH : 1280 / r;
+  const { W, H } = screenSize(portrait);
+  const box = cropBox(s.w / s.h, portrait ? 2 / 3 : 3 / 2, W, H);
+  if (!box) return null;
   return (
     <div
       aria-hidden
       className="pointer-events-none absolute rounded-2xl shadow-[0_0_0_3px_rgb(252_252_250/0.92),0_0_0_1600px_rgb(35_39_43/0.55)]"
-      style={{ width: w, height: h, left: (1280 - w) / 2, top: (800 - h) / 2 }}
+      style={{ width: box.w, height: box.h, left: (W - box.w) / 2, top: (H - box.h) / 2 }}
     ></div>
   );
+}
+
+/**
+ * Kotak area slot di layar W×H: foto kamera (rasio `cam`, mendatar 3:2 / tegak 2:3) di-cover ke layar, slot (rasio
+ * `slot`) mengambil bagian tengah terbesar foto itu. Null = bentuk slot hampir sama dengan foto (tidak ada potongan).
+ */
+export function cropBox(slot: number, cam: number, W: number, H: number) {
+  if (Math.abs(slot - cam) / cam < 0.08) return null;
+  const imgW = Math.max(W, H * cam);
+  const imgH = imgW / cam;
+  return slot < cam ? { w: imgH * slot, h: imgH } : { w: imgW, h: imgW / slot };
 }
 
 /**
@@ -352,12 +380,15 @@ export function MiniMap({
   layout,
   idx,
   filled,
+  small,
 }: {
   layout: MingleEvent["layout"];
   idx: number;
   filled: string[];
+  /** Layar tegak (M19): kotak lebih kecil supaya tidak menutupi wajah. */
+  small?: boolean;
 }) {
-  const W = 84;
+  const W = small ? 64 : 84;
   return (
     // Satu kolom di pojok kiri atas (M17); slot belum terisi = kotak tembus pandang bergaris (bukan warna solid).
     <div className="absolute top-6 left-6 z-10 grid justify-items-center gap-2.5">

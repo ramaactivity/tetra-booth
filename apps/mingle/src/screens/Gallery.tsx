@@ -14,7 +14,7 @@ import {
   requestReprint,
   type SessionManifest,
 } from "../sessions";
-import { Tri } from "../ui";
+import { Tri, usePortrait } from "../ui";
 import { GUEST_BASE, Result } from "./Result";
 
 const t = copy.gallery;
@@ -158,10 +158,10 @@ export function Gallery({
         <span className="flex-none text-[22px] font-medium whitespace-nowrap text-graphite-2">
           {t.count(shots.length)}
         </span>
-        <Tri className="flex-none" />
+        <Tri className="flex-none portrait:hidden" />
         <span className="flex-1" />
         {hours.length > 1 && (
-          <div className="flex flex-none gap-1 rounded-full bg-press p-1.5">
+          <div className="flex flex-none gap-1 rounded-full bg-press p-1.5 portrait:absolute portrait:top-[76px] portrait:left-0">
             <button type="button" onClick={() => jump(null)} className={chip(hour === null)}>
               {t.allHours}
               <small className="text-lg font-medium text-graphite-2">{shots.length}</small>
@@ -177,13 +177,13 @@ export function Gallery({
       </div>
 
       {shots.length === 0 ? (
-        <p className="absolute top-[212px] right-10 bottom-10 left-10 grid place-items-center rounded-[32px] bg-surface text-xl font-medium text-graphite-2 shadow-soft">
+        <p className="absolute top-[212px] right-10 bottom-10 left-10 grid portrait:top-[300px] place-items-center rounded-[32px] bg-surface text-xl font-medium text-graphite-2 shadow-soft">
           {t.empty}
         </p>
       ) : (
         <div
           ref={grid}
-          className="absolute top-[212px] right-0 bottom-0 left-0 grid grid-cols-3 content-start gap-5 overflow-y-auto px-10 pb-10"
+          className="absolute top-[212px] right-0 bottom-0 left-0 grid grid-cols-3 content-start gap-5 overflow-y-auto px-10 pb-10 portrait:top-[300px] portrait:grid-cols-2"
         >
           {shots.map((s, k) => {
             const h = hourOf(s.m.createdAt);
@@ -196,7 +196,7 @@ export function Gallery({
                 onClick={() => setOpen(s.m.id)}
                 className="rounded-[26px] bg-surface p-2.5 text-left shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.98]"
               >
-                <span className="block aspect-[3/2] overflow-hidden rounded-[18px] bg-press">
+                <span className="block aspect-[3/2] overflow-hidden rounded-[18px] bg-press portrait:aspect-[4/5]">
                   <Pic
                     path={galleryPaths(s.m).thumb}
                     className="size-full object-cover object-[50%_30%]"
@@ -252,6 +252,7 @@ function Detail({
 }) {
   const [urls, setUrls] = useState<{ photos: string[]; piece: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const portrait = usePortrait();
   useEffect(() => {
     let live = true;
     const p = galleryPaths(shot.m);
@@ -283,45 +284,89 @@ function Detail({
       photos={urls.photos}
       start={0}
       panel={
-        <div className="absolute top-8 right-8 bottom-8 left-[968px] flex flex-col items-center rounded-[32px] bg-surface px-6 pt-6 pb-6 text-center shadow-soft">
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex h-14 items-center gap-2.5 self-start rounded-full pr-6 pl-5 text-lg font-semibold shadow-[inset_0_0_0_2px_var(--hairline)] active:scale-[0.97]"
-          >
-            <ArrowLeft size={21} />
-            {t.backGrid}
-          </button>
-          <h1 className="mt-6 text-2xl leading-[1.25] font-semibold tracking-[-0.025em]">
-            {t.scanSession}
-          </h1>
-          <div className="mt-4">
-            <QrCode url={`${GUEST_BASE}${shot.m.id}`} size={196} />
-          </div>
-          {print && (
-            <>
-              <span className="mt-6 h-px w-full bg-hairline" />
+        portrait ? (
+          // M19: panel mendatar di bawah kotak foto — QR, keterangan + status cetak, Cetak lagi & kembali.
+          <div className="absolute right-8 bottom-8 left-8 flex h-[188px] items-center gap-5 rounded-[32px] bg-surface py-[18px] pr-[18px] pl-[22px] shadow-soft">
+            <QrCode url={`${GUEST_BASE}${shot.m.id}`} size={150} />
+            <div className="grid min-w-0 flex-1 content-center gap-2">
+              <h1 className="text-[22px] leading-[1.25] font-semibold tracking-[-0.025em]">
+                {t.scanSession}
+              </h1>
+              {print && (
+                <p
+                  className={`text-base font-medium ${p.kind === "failed" ? "text-blush-deep" : "text-graphite-2"}`}
+                >
+                  {status}
+                </p>
+              )}
+            </div>
+            <div className="grid flex-none gap-2.5">
+              {print && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    void onReprint().finally(() => setBusy(false));
+                  }}
+                  data-testid="gallery-reprint"
+                  className="flex h-[72px] items-center gap-3 rounded-full bg-canvas px-8 text-[21px] font-semibold transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-50"
+                >
+                  <Printer size={22} />
+                  {shot.m.print === "queued" ? t.reprint : t.print}
+                </button>
+              )}
               <button
                 type="button"
-                disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void onReprint().finally(() => setBusy(false));
-                }}
-                data-testid="gallery-reprint"
-                className="mt-6 flex h-[72px] items-center gap-3 rounded-full bg-canvas px-8 text-[21px] font-semibold transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-50"
+                onClick={onBack}
+                className="flex h-14 items-center justify-center gap-2.5 rounded-full px-6 text-lg font-semibold shadow-[inset_0_0_0_2px_var(--hairline)] active:scale-[0.97]"
               >
-                <Printer size={22} />
-                {shot.m.print === "queued" ? t.reprint : t.print}
+                <ArrowLeft size={21} />
+                {t.backGrid}
               </button>
-              <p
-                className={`mt-3 text-base font-medium ${p.kind === "failed" ? "text-blush-deep" : "text-graphite-2"}`}
-              >
-                {status}
-              </p>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        ) : (
+          <div className="absolute top-8 right-8 bottom-8 left-[968px] flex flex-col items-center rounded-[32px] bg-surface px-6 pt-6 pb-6 text-center shadow-soft">
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex h-14 items-center gap-2.5 self-start rounded-full pr-6 pl-5 text-lg font-semibold shadow-[inset_0_0_0_2px_var(--hairline)] active:scale-[0.97]"
+            >
+              <ArrowLeft size={21} />
+              {t.backGrid}
+            </button>
+            <h1 className="mt-6 text-2xl leading-[1.25] font-semibold tracking-[-0.025em]">
+              {t.scanSession}
+            </h1>
+            <div className="mt-4">
+              <QrCode url={`${GUEST_BASE}${shot.m.id}`} size={196} />
+            </div>
+            {print && (
+              <>
+                <span className="mt-6 h-px w-full bg-hairline" />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    void onReprint().finally(() => setBusy(false));
+                  }}
+                  data-testid="gallery-reprint"
+                  className="mt-6 flex h-[72px] items-center gap-3 rounded-full bg-canvas px-8 text-[21px] font-semibold transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-50"
+                >
+                  <Printer size={22} />
+                  {shot.m.print === "queued" ? t.reprint : t.print}
+                </button>
+                <p
+                  className={`mt-3 text-base font-medium ${p.kind === "failed" ? "text-blush-deep" : "text-graphite-2"}`}
+                >
+                  {status}
+                </p>
+              </>
+            )}
+          </div>
+        )
       }
     />
   );

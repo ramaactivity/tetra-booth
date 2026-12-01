@@ -3,9 +3,10 @@ import { Stage } from "@tetra/booth-core";
 import { kv } from "@tetra/platform-capacitor";
 import { PairResponse, printPaper } from "@tetra/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { loadMingleEvent, type MingleEvent, renderStrip } from "./bundle";
+import { loadMingleEvent, type MingleEvent, renderStrip, uprightPortrait } from "./bundle";
 import { type CameraInfo, createCamera } from "./camera";
 import { type DeskState, startDesk } from "./desk";
+import { setPortrait } from "./kiosk";
 import {
   loadOverrides,
   loadRun,
@@ -120,6 +121,8 @@ export function App() {
     countdownSec: ov.countdownSec ?? e.settings.countdownSec,
     countdownSound: ov.countdownSound ?? e.settings.countdownSound,
     look: Look.parse(ov.look ?? {}),
+    orientation: ov.orientation ?? e.settings.orientation,
+    camRotate: ov.camRotate ?? 90,
   });
   const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
   const uploader = useRef<ReturnType<typeof startUploader> | null>(null);
@@ -158,6 +161,15 @@ export function App() {
 
   // Layar tetap menyala selama live view & hasil (02-DESIGN-NOTES aturan 7).
   const shooting = screen.name === "live" || screen.name === "result";
+  // Mode portrait (#353): layar acara (foto, hasil, galeri, Backstage) ikut orientasi acara; pasang tablet, pilih
+  // acara, dan sambung kamera tetap mendatar.
+  const portrait =
+    (screen.name === "live" ||
+      screen.name === "result" ||
+      screen.name === "gallery" ||
+      screen.name === "crew") &&
+    eff(screen.event).orientation === "portrait";
+  useEffect(() => void setPortrait(portrait).catch(() => {}), [portrait]);
   useEffect(() => {
     if (!shooting) return;
     void KeepAwake.keepAwake().catch(() => {});
@@ -184,9 +196,15 @@ export function App() {
   }, []);
 
   const process = useCallback(
-    async (photo: Blob) => {
+    async (raw: Blob) => {
       let s = screenRef.current;
       if (s.name !== "live" && s.name !== "result") return;
+      // Mode portrait: kamera tegak biasanya menandai putaran lewat EXIF; foto yang tetap mendatar diputar di sini.
+      const o = ovRef.current;
+      const photo =
+        (o.orientation ?? s.event.settings.orientation) === "portrait"
+          ? await uprightPortrait(raw, o.camRotate ?? 90)
+          : raw;
       const shot: Shot = { blob: photo, url: URL.createObjectURL(photo) };
       if (s.name === "result") {
         // Jepretan baru memotong layar hasil: tamu sebelumnya dianggap selesai.
@@ -383,6 +401,7 @@ export function App() {
           }}
           filled={(screen.retake?.shots ?? screen.draft ?? []).map((s) => s.url)}
           look={eff(screen.event).look}
+          rotate={eff(screen.event).orientation === "portrait" ? eff(screen.event).camRotate : 0}
           quiet={ask || run.state === "paused"}
           test={test}
           onEndTest={() => {

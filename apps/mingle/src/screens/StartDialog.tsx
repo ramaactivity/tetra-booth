@@ -27,7 +27,7 @@ export function StartDialog({
       className="absolute inset-0 z-20 grid place-items-center bg-graphite/50"
       data-testid="start-dialog"
     >
-      <div className="grid w-[720px] gap-[18px] rounded-[36px] bg-surface p-8 text-graphite shadow-float">
+      <div className="grid w-[720px] gap-[18px] rounded-[36px] portrait:w-[680px] bg-surface p-8 text-graphite shadow-float">
         <b className="text-[30px] font-semibold tracking-[-0.03em]">
           {state === "finished" ? t.titleFinished : state === "paused" ? t.titlePaused : t.title}
         </b>

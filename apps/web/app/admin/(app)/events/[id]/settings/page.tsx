@@ -166,6 +166,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
           mingleMirrorSec: s.mingle.mirrorSec,
           mingleCountdownSec: s.mingle.countdownSec,
           mingleCountdownSound: s.mingle.countdownSound,
+          minglePortrait: s.mingle.orientation === "portrait",
           guestCam: s.guestCam,
           gc_shots: s.guestCam.shots,
           gc_max_guests: s.guestCam.maxGuests ? String(s.guestCam.maxGuests) : "",

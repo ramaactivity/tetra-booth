@@ -40,11 +40,15 @@ export function EventLayer({
   event,
   look,
   drag,
+  size = { W: 1280, H: 800 },
 }: {
   event: Ev;
   look: Look;
   drag?: { scale: number; onChange: (o: Partial<Look>) => void };
+  /** Ukuran layar foto (mendatar 1280×800, tegak 800×1280). */
+  size?: { W: number; H: number };
 }) {
+  const { W, H } = size;
   const k = look.size / 100;
   const txt = lookTexts(event, look);
   const color = STICKER_COLORS[look.color];
@@ -54,7 +58,7 @@ export function EventLayer({
 
   const box: CSSProperties =
     look.pos === "free"
-      ? { left: look.x * 1280, top: look.y * 800 }
+      ? { left: look.x * W, top: look.y * H }
       : center
         ? { left: "50%", bottom: 24, transform: "translateX(-50%)", textAlign: "center" }
         : { left: 24, bottom: 24 };
@@ -92,8 +96,8 @@ export function EventLayer({
       }
       return;
     }
-    const dx = (e.clientX - p0.x) / drag.scale / 1280;
-    const dy = (e.clientY - p0.y) / drag.scale / 800;
+    const dx = (e.clientX - p0.x) / drag.scale / W;
+    const dy = (e.clientY - p0.y) / drag.scale / H;
     drag.onChange({
       x: Math.min(0.95, Math.max(0, start.current.x + dx)),
       y: Math.min(0.95, Math.max(0, start.current.y + dy)),
@@ -132,14 +136,25 @@ export function EventLayer({
         onPointerUp={up}
         onPointerCancel={up}
       >
-        <Lines event={event} look={look} k={k} />
+        <Lines event={event} look={look} k={k} maxW={Math.min(700, W * 0.7)} />
       </div>
     </>
   );
 }
 
 /** Baris tagline / nama / tanggal dalam gaya terpilih; `k` = skala (1 = ukuran layar foto 100%). */
-export function Lines({ event, look, k }: { event: Ev; look: Look; k: number }) {
+export function Lines({
+  event,
+  look,
+  k,
+  maxW = 700,
+}: {
+  event: Ev;
+  look: Look;
+  k: number;
+  /** Lebar maksimal nama sebelum turun baris (px pada 100%). */
+  maxW?: number;
+}) {
   const s = stickerStyle(look.style);
   const txt = lookTexts(event, look);
   const center = look.pos === "center";
@@ -160,7 +175,11 @@ export function Lines({ event, look, k }: { event: Ev; look: Look; k: number }) 
       {look.nameOn && (
         <span
           className="block text-balance"
-          style={{ ...font(s.name, k), maxWidth: 700 * k, ...(center && { marginInline: "auto" }) }}
+          style={{
+            ...font(s.name, k),
+            maxWidth: maxW * k,
+            ...(center && { marginInline: "auto" }),
+          }}
         >
           {txt.name}
         </span>
