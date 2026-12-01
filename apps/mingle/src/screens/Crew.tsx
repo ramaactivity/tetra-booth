@@ -17,7 +17,6 @@ import {
   Maximize2,
   Printer,
   QrCode as QrIcon,
-  Tablet,
   X,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
@@ -33,6 +32,7 @@ import {
   requestReprint,
   type SessionManifest,
 } from "../sessions";
+import { Alert, Btn, KEY, KEY_RING, keyOk, Pad, TopBar } from "../ui";
 import {
   allowInstall,
   checkUpdate,
@@ -52,92 +52,6 @@ type View =
   | { name: "home" }
   | { name: "shot"; id: string; full: boolean; kind: "photo" | "sheet" };
 type Shot = { m: SessionManifest; print: PrintState };
-
-/** Tombol v4 versi tablet (mockup M01–M07): pill, tanpa garis tinta tebal. */
-function Btn({
-  primary,
-  icon,
-  knob,
-  className = "",
-  children,
-  ...rest
-}: {
-  primary?: boolean;
-  icon?: ReactNode;
-  knob?: ReactNode;
-  className?: string;
-  children: ReactNode;
-  onClick?: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      className={`inline-flex items-center gap-3 rounded-full font-semibold whitespace-nowrap transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-40 ${
-        primary
-          ? "h-[72px] justify-between bg-graphite pr-2.5 pl-8 text-[22px] tracking-[-0.015em] text-[#f6f7f3]"
-          : "h-16 bg-surface pr-6 pl-5 text-lg text-graphite shadow-soft"
-      } ${className}`}
-      {...rest}
-    >
-      {icon}
-      {children}
-      {knob && (
-        <span className="grid size-[52px] place-items-center rounded-full bg-sage text-graphite">
-          {knob}
-        </span>
-      )}
-    </button>
-  );
-}
-
-function TopBar({ device }: { device: string }) {
-  return (
-    <header className="absolute inset-x-10 top-[22px] flex h-12 items-center justify-between">
-      <span className="flex items-center gap-3 text-xl font-semibold tracking-[-0.03em]">
-        Mingle
-        <span aria-hidden className="mt-[3px] flex gap-[5px]">
-          <i className="h-1 w-[30px] rounded-full bg-sage-2" />
-          <i className="h-1 w-[15px] rounded-full bg-cream" />
-          <i className="h-1 w-[9px] rounded-full bg-blush" />
-        </span>
-      </span>
-      <span className="flex items-center gap-2 text-[15px] font-semibold text-graphite-2">
-        <Tablet size={18} />
-        {device}
-      </span>
-    </header>
-  );
-}
-
-function Alert({
-  title,
-  sub,
-  action,
-  className = "",
-}: {
-  title: string;
-  sub: string;
-  action?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`grid items-center gap-3.5 rounded-[30px] bg-blush-soft py-2.5 pr-2.5 pl-3 ${action ? "grid-cols-[52px_minmax(0,1fr)_auto]" : "grid-cols-[52px_minmax(0,1fr)]"} ${className}`}
-    >
-      <span className="grid size-[52px] place-items-center rounded-full bg-surface text-blush-deep">
-        <CircleAlert size={24} />
-      </span>
-      <span className="min-w-0">
-        <b className="block truncate text-lg font-semibold tracking-[-0.015em] text-[#5e321f]">
-          {title}
-        </b>
-        <small className="mt-0.5 block text-[15px] font-medium text-blush-deep">{sub}</small>
-      </span>
-      {action}
-    </div>
-  );
-}
 
 type Kind = "photo" | "sheet";
 type Filter = "all" | "unprinted" | "failed";
@@ -810,9 +724,6 @@ function Pin({
     else setErr(true);
   };
   const slots = Math.max(4, text.length);
-  const key =
-    "grid h-20 place-items-center rounded-full bg-canvas text-[30px] font-semibold transition-transform duration-100 active:scale-[0.96] active:bg-sage";
-
   return (
     <section
       className="absolute inset-0 bg-canvas text-graphite tabular-nums"
@@ -841,16 +752,15 @@ function Pin({
       <Btn icon={<ArrowLeft size={21} />} onClick={onBack} className="absolute bottom-8 left-10">
         {t.back}
       </Btn>
-      <div className="absolute top-32 right-10 w-[548px] rounded-[40px] bg-surface p-[26px] shadow-soft">
-        <div className="flex items-baseline justify-between px-1.5">
-          <b className="text-[21px] font-semibold tracking-[-0.02em]">
-            {making ? t.newPin : t.pin}
-          </b>
-          <span className="flex items-center gap-[7px] text-[15px] font-medium text-graphite-2">
+      <Pad
+        title={making ? t.newPin : t.pin}
+        hint={
+          <>
             <Lock size={16} />
             {t.pinDigits}
-          </span>
-        </div>
+          </>
+        }
+      >
         <output
           className="mt-4 grid gap-2.5"
           style={{ gridTemplateColumns: `repeat(${slots}, minmax(0,1fr))` }}
@@ -868,31 +778,31 @@ function Pin({
         </output>
         <div className="mt-5 grid grid-cols-3 gap-3">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-            <button key={d} type="button" className={key} onPointerDown={() => press(d)}>
+            <button key={d} type="button" className={KEY} onPointerDown={() => press(d)}>
               {d}
             </button>
           ))}
           <button
             type="button"
             onPointerDown={() => setText((x) => x.slice(0, -1))}
-            className="flex h-20 items-center justify-center gap-2.5 rounded-full text-[17px] font-semibold shadow-[inset_0_0_0_2px_var(--hairline)] active:scale-[0.96]"
+            className={KEY_RING}
           >
             <Delete size={22} />
             {t.del}
           </button>
-          <button type="button" className={key} onPointerDown={() => press("0")}>
+          <button type="button" className={KEY} onPointerDown={() => press("0")}>
             0
           </button>
           <button
             type="button"
             disabled={!ready}
             onPointerDown={() => void submit()}
-            className={`h-20 rounded-full text-[22px] font-semibold active:scale-[0.96] ${ready ? "bg-graphite text-[#f6f7f3]" : "text-[#8d9397] shadow-[inset_0_0_0_2px_var(--hairline)]"}`}
+            className={keyOk(ready)}
           >
             {making ? t.save : t.enter}
           </button>
         </div>
-      </div>
+      </Pad>
     </section>
   );
 }

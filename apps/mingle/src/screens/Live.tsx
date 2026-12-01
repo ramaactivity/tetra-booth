@@ -13,9 +13,27 @@ import type { MingleEvent } from "../bundle";
 import type { CameraInfo, MingleCamera } from "../camera";
 import { copy } from "../copy";
 import type { DeskState } from "../desk";
+import { Tri } from "../ui";
 import type { UploadState } from "../upload";
 
 const t = copy.live;
+/** Posisi tumpukan foto terakhir dari depan ke belakang (mockup M04 `.recent`). */
+const STACK = [
+  "none",
+  "translate(-10px,-10px) rotate(5deg)",
+  "translate(-26px,-20px) rotate(-8deg)",
+];
+
+/** "2026-12-12" → "12 Desember 2026"; tanggal bebas dari admin ditampilkan apa adanya. */
+const longDate = (d: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(d)
+    ? new Date(`${d}T00:00:00Z`).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : d;
 
 /** Persen baterai tablet (Battery Status API di WebView Android); tidak tersedia = tidak ditampilkan. */
 function useBattery() {
@@ -37,7 +55,7 @@ function useBattery() {
 }
 
 /**
- * M04: live view penuh layar menghadap tamu (mockup v3, DECISIONS #331). Sudut putih = area cetak, stiker nama
+ * M04: live view penuh layar menghadap tamu (mockup v4 Lembut, DECISIONS #342). Sudut putih = area cetak, stiker nama
  * acara di kiri bawah, tab "Lihat ke kamera" menunjuk lensa, tumpukan foto terakhir; kontrol fotografer di tepi.
  */
 export function Live({
@@ -83,63 +101,72 @@ export function Live({
     return () => void camera.stopLiveView();
   }, [camera]);
 
-  const corner = "absolute size-11 border-white/90";
+  const corner = "absolute size-[38px] border-surface/90 drop-shadow-[0_1px_2px_rgb(0_0_0/0.25)]";
+  const stat =
+    "absolute top-[34px] flex h-11 items-center gap-4 rounded-full bg-graphite px-4 text-sm font-semibold whitespace-nowrap text-[#f6f7f3] shadow-over";
   return (
-    <section className="absolute inset-0 overflow-hidden bg-ink" data-screen="live">
+    <section
+      className="absolute inset-0 overflow-hidden bg-graphite tabular-nums"
+      data-screen="live"
+    >
       <canvas ref={ref} width={1280} height={800} className="absolute inset-0 size-full" />
-      <span className={`${corner} top-6 left-10 rounded-tl-[10px] border-t-4 border-l-4`} />
-      <span className={`${corner} top-6 right-10 rounded-tr-[10px] border-t-4 border-r-4`} />
-      <span className={`${corner} bottom-6 left-10 rounded-bl-[10px] border-b-4 border-l-4`} />
-      <span className={`${corner} right-10 bottom-6 rounded-br-[10px] border-r-4 border-b-4`} />
+      <span
+        className={`${corner} top-[18px] left-10 rounded-tl-xl border-t-[3px] border-l-[3px]`}
+      />
+      <span
+        className={`${corner} top-[18px] right-10 rounded-tr-xl border-t-[3px] border-r-[3px]`}
+      />
+      <span
+        className={`${corner} bottom-[18px] left-10 rounded-bl-xl border-b-[3px] border-l-[3px]`}
+      />
+      <span
+        className={`${corner} right-10 bottom-[18px] rounded-br-xl border-r-[3px] border-b-[3px]`}
+      />
 
-      <div className="layered absolute -top-[3px] left-1/2 flex h-[66px] -translate-x-1/2 items-center gap-3 rounded-b-3xl border-[3px] border-t-0 border-ink bg-butter pt-1 pr-[30px] pl-[22px] text-[23px] font-extrabold tracking-[-0.015em] [--lb:3px] [--lx:6px]">
-        <ArrowUp size={24} strokeWidth={3} />
+      <div className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-surface pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-graphite shadow-over">
+        <span className="grid size-11 place-items-center rounded-full bg-sage">
+          <ArrowUp size={21} strokeWidth={2.4} />
+        </span>
         {t.look}
       </div>
 
-      <div className="absolute top-[22px] left-[100px] flex items-center gap-2.5">
-        <button
-          type="button"
-          aria-label={t.crew}
-          onClick={onCrew}
-          className="grid size-[52px] place-items-center rounded-full border-[2.5px] border-ink bg-lavender"
-        >
-          <UserCog size={22} strokeWidth={2.25} />
-        </button>
-        <span className="flex h-11 items-center gap-4 rounded-full bg-ink/80 px-4 text-[15px] font-bold text-paper">
-          <span className="flex max-w-[180px] items-center gap-1.5">
-            <CameraIcon size={16} strokeWidth={2.25} className="flex-none" />
-            <span className="truncate">{info.model}</span>
-          </span>
-          {battery !== null && (
-            <span className="flex items-center gap-1.5">
-              <BatteryMedium size={16} strokeWidth={2.25} />
-              {battery}%
-            </span>
-          )}
-          <span className="font-mono">{t.photos(count)}</span>
+      <button
+        type="button"
+        aria-label={t.crew}
+        onClick={onCrew}
+        className="absolute top-6 left-[72px] grid size-16 place-items-center rounded-full bg-surface text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+      >
+        <UserCog size={24} />
+      </button>
+      <span className={`${stat} left-[146px]`}>
+        <span className="flex max-w-[180px] items-center gap-1.5">
+          <CameraIcon size={16} className="flex-none" />
+          <span className="truncate">{info.model}</span>
         </span>
-      </div>
+        {battery !== null && (
+          <span className="flex items-center gap-1.5">
+            <BatteryMedium size={16} />
+            {battery}%
+          </span>
+        )}
+        <span>{t.photos(count)}</span>
+      </span>
 
       {/* Antrean unggah & cetak di kanan: strip kiri tetap pendek supaya tidak menabrak spanduk tamu di tengah. */}
       {(upload.pending > 0 || desk.target || desk.pending > 0) && (
-        <span className="absolute top-[26px] right-[100px] flex h-11 items-center gap-4 rounded-full bg-ink/80 px-4 text-[15px] font-bold text-paper">
+        <span className={`${stat} right-[72px]`}>
           {upload.pending > 0 && (
             <span className="flex items-center gap-1.5">
-              {upload.error ? (
-                <CloudOff size={16} strokeWidth={2.25} />
-              ) : (
-                <CloudUpload size={16} strokeWidth={2.25} />
-              )}
+              {upload.error ? <CloudOff size={16} /> : <CloudUpload size={16} />}
               {upload.error ? t.offline(upload.pending) : t.pending(upload.pending)}
             </span>
           )}
           {(desk.target || desk.pending > 0) && (
             <span className="flex items-center gap-1.5" data-testid="desk-status">
               {desk.target && desk.check && desk.check !== "badkey" ? (
-                <Printer size={16} strokeWidth={2.25} />
+                <Printer size={16} />
               ) : (
-                <PrinterX size={16} strokeWidth={2.25} />
+                <PrinterX size={16} />
               )}
               {!desk.target
                 ? t.desk.none(desk.pending)
@@ -154,17 +181,19 @@ export function Live({
       )}
 
       {/* Kecil di pojok (masukan Rama 30 Nov di Pad 6): stiker besar menutupi wajah tamu di live view. */}
-      <div className="layered absolute bottom-10 left-14 origin-bottom-left -rotate-[2deg] rounded-[18px] border-[2.5px] border-ink bg-white pt-2 pr-4 pb-2.5 pl-3.5 [--lb:2.5px] [--lx:6px] [--under:var(--lavender)]">
+      <div className="absolute bottom-10 left-[72px] rounded-[26px] bg-surface pt-3.5 pr-[22px] pb-4 pl-5 text-graphite shadow-over">
         {event.tagline && (
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border-2 border-ink pr-2.5 pl-1 text-xs font-bold">
-            <i className="size-3.5 rounded-full border-2 border-ink bg-lavender" />
-            {event.tagline}
-          </span>
+          <small className="block text-[13px] font-semibold text-graphite-2">{event.tagline}</small>
         )}
-        <b className="mt-1 block max-w-[320px] truncate text-[24px] leading-none font-extrabold tracking-[-0.04em]">
+        <b
+          className={`block max-w-[320px] truncate text-[27px] leading-[1.05] font-semibold tracking-[-0.04em] ${event.tagline ? "mt-[3px]" : ""}`}
+        >
           {event.name}
         </b>
-        <span className="mt-1 block font-mono text-xs text-text-2">{event.date}</span>
+        <span className="mt-2 flex items-center gap-3 text-[13px] font-medium text-graphite-2">
+          {longDate(event.date)}
+          <Tri />
+        </span>
       </div>
 
       {recent.length > 0 && (
@@ -173,7 +202,7 @@ export function Live({
           type="button"
           aria-label={t.crew}
           onClick={onCrew}
-          className="absolute right-[56px] bottom-[40px] size-[150px]"
+          className="absolute right-[72px] bottom-10 h-[120px] w-[150px]"
         >
           {recent
             .slice(0, 3)
@@ -181,12 +210,8 @@ export function Live({
             .map((url, i, all) => (
               <span
                 key={url}
-                className={`absolute w-[132px] rounded-lg border-[2.5px] border-ink bg-white p-[7px] pb-[22px] ${i === all.length - 1 ? "layered [--lx:6px]" : ""}`}
-                style={{
-                  right: 4 + i * 6,
-                  bottom: 26 - i * 11,
-                  rotate: `${[9, -6, 2][i + 3 - all.length]}deg`,
-                }}
+                className="absolute right-0 bottom-0 w-[132px] rounded-[5px] bg-print p-1.5 pb-[18px] shadow-over"
+                style={{ transform: STACK[all.length - 1 - i] }}
               >
                 <img
                   src={url}
@@ -199,7 +224,7 @@ export function Live({
       )}
 
       {composing && (
-        <span className="absolute top-1/2 left-1/2 -translate-1/2 rounded-full border-[2.5px] border-ink bg-paper px-6 py-3 text-xl font-extrabold">
+        <span className="absolute top-1/2 left-1/2 flex h-[60px] -translate-1/2 items-center rounded-full bg-surface px-7 text-[21px] font-semibold tracking-[-0.02em] text-graphite shadow-over">
           {t.composing}
         </span>
       )}
@@ -209,9 +234,9 @@ export function Live({
         aria-label={t.shoot}
         onClick={onShoot}
         disabled={composing}
-        className="layered absolute top-1/2 right-[30px] grid size-[84px] -translate-y-1/2 place-items-center rounded-full border-[3px] border-ink bg-paper [--lb:3px] [--lx:6px]"
+        className="absolute top-1/2 right-[30px] grid size-[92px] -translate-y-1/2 place-items-center rounded-full bg-surface shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-60"
       >
-        <span className="size-[58px] rounded-full border-[3px] border-ink bg-white" />
+        <span className="size-[66px] rounded-full bg-graphite shadow-[inset_0_0_0_4px_var(--graphite),inset_0_0_0_7px_var(--surface)]" />
       </button>
     </section>
   );

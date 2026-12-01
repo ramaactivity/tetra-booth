@@ -36,6 +36,7 @@ export const copy = {
     detail: (date: string) => `${date}. Contoh hasil cetak acara ini`,
     detailNoDate: "Contoh hasil cetak acara ini",
     previewWait: "Menyiapkan contoh cetak…",
+    offlineNote: "Acara yang sudah tersimpan tetap jalan tanpa internet.",
     desk: (name: string | null) => (name ? `Meja cetak: ${name}` : "Pasang meja cetak"),
   },
   desk: {
@@ -128,6 +129,7 @@ export const copy = {
     battery: "Live view menguras baterai kamera. Siapkan baterai cadangan.",
     back: "Kembali",
     wait: "Menunggu kamera",
+    auto: "Live view terbuka sendiri begitu kamera siap.",
   },
   live: {
     look: "Lihat ke kamera, ya",
@@ -176,8 +178,8 @@ export const copy = {
     count: (n: number) => `${n} foto`,
     camera: "Tersambung",
     desk: {
-      none: "Belum ada meja cetak",
-      noneSub: "Belum bisa mencetak",
+      none: "Meja cetak",
+      noneSub: "Belum tersambung",
       ok: "Tersambung",
       off: "Tidak terjangkau",
       badkey: "Kode printer salah",
@@ -190,7 +192,7 @@ export const copy = {
     },
     switchEvent: "Ganti acara",
     app: {
-      title: (v: string) => `Tetra Mingle ${v}`,
+      title: (v: string) => `Versi ${v}`,
       idle: "Cek versi baru",
       checking: "Memeriksa…",
       latest: "Sudah versi terbaru",

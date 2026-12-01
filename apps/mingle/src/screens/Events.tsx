@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { downloadBundle, previewUrl, savedVersion } from "../bundle";
 import { copy } from "../copy";
-import { BottomBar, Disc, TopBar } from "../ui";
+import { Btn, TopBar } from "../ui";
 
 const t = copy.events;
 type Ev = BoothEventsResponse["events"][number];
@@ -108,23 +108,26 @@ export function Events({
 
   const cur = events?.find((e) => e.id === sel);
   return (
-    <section className="absolute inset-0 bg-paper" data-screen="events">
-      <TopBar step={1} device={device.name} />
-      <Disc className="bg-sky" style={{ left: -120, bottom: -300, width: 520, height: 520 }} />
-      <div className="absolute top-[108px] left-10 w-[528px]">
-        <div className="flex items-baseline justify-between">
-          <h1 className="text-[44px] leading-none font-extrabold tracking-[-0.04em]">{t.title}</h1>
+    <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="events">
+      <TopBar step={1} />
+      <div className="absolute top-[104px] left-10 w-[560px]">
+        <div className="flex items-baseline justify-between px-1">
+          <h1 className="text-[42px] leading-[1.04] font-semibold tracking-[-0.042em]">
+            {t.title}
+          </h1>
           {events && (
-            <span className="text-base font-semibold text-text-2">{t.count(events.length)}</span>
+            <span className="text-[15px] font-medium text-graphite-2">
+              {t.count(events.length)}
+            </span>
           )}
         </div>
         {events?.length === 0 && (
-          <p className="mt-6 rounded-[18px] border-2 border-dashed border-ink bg-sky px-5 py-4 text-[17px] leading-[1.45] font-semibold text-text-3">
+          <p className="mt-6 rounded-[30px] bg-surface px-6 py-5 text-base leading-[1.45] font-medium text-graphite-2 shadow-soft">
             {t.empty(device.name)}
           </p>
         )}
         <div
-          className="-mr-3 mt-[22px] grid max-h-[496px] gap-3.5 overflow-y-auto overscroll-contain pr-3 pb-3"
+          className="-mx-4 mt-[18px] grid max-h-[500px] gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-5"
           role="listbox"
           aria-label={t.title}
         >
@@ -138,26 +141,28 @@ export function Events({
                 role="option"
                 aria-selected={on}
                 onClick={() => setSel(e.id)}
-                className={`grid h-[112px] grid-cols-[70px_1fr] items-center gap-[18px] rounded-[26px] border-[2.5px] border-ink pr-[22px] pl-4 text-left ${on ? "layered bg-mint-soft [--lx:7px] [--under:var(--mint)]" : "bg-white"}`}
+                className={`grid h-[114px] shrink-0 grid-cols-[72px_minmax(0,1fr)] items-center gap-[18px] rounded-[30px] pr-[22px] pl-[18px] text-left transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.98] ${on ? "bg-sage shadow-[inset_0_0_0_2.5px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
               >
                 <span
-                  className={`grid h-[76px] content-center justify-items-center rounded-2xl border-2 border-ink leading-none ${on ? "bg-white" : "bg-paper"}`}
+                  className={`grid h-20 content-center justify-items-center rounded-[20px] leading-none ${on ? "bg-surface" : "bg-canvas"}`}
                 >
-                  <small className="text-xs font-extrabold text-text-2 uppercase">
+                  <small className="text-[13px] font-semibold text-graphite-2">
                     {day(e.date, { weekday: "short" })}
                   </small>
-                  <b className="my-0.5 text-[30px] font-extrabold tracking-[-0.03em]">
+                  <b className="mt-[3px] mb-0.5 text-[30px] font-semibold tracking-[-0.04em]">
                     {day(e.date, { day: "numeric" })}
                   </b>
-                  <small className="text-xs font-extrabold text-text-2 uppercase">
+                  <small className="text-[13px] font-semibold text-graphite-2">
                     {day(e.date, { month: "short" })}
                   </small>
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[21px] font-extrabold tracking-[-0.02em]">
+                  <span className="block truncate text-[21px] font-semibold tracking-[-0.025em]">
                     {e.name}
                   </span>
-                  <span className="mt-0.5 block truncate text-[15px] font-medium text-text-2">
+                  <span
+                    className={`mt-0.5 block truncate text-[15px] font-medium ${on ? "text-[#4a5a51]" : "text-graphite-2"}`}
+                  >
                     {[
                       e.location,
                       e.start &&
@@ -166,32 +171,34 @@ export function Events({
                       .filter(Boolean)
                       .join(". ")}
                   </span>
-                  <span className="mt-[9px] flex items-center gap-[7px] text-[15px] font-bold">
+                  <span className="mt-[9px] flex items-center gap-2 text-[15px] font-semibold">
                     {s.state === "ready" && (
                       <>
-                        <CircleCheck size={18} strokeWidth={2.5} className="text-green" />
+                        <CircleCheck size={18} className="text-sage-deep" />
                         {t.ready}
                       </>
                     )}
                     {s.state === "downloading" && (
                       <>
                         {t.downloading}
-                        <span className="ml-1 inline-block h-2.5 w-[110px] overflow-hidden rounded-full border-2 border-ink bg-white">
+                        <span className="ml-1 inline-block h-1.5 w-[120px] overflow-hidden rounded-full bg-[#eaece6]">
                           <i
-                            className="block h-full bg-mint"
+                            className="block h-full rounded-full bg-sage-deep"
                             style={{ width: `${Math.round(s.p * 100)}%` }}
                           />
                         </span>
-                        <span className="font-mono text-sm">{Math.round(s.p * 100)}%</span>
+                        <span className="font-medium text-graphite-2">
+                          {Math.round(s.p * 100)}%
+                        </span>
                       </>
                     )}
                     {s.state === "missing" && (
-                      <>
-                        <WifiOff size={18} strokeWidth={2.5} />
+                      <span className="flex items-center gap-2 text-graphite-2">
+                        <WifiOff size={18} />
                         {t.missing}
-                      </>
+                      </span>
                     )}
-                    {s.state === "failed" && <span className="text-coral-strong">{t.failed}</span>}
+                    {s.state === "failed" && <span className="text-blush-deep">{t.failed}</span>}
                   </span>
                 </span>
               </button>
@@ -199,62 +206,68 @@ export function Events({
           })}
         </div>
       </div>
-      {cur && (
-        <div className="absolute top-[108px] left-[608px] w-[632px]">
-          <div className="text-[34px] leading-[1.05] font-extrabold tracking-[-0.035em]">
-            {cur.name}
-          </div>
-          <div className="mt-1 text-base font-medium text-text-2">
-            {cur.date
-              ? t.detail(
-                  day(cur.date, {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  }),
-                )
-              : t.detailNoDate}
-          </div>
-          <div className="layered relative mt-[18px] grid aspect-[3/2] place-items-center overflow-hidden rounded-md border-[2.5px] border-ink bg-white [--lx:10px]">
-            {preview ? (
-              <img src={preview} alt="" className="absolute inset-0 size-full object-contain" />
-            ) : (
-              <span className="text-base font-semibold text-text-2">{t.previewWait}</span>
-            )}
-          </div>
-        </div>
-      )}
-      <BottomBar>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          className="layered flex h-16 items-center gap-3 rounded-[20px] border-[2.5px] border-ink bg-white px-6 text-[19px] font-extrabold [--lx:6px]"
-        >
-          <RefreshCw size={20} strokeWidth={2.5} />
+      <div className="absolute bottom-8 left-10 flex items-center gap-[18px]">
+        <Btn icon={<RefreshCw size={21} />} onClick={() => void refresh()}>
           {t.reload}
-        </button>
-        <button
-          type="button"
-          onClick={onDesk}
-          data-testid="open-desk"
-          className={`flex h-16 items-center gap-3 rounded-[20px] border-[2.5px] border-ink px-6 text-[19px] font-extrabold ${desk ? "bg-mint-soft" : "border-dashed bg-white"}`}
-        >
-          <Printer size={20} strokeWidth={2.5} />
-          {t.desk(desk)}
-        </button>
-        <button
-          type="button"
-          disabled={!ready || !cur}
-          onClick={() => cur && onUse(cur)}
-          className={`flex h-[72px] items-center gap-3 rounded-[22px] border-[2.5px] border-ink pr-4 pl-[30px] text-[22px] font-extrabold ${ready ? "layered bg-butter [--lx:7px]" : "border-dashed bg-neutral text-muted"}`}
-        >
-          {t.use}
-          <span className="grid size-[46px] place-items-center rounded-full border-[2.5px] border-ink bg-mint text-ink">
-            <ArrowRight size={24} strokeWidth={2.5} />
-          </span>
-        </button>
-      </BottomBar>
+        </Btn>
+        <p className="flex max-w-[300px] items-center gap-2 text-[15px] leading-[1.4] font-medium text-graphite-2">
+          <WifiOff size={18} className="shrink-0" />
+          {t.offlineNote}
+        </p>
+      </div>
+      <div className="absolute top-[88px] right-8 bottom-8 left-[632px] flex flex-col rounded-[44px] bg-sage px-8 pt-[30px] pb-6">
+        {cur && (
+          <>
+            <div className="min-w-0">
+              <b className="block truncate text-[30px] leading-[1.05] font-semibold tracking-[-0.035em]">
+                {cur.name}
+              </b>
+              <small className="mt-1.5 block text-[15px] font-medium text-[#4a5a51]">
+                {cur.date
+                  ? t.detail(
+                      day(cur.date, {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      }),
+                    )
+                  : t.detailNoDate}
+              </small>
+            </div>
+            <div className="grid min-h-0 flex-1 place-items-center py-4">
+              {preview ? (
+                <img
+                  src={preview}
+                  alt=""
+                  className="max-h-[400px] max-w-[500px] rounded-md bg-print shadow-float"
+                />
+              ) : (
+                <span className="text-base font-medium text-[#4a5a51]">{t.previewWait}</span>
+              )}
+            </div>
+          </>
+        )}
+        <div className="mt-auto flex items-center justify-between gap-4">
+          <Btn
+            icon={<Printer size={21} className="shrink-0" />}
+            onClick={onDesk}
+            data-testid="open-desk"
+            className="min-w-0"
+          >
+            <span className="truncate">{t.desk(desk)}</span>
+          </Btn>
+          <Btn
+            primary
+            className="shrink-0"
+            knob={<ArrowRight size={22} />}
+            disabled={!ready || !cur}
+            onClick={() => cur && onUse(cur)}
+          >
+            {t.use}
+          </Btn>
+        </div>
+      </div>
       {offline && (
         <span className="sr-only" role="status">
           {copy.pair.errors.offline}

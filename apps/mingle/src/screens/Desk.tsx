@@ -1,4 +1,13 @@
-import { Delete, Printer, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Delete,
+  Laptop,
+  Pencil,
+  Printer,
+  RefreshCw,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 import {
@@ -10,10 +19,12 @@ import {
   loadDesk,
   saveDesk,
 } from "../desk";
-import { BottomBar, Disc, TopBar } from "../ui";
+import { Alert, Ask, Btn, KEY, KEY_RING, KeyKnob, keyOk, Pad, Slot, TopBar } from "../ui";
 
 const t = copy.desk;
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+/** "http://192.168.8.20:8790" → "192.168.8.20" (alamat yang crew kenali dari halaman Printer). */
+const host = (url: string) => url.replace(/^\w+:\/\//, "").replace(/[:/].*$/, "");
 
 /**
  * Pasang meja cetak (MG5, mode crew): pilih laptop printer yang ketemu lewat siaran WiFi (atau ketik alamatnya),
@@ -70,47 +81,59 @@ export function Desk({ device, onDone }: { device: string; onDone: () => void })
     onDone();
   };
 
-  const key =
-    "flex h-[62px] items-center justify-center gap-2 rounded-[22px] border-[2.5px] border-ink font-extrabold select-none active:translate-x-1 active:translate-y-1";
-  const chip = (on: boolean) =>
-    `flex h-16 items-center gap-3 rounded-[18px] border-[2.5px] border-ink px-5 text-left text-[18px] font-extrabold ${on ? "bg-mint-soft" : "bg-white"}`;
+  const ring = "shadow-[inset_0_0_0_2px_var(--hairline)]";
+  const delKey = (
+    <button
+      type="button"
+      onPointerDown={() => !busy && setText((x) => x.slice(0, -1))}
+      className={KEY_RING}
+    >
+      <Delete size={22} />
+      {t.del}
+    </button>
+  );
   return (
-    <section className="absolute inset-0 bg-paper" data-screen="desk">
-      <TopBar step={1} device={device} />
-      <Disc className="bg-sky" style={{ left: -170, bottom: -260, width: 560, height: 560 }} />
-      <div className="absolute top-[118px] left-14 w-[560px]">
-        <h1 className="text-[44px] leading-[1.04] font-extrabold tracking-[-0.04em] text-balance">
+    <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="desk">
+      <TopBar device={device} />
+      <div className="absolute top-[104px] left-12 w-[580px]">
+        <h1 className="text-[44px] leading-[1.04] font-semibold tracking-[-0.042em] text-balance">
           {t.title}
         </h1>
-        <p className="mt-3 text-[18px] leading-[1.45] font-medium text-text-2">{t.lead}</p>
-        <ol className="mt-5 grid gap-2.5">
-          {t.ask.map((s, i) => (
-            <li
-              key={s}
-              className="grid grid-cols-[28px_1fr] gap-3 text-[16px] leading-[1.4] font-medium text-text-3"
-            >
-              <span className="grid size-7 place-items-center rounded-full bg-ink text-[13px] font-extrabold text-white">
-                {i + 1}
-              </span>
-              {s}
-            </li>
-          ))}
-        </ol>
-        <div className="mt-6 flex flex-wrap gap-3" data-testid="desk-found">
+        <p className="mt-3 max-w-[520px] text-[17px] leading-[1.45] font-medium text-graphite-2">
+          {t.lead}
+        </p>
+        <Ask items={t.ask} small />
+        <div className="mt-[22px] flex flex-wrap gap-2.5" data-testid="desk-found">
           {found === null && (
-            <span className="text-[17px] font-semibold text-text-2">{t.searching}</span>
+            <span className="flex h-[68px] items-center text-[17px] font-medium text-graphite-2">
+              {t.searching}
+            </span>
           )}
-          {found?.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => choose(d)}
-              className={chip(pick?.url === d.url)}
-            >
-              <Printer size={22} strokeWidth={2.25} />
-              {d.name}
-            </button>
-          ))}
+          {found?.map((d) => {
+            const on = pick?.url === d.url;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => choose(d)}
+                className={`inline-flex h-[68px] items-center gap-3 rounded-full pr-[22px] pl-3 text-left transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] ${on ? "bg-sage shadow-[inset_0_0_0_2.5px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
+              >
+                <span
+                  className={`grid size-11 place-items-center rounded-full ${on ? "bg-sage-deep text-[#f6f7f3]" : "bg-canvas"}`}
+                >
+                  {on ? <Check size={21} strokeWidth={2.6} /> : <Laptop size={21} />}
+                </span>
+                <span>
+                  <b className="block text-[17px] leading-[1.15] font-semibold tracking-[-0.015em]">
+                    {d.name}
+                  </b>
+                  <small className="block text-[13px] font-medium text-graphite-2">
+                    {host(d.url)}
+                  </small>
+                </span>
+              </button>
+            );
+          })}
           {/* Keypad = ketik alamat sampai laptop printer dipilih; tombol ini kembali ke sana. */}
           {codeStep && (
             <button
@@ -120,75 +143,82 @@ export function Desk({ device, onDone }: { device: string; onDone: () => void })
                 setText("");
                 setErr(null);
               }}
-              className={`${chip(false)} border-dashed`}
+              className={`inline-flex h-[68px] items-center gap-2.5 rounded-full pr-[22px] pl-[18px] text-[17px] font-semibold transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] ${ring}`}
             >
+              <Pencil size={20} />
               {t.typeAddr}
             </button>
           )}
         </div>
         {found?.length === 0 && (
-          <p className="mt-3 text-[16px] font-medium text-text-2">{t.none}</p>
+          <p className="mt-3 text-[15px] leading-[1.45] font-medium text-graphite-2">{t.none}</p>
         )}
         {/* Di kolom kiri supaya keypad tidak bergeser saat pesan muncul. */}
         {err && (
-          <p
-            role="alert"
-            className="mt-5 rounded-[18px] border-2 border-dashed border-ink bg-coral px-5 py-4 text-[17px] leading-[1.45] font-semibold"
-          >
-            {err}
-          </p>
+          <div role="alert" className="mt-5">
+            <Alert sub={err} />
+          </div>
         )}
       </div>
-      <div className="layered absolute top-[104px] right-12 w-[520px] rounded-[36px] border-[2.5px] border-ink bg-white px-8 pt-6 pb-7 [--lx:12px] [--under:var(--sky)]">
-        <div className="flex items-baseline justify-between gap-4">
-          <b className="text-[22px] font-extrabold tracking-[-0.02em]">
-            {codeStep ? t.codeTitle : t.addrTitle}
-          </b>
-          <span className="truncate text-[15px] font-semibold text-text-2">
-            {codeStep ? t.codeHint(pick.name) : t.addrHint}
-          </span>
-        </div>
-        <output
-          aria-label={codeStep ? t.codeTitle : t.addrTitle}
-          data-testid="desk-input"
-          className={`mt-3 flex h-[72px] items-center rounded-[18px] border-[2.5px] border-ink px-6 font-mono text-[40px] font-medium ${text ? "bg-white" : "border-dashed bg-paper text-muted"} ${codeStep ? "tracking-[0.3em]" : ""}`}
-        >
-          {text || (codeStep ? "····" : "")}
-        </output>
-        <div className="mt-4 grid grid-cols-3 gap-2.5">
-          {KEYS.map((d) => (
+      <div className="absolute bottom-8 left-10 flex items-center gap-3">
+        <Btn icon={<ArrowLeft size={21} />} onClick={onDone}>
+          {t.back}
+        </Btn>
+        <Btn icon={<RefreshCw size={21} />} onClick={() => void search()}>
+          {t.again}
+        </Btn>
+        {saved && (
+          <span className="ml-2 flex min-w-0 items-center gap-2.5 text-[15px] font-medium text-graphite-2">
+            <Printer size={18} className="shrink-0" />
+            <span className="max-w-[150px] truncate">{t.current(saved.name)}</span>
             <button
-              key={d}
               type="button"
-              onPointerDown={() => press(d)}
-              className={`${key} bg-paper text-[30px]`}
+              onClick={() => void saveDesk(null).then(() => setSaved(null))}
+              className={`h-11 shrink-0 rounded-full px-4 text-[15px] font-semibold text-graphite ${ring}`}
             >
+              {t.forget}
+            </button>
+          </span>
+        )}
+      </div>
+      <Pad
+        title={codeStep ? t.codeTitle : t.addrTitle}
+        hint={<span className="truncate">{codeStep ? t.codeHint(pick.name) : t.addrHint}</span>}
+      >
+        {codeStep ? (
+          <output
+            aria-label={t.codeTitle}
+            data-testid="desk-input"
+            className="mt-4 grid grid-cols-4 gap-2.5"
+          >
+            {[0, 1, 2, 3].map((i) => (
+              <Slot key={i} ch={text[i]} now={i === text.length} />
+            ))}
+          </output>
+        ) : (
+          <output
+            aria-label={t.addrTitle}
+            data-testid="desk-input"
+            className="mt-4 flex h-[86px] items-center gap-1 rounded-[22px] bg-surface px-6 text-[42px] font-semibold tracking-[-0.03em] shadow-[inset_0_0_0_2.5px_var(--sage-deep),0_0_0_5px_var(--sage)]"
+          >
+            {text}
+            <i className="h-10 w-[3px] rounded-full bg-sage-deep" />
+          </output>
+        )}
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          {KEYS.map((d) => (
+            <button key={d} type="button" onPointerDown={() => press(d)} className={KEY}>
               {d}
             </button>
           ))}
           {codeStep ? (
-            <button
-              type="button"
-              onPointerDown={() => !busy && setText((x) => x.slice(0, -1))}
-              className={`${key} bg-white text-lg`}
-            >
-              <Delete size={24} strokeWidth={2.25} />
-              {t.del}
-            </button>
+            delKey
           ) : (
-            <button
-              type="button"
-              onPointerDown={() => press(".")}
-              className={`${key} bg-paper text-[30px]`}
-            >
+            <button type="button" onPointerDown={() => press(".")} className={KEY}>
               .
             </button>
           )}
-          <button
-            type="button"
-            onPointerDown={() => press("0")}
-            className={`${key} bg-paper text-[30px]`}
-          >
+          <button type="button" onPointerDown={() => press("0")} className={KEY}>
             0
           </button>
           {codeStep ? (
@@ -196,19 +226,17 @@ export function Desk({ device, onDone }: { device: string; onDone: () => void })
               type="button"
               disabled={!ready || busy}
               onPointerDown={submit}
-              className={`${key} text-[22px] ${ready ? "layered bg-butter [--lx:6px]" : "border-dashed bg-neutral text-muted"}`}
+              className={keyOk(ready)}
             >
               {busy ? t.busy : t.ok}
+              {ready && !busy && (
+                <KeyKnob>
+                  <Check size={19} strokeWidth={2.6} />
+                </KeyKnob>
+              )}
             </button>
           ) : (
-            <button
-              type="button"
-              onPointerDown={() => !busy && setText((x) => x.slice(0, -1))}
-              className={`${key} bg-white text-lg`}
-            >
-              <Delete size={24} strokeWidth={2.25} />
-              {t.del}
-            </button>
+            delKey
           )}
         </div>
         {!codeStep && (
@@ -216,42 +244,17 @@ export function Desk({ device, onDone }: { device: string; onDone: () => void })
             type="button"
             disabled={!ready}
             onPointerDown={submit}
-            className={`${key} mt-3 w-full text-[22px] ${ready ? "layered bg-butter [--lx:6px]" : "border-dashed bg-neutral text-muted"}`}
+            className={`${keyOk(ready)} mt-3 h-[72px] w-full`}
           >
             {t.next}
+            {ready && (
+              <KeyKnob>
+                <ArrowRight size={19} />
+              </KeyKnob>
+            )}
           </button>
         )}
-      </div>
-      <BottomBar>
-        <button
-          type="button"
-          onClick={onDone}
-          className="layered flex h-16 items-center gap-3 rounded-[20px] border-[2.5px] border-ink bg-white px-6 text-[19px] font-extrabold [--lx:6px]"
-        >
-          {t.back}
-        </button>
-        {saved && (
-          <span className="flex items-center gap-3 text-[17px] font-bold">
-            <Printer size={22} strokeWidth={2.25} />
-            {t.current(saved.name)}
-            <button
-              type="button"
-              onClick={() => void saveDesk(null).then(() => setSaved(null))}
-              className="h-11 rounded-full border-2 border-dashed border-ink px-4 text-[15px] font-bold"
-            >
-              {t.forget}
-            </button>
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={() => void search()}
-          className="layered flex h-16 items-center gap-3 rounded-[20px] border-[2.5px] border-ink bg-white px-6 text-[19px] font-extrabold [--lx:6px]"
-        >
-          <RefreshCw size={20} strokeWidth={2.5} />
-          {t.again}
-        </button>
-      </BottomBar>
+      </Pad>
     </section>
   );
 }

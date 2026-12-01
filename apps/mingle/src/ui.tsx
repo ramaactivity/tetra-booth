@@ -1,47 +1,59 @@
-import { Check, Tablet } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { Check, CircleAlert, Tablet } from "lucide-react";
+import type { ReactNode } from "react";
 import { copy } from "./copy";
 
 /** Kanvas desain Mingle (Pad 6, satuan CSS), diskalakan ke layar tablet lain oleh Stage booth-core. */
 export const MINGLE_CANVAS = { long: 1280, short: 800 };
 
-/** Bar atas layar crew: logo, urutan persiapan Akun → Acara → Kamera, nama tablet (mockup M01–M03). */
-export function TopBar({ step, device }: { step: 0 | 1 | 2; device?: string | undefined }) {
+/** Tanda tangan tiga warna v4 (garis kecil sage · cream · blush). */
+export function Tri({ className = "" }: { className?: string }) {
   return (
-    <header className="absolute inset-x-0 top-0 z-10 grid h-[84px] grid-cols-[1fr_auto_1fr] items-center px-10">
-      <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-xl border-[2.5px] border-ink bg-mint text-lg font-extrabold">
-          T
-        </span>
-        <span className="text-[22px] font-extrabold tracking-[-0.02em]">tetra</span>
-        <span className="ml-1 rounded-full border-2 border-ink bg-lavender px-[11px] py-1 text-sm font-bold">
-          {copy.brand}
-        </span>
-      </div>
-      <ol className="flex items-center gap-2.5">
-        {copy.steps.map((label, i) => (
-          <li key={label} className="flex items-center gap-2.5">
-            {i > 0 && (
-              <span
-                className={`w-[30px] border-t-[2.5px] ${i <= step ? "border-ink" : "border-dashed border-line-soft"}`}
-              />
-            )}
-            <span
-              className={`flex items-center gap-[9px] text-base ${i === step ? "font-extrabold text-ink" : "font-bold text-text-2"}`}
-            >
-              <span
-                className={`grid size-[30px] place-items-center rounded-full border-2 border-ink text-sm font-extrabold ${i < step ? "bg-green text-white" : i === step ? "bg-ink text-white" : "bg-white text-ink"}`}
-              >
-                {i < step ? <Check size={16} strokeWidth={3} /> : i + 1}
+    <span aria-hidden className={`flex gap-[5px] ${className}`}>
+      <i className="h-1 w-[30px] rounded-full bg-sage-2" />
+      <i className="h-1 w-[15px] rounded-full bg-cream" />
+      <i className="h-1 w-[9px] rounded-full bg-blush" />
+    </span>
+  );
+}
+
+/** Bar atas layar crew (mockup v4 M01–M03, M06–M07): wordmark, urutan Akun → Acara → Kamera, nama tablet. */
+export function TopBar({ step, device }: { step?: 0 | 1 | 2; device?: string | undefined }) {
+  return (
+    <header className="absolute inset-x-10 top-[22px] z-10 flex h-12 items-center justify-between">
+      <span className="flex items-center gap-3 text-xl font-semibold tracking-[-0.03em]">
+        {copy.brand}
+        <Tri className="mt-[3px]" />
+      </span>
+      {step !== undefined && (
+        <ol className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5 text-[15px] font-semibold text-graphite-2">
+          {copy.steps.map((label, i) => (
+            <li key={label} className="flex items-center gap-2.5">
+              {i > 0 && (
+                <span
+                  className={`h-0.5 w-[22px] rounded-full ${i <= step ? "bg-sage-2" : "bg-hairline"}`}
+                />
+              )}
+              <span className={`flex items-center gap-[9px] ${i === step ? "text-graphite" : ""}`}>
+                <span
+                  className={`grid size-7 place-items-center rounded-full ${
+                    i < step
+                      ? "bg-sage text-sage-deep"
+                      : i === step
+                        ? "bg-graphite text-[13px] text-[#f6f7f3]"
+                        : "text-[13px] shadow-[inset_0_0_0_2px_var(--hairline)]"
+                  }`}
+                >
+                  {i < step ? <Check size={15} strokeWidth={2.6} /> : i + 1}
+                </span>
+                {label}
               </span>
-              {label}
-            </span>
-          </li>
-        ))}
-      </ol>
+            </li>
+          ))}
+        </ol>
+      )}
       {device ? (
-        <span className="flex items-center gap-2 justify-self-end text-[15px] font-bold">
-          <Tablet size={18} strokeWidth={2.25} className="text-text-2" />
+        <span className="flex items-center gap-2 text-[15px] font-semibold text-graphite-2">
+          <Tablet size={18} />
           {device}
         </span>
       ) : (
@@ -51,25 +63,157 @@ export function TopBar({ step, device }: { step: 0 | 1 | 2; device?: string | un
   );
 }
 
-/** Bar aksi bawah layar crew: kiri = kembali/sekunder, kanan = aksi utama (jangkauan jempol). */
-export function BottomBar({ children }: { children: ReactNode }) {
+/** Tombol v4 versi tablet (mockup M01–M07): pill, tanpa garis tinta tebal. */
+export function Btn({
+  primary,
+  icon,
+  knob,
+  className = "",
+  children,
+  ...rest
+}: {
+  primary?: boolean;
+  icon?: ReactNode;
+  knob?: ReactNode;
+  className?: string;
+  children: ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+  "data-testid"?: string;
+}) {
   return (
-    <footer className="absolute inset-x-0 bottom-0 z-10 flex h-[108px] items-center justify-between gap-6 border-t-2 border-line-soft bg-paper px-10">
+    <button
+      type="button"
+      className={`inline-flex items-center gap-3 rounded-full font-semibold whitespace-nowrap transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-40 ${
+        primary
+          ? "h-[72px] justify-between bg-graphite pr-2.5 pl-8 text-[22px] tracking-[-0.015em] text-[#f6f7f3]"
+          : "h-16 bg-surface pr-6 pl-5 text-lg text-graphite shadow-soft"
+      } ${className}`}
+      {...rest}
+    >
+      {icon}
       {children}
-    </footer>
+      {knob && (
+        <span className="grid size-[52px] place-items-center rounded-full bg-sage text-graphite">
+          {knob}
+        </span>
+      )}
+    </button>
   );
 }
 
-/** Lingkaran pastel dekoratif v2 (A01/A10) dengan dua cincin putih. */
-export function Disc({ className, style }: { className: string; style: CSSProperties }) {
+/** Masalah yang tenang (blush-soft). Tanpa judul = satu pesan yang boleh dua baris. */
+export function Alert({
+  title,
+  sub,
+  action,
+  className = "",
+}: {
+  title?: string;
+  sub: string;
+  action?: ReactNode;
+  className?: string;
+}) {
   return (
     <div
-      aria-hidden
-      className={`pointer-events-none absolute overflow-hidden rounded-full ${className}`}
-      style={style}
+      className={`grid items-center gap-3.5 rounded-[30px] bg-blush-soft py-2.5 pr-2.5 pl-3 ${action ? "grid-cols-[52px_minmax(0,1fr)_auto]" : "grid-cols-[52px_minmax(0,1fr)]"} ${className}`}
     >
-      <span className="absolute inset-[16%] rounded-full border-2 border-white/85" />
-      <span className="absolute inset-[32%] rounded-full border-2 border-white/85" />
+      <span className="grid size-[52px] place-items-center rounded-full bg-surface text-blush-deep">
+        <CircleAlert size={24} />
+      </span>
+      <span className="min-w-0">
+        {title && (
+          <b className="block truncate text-lg font-semibold tracking-[-0.015em] text-[#5e321f]">
+            {title}
+          </b>
+        )}
+        <small
+          className={`block font-medium text-blush-deep ${title ? "mt-0.5 text-[15px]" : "py-1 pr-2 text-base leading-[1.4]"}`}
+        >
+          {sub}
+        </small>
+      </span>
+      {action}
     </div>
+  );
+}
+
+/** Daftar langkah bernomor (M01, M06); alamat admin ditebalkan seperti mockup. */
+export function Ask({ items, small }: { items: readonly string[]; small?: boolean }) {
+  return (
+    <ol className={`grid max-w-[540px] ${small ? "mt-[22px] gap-2.5" : "mt-7 gap-3.5"}`}>
+      {items.map((s, i) => (
+        <li
+          key={s}
+          className={`grid grid-cols-[30px_1fr] gap-3.5 leading-[1.45] font-medium text-graphite-2 ${small ? "text-[15px]" : "text-base"}`}
+        >
+          <span className="-mt-[3px] grid size-[30px] place-items-center rounded-full bg-surface text-sm font-semibold text-graphite shadow-soft">
+            {i + 1}
+          </span>
+          <p>
+            {s.split(/(booth\.tetraphoto\.com\/admin)/).map((part, j) =>
+              j % 2 ? (
+                <b key={part} className="font-semibold text-graphite">
+                  {part}
+                </b>
+              ) : (
+                part
+              ),
+            )}
+          </p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Kartu keypad di jangkauan jempol kanan (M01, M06, PIN crew). */
+export function Pad({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="absolute top-32 right-10 w-[548px] rounded-[40px] bg-surface p-[26px] shadow-soft">
+      <div className="flex items-baseline justify-between gap-4 px-1.5">
+        <b className="shrink-0 text-[21px] font-semibold tracking-[-0.02em]">{title}</b>
+        <span className="flex min-w-0 items-center gap-[7px] text-[15px] font-medium text-graphite-2">
+          {hint}
+        </span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Kotak satu angka; `now` = posisi ketik berikutnya (cincin sage + kursor). */
+export function Slot({ ch, now }: { ch: string | undefined; now: boolean }) {
+  return (
+    <span
+      className={`grid h-[86px] place-items-center rounded-[22px] text-[42px] font-semibold tracking-[-0.03em] ${now ? "bg-surface shadow-[inset_0_0_0_2.5px_var(--sage-deep),0_0_0_5px_var(--sage)]" : "bg-canvas"}`}
+    >
+      {now ? <i className="h-10 w-[3px] rounded-full bg-sage-deep" /> : ch}
+    </span>
+  );
+}
+
+/** Tombol keypad: angka, Hapus (garis hairline), dan OK (grafit + knob sage saat siap). */
+export const KEY =
+  "grid h-20 place-items-center rounded-full bg-canvas text-[30px] font-semibold transition-transform duration-100 active:scale-[0.96] active:bg-sage";
+export const KEY_RING =
+  "flex h-20 items-center justify-center gap-2.5 rounded-full text-[17px] font-semibold shadow-[inset_0_0_0_2px_var(--hairline)] active:scale-[0.96]";
+export const keyOk = (ready: boolean) =>
+  `flex h-20 items-center justify-center gap-3 rounded-full text-[22px] font-semibold transition-transform duration-100 active:scale-[0.96] ${ready ? "bg-graphite text-[#f6f7f3]" : "text-[#8d9397] shadow-[inset_0_0_0_2px_var(--hairline)]"}`;
+
+/** Knob sage kecil di tombol OK keypad. */
+export function KeyKnob({ children }: { children: ReactNode }) {
+  return (
+    <span className="grid size-10 place-items-center rounded-full bg-sage text-graphite">
+      {children}
+    </span>
   );
 }
