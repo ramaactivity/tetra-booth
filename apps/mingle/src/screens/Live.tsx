@@ -495,7 +495,8 @@ function MiniMap({
 }) {
   const W = 84;
   return (
-    <div className="absolute top-1/2 left-10 z-10 grid -translate-y-1/2 gap-2.5">
+    // Satu kolom, rata tengah vertikal di kiri; slot belum terisi = kotak tembus pandang bergaris (bukan warna solid).
+    <div className="absolute top-1/2 left-10 z-10 grid -translate-y-1/2 justify-items-center gap-2.5">
       {layout.slots.map((s, i) => {
         const url = i === idx ? undefined : filled[i];
         // Bentuk tiap kotak ikut bentuk slot (tegak / mendatar), tingginya dibatasi supaya 4 slot tetap muat.
@@ -503,12 +504,12 @@ function MiniMap({
         return (
           <span
             key={s.id}
-            className={`grid place-items-center rounded-[10px] bg-cover bg-center text-base font-semibold shadow-over ${
-              i === idx
-                ? "bg-sage text-sage-deep outline-[3px] outline-sage-deep"
-                : url
-                  ? "outline-2 outline-surface"
-                  : "bg-surface/80 text-graphite-2"
+            className={`grid place-items-center rounded-[10px] bg-cover bg-center text-lg font-semibold text-[#fcfcfa] [text-shadow:0_1px_3px_rgb(0_0_0/0.45)] ${
+              url
+                ? "shadow-over outline-2 outline-[#fcfcfa]/90"
+                : i === idx
+                  ? "bg-[#fcfcfa]/25 outline-[3px] outline-[#fcfcfa]"
+                  : "bg-[#fcfcfa]/10 outline-2 outline-[#fcfcfa]/70"
             }`}
             style={{ width: W, height: h, ...(url && { backgroundImage: `url(${url})` }) }}
           >
