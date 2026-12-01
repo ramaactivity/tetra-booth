@@ -64,7 +64,7 @@ export function PrintSelect({
         <h1 className="mt-14 text-[84px] leading-[1.02] font-semibold tracking-[-0.035em]">
           {copy.print.title}
         </h1>
-        {!photobox && <p className="mt-4 text-[32px] text-graphite-2">{copy.print.free(max)}</p>}
+        {/* Mode event: batas & "gratis" disampaikan crew, tidak ditulis di layar (Rama 1 Des). */}
         <div className="mt-12 flex items-center gap-6 self-start rounded-full bg-surface p-3 shadow-soft">
           <button
             type="button"

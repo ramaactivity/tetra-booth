@@ -157,7 +157,6 @@ export const copy = {
   print: {
     title: "Mau cetak berapa?",
     mode: "Mode Event",
-    free: (max: number) => `Gratis, maksimal ${max} lembar`,
     print: "Cetak Sekarang",
     skip: "Tidak Cetak",
     skipped: "Tidak dicetak",
