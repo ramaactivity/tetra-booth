@@ -71,3 +71,8 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 4. AI retouch di tablet (uji berpasangan dengan Piufoto dulu).
 5. Rilis Play Store (US$25) / App Store (US$99/tahun).
 6. Cari foto pakai wajah (sejalan "Temukan Foto Saya" Fase 5).
+7. **Kirim ke WhatsApp dari layar hasil** (Rama 1 Des, khusus Mingle tablet): tombol "Kirim ke WhatsApp" → kartu popup
+   isi nomor WA tamu (keypad angka custom, +62 otomatis) → "Kirim" langsung membuka WhatsApp di tablet ke nomor itu
+   dengan foto terlampir → tombol kembali Android langsung balik ke Mingle. Catatan teknis: link `wa.me` tidak bisa
+   melampirkan file; lampiran lewat Android share intent `ACTION_SEND` + `setPackage("com.whatsapp")` (+ extra `jid`
+   nomor tujuan, perilaku tidak resmi, uji di WA & WA Business). Pesan terkirim dari akun WA yang login di tablet.
