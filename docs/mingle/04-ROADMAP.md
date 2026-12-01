@@ -49,6 +49,12 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 
 - [x] Ketuk tumpukan foto di M04 → riwayat jepretan + cetak ulang (bagian M06 mode crew; masukan Rama 30 Nov). _(30 Nov 2026: mode crew M07 v4 — mockup dinilai Rama 7,5 → 8/10, lalu dikode: PIN 4 angka + kode darurat admin, riwayat dengan status cetak dari laptop printer, cetakan gagal dibuka di atas dengan Cetak lagi, detail foto + QR lagi. Diuji di Pad 6 dengan kamera simulasi; status cetak asli menunggu laptop printer menyala — DECISIONS #345.)_
 
+## MG5b — Tamu & variasi frame (audit 07, DECISIONS #351 + #353)
+- [x] **B1:** satu jepretan per slot frame ("Foto n dari N" + Batal), layar hasil M13 (galeri foto + chip Foto | Cetakan + Ulang foto ini per foto + QR + Selesai 60 dtk), unggah/cetak ditahan sampai tamu Selesai, paket dengan cetak (admin + mode crew). _(1 Des 2026, 99ea961: diuji di emulator dengan kamera simulasi + acara uji strip 3 slot; belum di Pad 6 + kamera asli.)_
+- [ ] **B2:** tamu memotret dari tablet (Ngaca dulu + hitung mundur, suara bawaan mati), kotak potong sesuai slot + peta kecil frame di live view (M09a/b).
+- [ ] **B3:** setelan acara (orientasi kamera landscape/portrait, lama hitung mundur & Ngaca dulu), kunci layar ber-PIN, QR galeri semua foto acara (/l/<slug>).
+- [ ] Teks layout lebih lebar dari kotaknya tergambar meleset ke atas di WebView Android (template-engine, ditemukan 1 Des) — cek & perbaiki.
+
 ## MG6 — Uji semua kamera Rama & acara percontohan
 - [ ] Jalankan matriks `05-KAMERA.md` untuk delapan kamera; ubah statusnya jadi "Teruji Tetra" satu per satu.
 - [ ] Uji baterai: acara simulasi 3 jam (layar terang + live view) di Pad 6; uji hub USB-C yang bisa ngecas sambil OTG.
