@@ -22,6 +22,7 @@ export interface Ctx2D {
   clip(): void;
   fillRect(x: number, y: number, w: number, h: number): void;
   fillText(text: string, x: number, y: number, maxWidth?: number): void;
+  measureText(text: string): { width: number };
   getImageData(x: number, y: number, w: number, h: number): { data: Uint8ClampedArray };
 }
 

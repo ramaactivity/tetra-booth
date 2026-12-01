@@ -53,7 +53,7 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 - [x] **B1:** satu jepretan per slot frame ("Foto n dari N" + Batal), layar hasil M13 (galeri foto + chip Foto | Cetakan + Ulang foto ini per foto + QR + Selesai 60 dtk), unggah/cetak ditahan sampai tamu Selesai, paket dengan cetak (admin + mode crew). _(1 Des 2026, 99ea961: diuji di emulator dengan kamera simulasi + acara uji strip 3 slot; belum di Pad 6 + kamera asli.)_
 - [ ] **B2:** tamu memotret dari tablet (Ngaca dulu + hitung mundur, suara bawaan mati), kotak potong sesuai slot + peta kecil frame di live view (M09a/b).
 - [ ] **B3:** setelan acara (orientasi kamera landscape/portrait, lama hitung mundur & Ngaca dulu), kunci layar ber-PIN, QR galeri semua foto acara (/l/<slug>).
-- [ ] Teks layout lebih lebar dari kotaknya tergambar meleset ke atas di WebView Android (template-engine, ditemukan 1 Des) — cek & perbaiki.
+- [x] Teks layout lebih lebar dari kotaknya tergambar meleset ke atas di WebView Android. _(1 Des 2026: penyebabnya `fillText(..., maxWidth)` di WebView; template-engine kini mengukur lalu memadatkan mendatar sendiri. Teks yang muat tetap dengan panggilan yang sama. Diuji: tes baru gagal di kode lama dan lulus di kode baru; emulator menampilkan nama acara uji di bawah foto.)_
 
 ## MG6 — Uji semua kamera Rama & acara percontohan
 - [ ] Jalankan matriks `05-KAMERA.md` untuk delapan kamera; ubah statusnya jadi "Teruji Tetra" satu per satu.

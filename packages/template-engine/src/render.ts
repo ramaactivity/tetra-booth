@@ -111,7 +111,15 @@ const drawText = (c: Ctx2D, t: LayoutText, inputs: RenderInputs, ctx: RenderCont
   c.textAlign = t.align;
   c.textBaseline = "top";
   const x = t.align === "center" ? t.x + t.w / 2 : t.align === "right" ? t.x + t.w : t.x;
-  c.fillText(substitute(t.value, inputs.vars), x, t.y, t.w);
+  const text = substitute(t.value, inputs.vars);
+  // Teks lebih lebar dari kotaknya dipadatkan mendatar di titik jangkar. Sengaja tanpa argumen maxWidth fillText:
+  // WebView Android (Tetra Mingle) menggambar teks yang dipadatkan maxWidth meleset ke atas kanvas (uji emulator 1 Des).
+  const width = c.measureText(text).width;
+  if (width > t.w) {
+    c.translate(x, t.y);
+    c.scale(t.w / width, 1);
+    c.fillText(text, 0, 0);
+  } else c.fillText(text, x, t.y);
   c.restore();
 };
 

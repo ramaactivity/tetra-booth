@@ -21,6 +21,8 @@ const recorder = () => {
     clip: () => {},
     fillRect: (x, y, w, h) => calls.push(`fillRect ${x} ${y} ${w} ${h}`),
     fillText: (t, x, y) => calls.push(`text "${t}" ${x} ${y}`),
+    // 30 px per huruf: "X" muat di kotak 1200, teks panjang dipadatkan (lihat uji di bawah).
+    measureText: (t) => ({ width: t.length * 30 }),
     drawImage: (img: { width: number }, dx, dy, dw, dh) =>
       calls.push(`draw ${img.width}w ${[dx, dy, dw, dh].map((n) => n.toFixed(2)).join(" ")}`),
     getImageData: () => ({ data: new Uint8ClampedArray() }),
@@ -118,6 +120,20 @@ describe("cover & urutan gambar", () => {
     expect(idx('text "X"')).toBeLessThan(idx("draw 100w"));
     expect(idx("draw 100w")).toBeLessThan(idx("draw 900w"));
     expect(idx("draw 900w")).toBeLessThan(idx("draw 1200w"));
+  });
+
+  it("teks lebih lebar dari kotaknya dipadatkan mendatar di titik jangkar, tanpa maxWidth (WebView Android)", () => {
+    const { calls, rc } = recorder();
+    const long = "N".repeat(60); // 1800 px di kotak 1200 → skala 2/3
+    render(
+      spec,
+      { photos: [], assets: { ov: { width: 1200, height: 1800 } }, vars: { event_name: long } },
+      rc,
+    );
+    const i = calls.indexOf(`text "${long}" 0 0`);
+    expect(i).toBeGreaterThan(1);
+    expect(calls.slice(i - 2, i)).toEqual(["translate 600 1700", `scale ${1200 / 1800} 1`]);
+    expect(calls[i + 1]).toBe("restore");
   });
 
   it("overlay digambar di posisi & ukurannya; tanpa posisi = penuh kanvas", () => {
