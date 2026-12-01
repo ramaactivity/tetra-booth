@@ -21,7 +21,7 @@
 2. **Pilih acara** yang ditugaskan ke tablet; unduh frame Mingle & branding sebelum ke venue (offline setelahnya).
 3. **Sambungkan kamera lewat kabel USB.** Aplikasi mendeteksi model, menampilkan label "Teruji Tetra" atau "Didukung, belum diuji", dan memberi panduan mode USB kamera (mis. Sony: PC Remote + USB Power Supply mati; GH5: PC (Tether)).
 4. **Live view menghadap tamu** dengan bingkai frame tampil di atasnya, supaya tamu tahu posisi dan potongannya.
-5. **Jepret** dari tombol shutter kamera (utama) atau tombol di layar (cadangan). Tidak ada hitung mundur.
+5. **Jepret** dari tombol shutter kamera (langsung, tanpa hitung mundur) **atau oleh tamu dari tablet**: Ngaca dulu → hitung mundur (suara bawaan mati) → jepret. Ulang maks. 2× per foto, cetak hanya crew, QR galeri acara live + QR per foto, layar dikunci selama acara (DECISIONS #351).
 6. **Hasil berbingkai** tampil beberapa detik (atur per acara, default 6 detik) dengan **QR besar** ke halaman tamu `/s/{id}` dan **nomor pendek** (mis. `M-127`) untuk mengambil cetakan. Jepretan berikutnya langsung memotong layar hasil.
 7. **Cetak:** fotografer tekan "Cetak" di layar hasil (default) atau mode otomatis per acara. Job dikirim ke meja cetak lewat Wi-Fi lokal; kalau meja cetak belum terlihat, job antre di tablet.
 8. **Simpan lokal dulu, unggah belakangan:** semua foto & sesi aman di tablet; unggah ke cloud saat ada internet, pakai API sinkron booth yang sudah ada.

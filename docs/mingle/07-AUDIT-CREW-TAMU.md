@@ -134,7 +134,16 @@ Semua tetap v4 Lembut (`docs/design/v4/DESIGN.md`); mockup dulu, dinilai Rama, b
 Keunggulan yang dipertahankan (tidak dimiliki pesaing): nomor ambil cetakan + antrean meja cetak, satu acara banyak
 alat (booth + beberapa tablet + galeri/TV yang sama), kamera banyak merek di Android.
 
-## 6. Keputusan yang perlu dari Rama
+## 6. Keputusan Rama (1 Des, DECISIONS #351)
+- Motret dari **shutter kamera** dan dari **tablet**. Ngaca dulu + hitung mundur **hanya** kalau dari tablet; dari shutter
+  langsung jepret.
+- Suara hitung mundur bawaan **mati**, bisa dinyalakan.
+- Ulang maksimal **2× per foto**.
+- Cetak **hanya oleh crew**.
+- Galeri acara **live** selama acara; tablet menampilkan **QR galeri keseluruhan** (`/l/<slug>`) selain QR per foto.
+- **Kunci layar** selama acara, keluar pakai PIN.
+
+## 6a. Pertanyaan awal (sudah dijawab di atas)
 1. Bawaan cara memotret per acara: **Dua-duanya** (tombol kamera + tablet)? Rekomendasi: ya.
 2. Ngaca dulu bawaan: **mati** untuk mingle (tamu biasanya sudah siap) atau 3 detik? Rekomendasi: mati, bisa dinyalakan.
 3. Hitung mundur bawaan **3 detik** dengan suara? Rekomendasi: ya.
