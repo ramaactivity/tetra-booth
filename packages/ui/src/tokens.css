@@ -116,6 +116,13 @@
 .font-black {
   font-weight: 600;
 }
+/* Jembatan #349: tombol utama v2 (pressable + butter) → tombol utama v4: graphite, teks terang, pill. */
+.pressable.bg-butter {
+  background-color: var(--graphite);
+  border-color: transparent;
+  color: #f6f7f3;
+  border-radius: 9999px;
+}
 /* Jembatan #349: angka mono v2 (jam, timer, kode) → sans dengan angka tabular (v4). */
 .font-mono {
   font-family: var(--font-sans);

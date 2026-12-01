@@ -1,14 +1,5 @@
 import { durationText, fileSize, hhmm, parseRun, runElapsedMs, runState } from "@tetra/shared";
-import {
-  CalendarDays,
-  HardDrive,
-  Images,
-  type LucideIcon,
-  Plus,
-  Printer,
-  Radio,
-  ReceiptText,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { unsentByEvent } from "@/lib/booth-health";
 import { eventPhase, ymdWib } from "@/lib/events";
@@ -37,7 +28,7 @@ export type ListParams = {
 };
 
 const DAY = 86_400_000;
-type Stat = { l: string; v: number | string; sub?: string; I: LucideIcon; bg: string };
+type Stat = { l: string; v: number | string; sub?: string };
 const STATUS: Record<Phase, [string, string]> = {
   berlangsung: ["Berlangsung", "bg-mint-soft"],
   mendatang: ["Mendatang", "bg-lavender"],
@@ -234,8 +225,6 @@ export async function EventsList({ mode, sp }: { mode: Mode; sp: ListParams }) {
     sub: sized.length
       ? `laptop · ${sized.length} ${noun}${filtered ? " cocok" : ""}`
       : "belum dilaporkan booth",
-    I: HardDrive,
-    bg: "var(--sky)",
   };
   const live = rows.filter((e) => e.phase === "berlangsung").length;
   const soon = rows.filter((e) => e.event_date > today && e.event_date <= week).length;
@@ -246,48 +235,36 @@ export async function EventsList({ mode, sp }: { mode: Mode; sp: ListParams }) {
             l: `Event ${per}`,
             v: rows.filter((e) => e.event_date.startsWith(month)).length,
             ...(month === thisMonth && { sub: `${soon} dalam 7 hari` }),
-            I: CalendarDays,
-            bg: "var(--lavender)",
           },
-          { l: "Berlangsung sekarang", v: live, I: Radio, bg: "var(--mint-soft)" },
+          { l: "Berlangsung sekarang", v: live },
           {
             l: `Sesi ${per}`,
             v: pm?.sessions ?? 0,
             ...(boothSessions > 0 && { sub: `QR dibuka ${qrPct}` }),
-            I: Images,
-            bg: "var(--peach)",
           },
           {
             l: `Dicetak ${per}`,
             v: pm?.prints ?? 0,
             sub: "lembar",
-            I: Printer,
-            bg: "var(--butter)",
           },
           avgSize,
         ]
       : [
-          { l: "Berlangsung sekarang", v: live, I: Radio, bg: "var(--mint-soft)" },
+          { l: "Berlangsung sekarang", v: live },
           {
             l: `Sesi ${per}`,
             v: pm?.sessions ?? 0,
             sub: `${pm?.active_days ? Math.round(pm.sessions / pm.active_days) : 0}/hari · ${pm?.active_days ?? 0} hari aktif`,
-            I: Images,
-            bg: "var(--peach)",
           },
           {
             l: `Dicetak ${per}`,
             v: pm?.prints ?? 0,
             sub: "lembar",
-            I: Printer,
-            bg: "var(--butter)",
           },
           {
             l: `Transaksi lunas ${per}`,
             v: pm?.paid ?? 0,
             ...(money && { sub: rupiah(pm?.revenue ?? 0) }),
-            I: ReceiptText,
-            bg: "var(--lavender)",
           },
           avgSize,
         ];
@@ -307,7 +284,7 @@ export async function EventsList({ mode, sp }: { mode: Mode; sp: ListParams }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[30px] font-extrabold tracking-[-0.03em]">
+        <h1 className="text-[40px] font-semibold tracking-[-0.025em]">
           {mode === "event" ? "Event" : "Photobox"}
         </h1>
         <Link
@@ -319,28 +296,22 @@ export async function EventsList({ mode, sp }: { mode: Mode; sp: ListParams }) {
         </Link>
       </div>
 
+      {/* Satu pita ringkasan (v4, #349), bukan deretan kartu KPI seragam. */}
       <section
         aria-label={`Ringkasan ${monthName(month)}`}
-        className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+        className="grid grid-cols-2 gap-y-5 rounded-[28px] bg-surface px-7 py-6 shadow-soft md:grid-cols-3 xl:grid-cols-5 xl:divide-x xl:divide-hairline"
       >
         {summary.map((s) => (
-          <div
-            key={s.l}
-            style={{ ["--under" as string]: s.bg }}
-            className="layered rounded-2xl border-[1.5px] border-ink bg-white px-4 py-3.5 [--lb:1.5px] [--lx:4px]"
-          >
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-text-2">
-              <s.I aria-hidden className="size-4 flex-none" strokeWidth={2} />
-              {s.l}
-            </div>
-            <div className="mt-0.5 flex items-baseline gap-1.5">
+          <div key={s.l} className="min-w-0 xl:px-6 xl:first:pl-0 xl:last:pr-0">
+            <div className="truncate text-[13px] text-graphite-2">{s.l}</div>
+            <div className="mt-1 flex items-baseline gap-2">
               <span
                 data-testid={`list-stat-${s.l}`}
-                className="text-[24px] font-extrabold tracking-[-0.03em]"
+                className="text-[32px] leading-none font-semibold tracking-[-0.025em] tabular-nums"
               >
                 {typeof s.v === "number" ? s.v.toLocaleString("id-ID") : s.v}
               </span>
-              {s.sub && <span className="truncate text-xs font-semibold text-text-2">{s.sub}</span>}
+              {s.sub && <span className="truncate text-xs text-graphite-2">{s.sub}</span>}
             </div>
           </div>
         ))}
@@ -349,10 +320,10 @@ export async function EventsList({ mode, sp }: { mode: Mode; sp: ListParams }) {
       {booths.length > 0 && (
         <section
           aria-label={`Per booth ${monthName(month)}`}
-          className="overflow-x-auto rounded-2xl border-[1.5px] border-ink bg-white"
+          className="overflow-x-auto rounded-[28px] bg-surface shadow-soft"
         >
           <table className="w-full min-w-[520px] text-sm tabular-nums">
-            <caption className="px-5 pt-3.5 pb-1 text-left text-[15px] font-extrabold">
+            <caption className="px-7 pt-5 pb-1 text-left text-[15px] font-semibold">
               Per booth · {per}
             </caption>
             <thead>
@@ -379,9 +350,9 @@ export async function EventsList({ mode, sp }: { mode: Mode; sp: ListParams }) {
                 <tr
                   key={b.device_id}
                   data-testid="booth-month"
-                  className="border-t-[1.5px] border-dashed border-line-soft"
+                  className="border-t border-hairline"
                 >
-                  <th scope="row" className="px-5 py-2.5 text-left font-bold">
+                  <th scope="row" className="px-7 py-3 text-left font-medium">
                     {b.name}
                   </th>
                   <td className="px-3 py-2.5 text-right">{b.events.toLocaleString("id-ID")}</td>

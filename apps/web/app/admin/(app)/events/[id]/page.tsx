@@ -9,15 +9,7 @@ import {
   parseRun,
 } from "@tetra/shared";
 
-import {
-  ChevronLeft,
-  CloudUpload,
-  Download,
-  Images,
-  Printer,
-  QrCode,
-  Settings,
-} from "lucide-react";
+import { ChevronLeft, Download, Settings } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -220,15 +212,13 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
   const pct = (n: number) => (total ? `${Math.round((n / total) * 100)}%` : "0%");
   const prints = list.reduce((a, s) => a + s.print_count, 0);
   const stats = [
-    { l: "Total sesi", v: total, x: "", bg: "var(--peach)", I: Images },
-    { l: "Lembar dicetak", v: prints, x: "", bg: "var(--sky)", I: Printer },
-    { l: "QR dibuka", v: opened.size, x: pct(opened.size), bg: "var(--lavender)", I: QrCode },
+    { l: "Total sesi", v: total, x: "" },
+    { l: "Lembar dicetak", v: prints, x: "" },
+    { l: "QR dibuka", v: opened.size, x: pct(opened.size) },
     {
       l: "Terkirim lengkap",
       v: list.filter((s) => s.upload_status === "complete").length,
       x: "",
-      bg: "var(--mint-soft)",
-      I: CloudUpload,
     },
   ];
   const byHour = new Map<number, number>();
@@ -237,9 +227,9 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
   const hours = [...byHour.entries()].sort(([a], [b]) => a - b);
   const peak = Math.max(1, ...byHour.values());
   const funnel = [
-    { l: "Sesi", n: total, c: "var(--sky)" },
-    { l: "QR dibuka", n: opened.size, c: "var(--lavender)" },
-    { l: "Disimpan ke HP", n: saved.size, c: "var(--mint)" },
+    { l: "Sesi", n: total, c: "var(--sage-2)" },
+    { l: "QR dibuka", n: opened.size, c: "var(--blush)" },
+    { l: "Disimpan ke HP", n: saved.size, c: "var(--sage-deep)" },
   ];
 
   const recent = all.slice(0, TILES);
@@ -277,7 +267,7 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
     ),
   );
   const btn =
-    "flex h-10 items-center gap-2 rounded-[11px] border-[1.5px] border-ink px-3.5 text-[13px] font-bold no-underline";
+    "flex h-10 items-center gap-2 rounded-full border-[1.5px] border-ink px-4 text-[13px] font-semibold no-underline";
 
   // Rekap event (#148): booth yang memotret sesi event ini, sesi pertama/terakhir.
   const deviceIds = [...new Set(list.flatMap((s) => (s.device_id ? [s.device_id] : [])))];
@@ -398,7 +388,9 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
             <ChevronLeft aria-hidden className="size-4" strokeWidth={2} />
             {ev.mode === "photobox" ? "Photobox" : "Event"}
           </Link>
-          <h1 className="mt-1 text-[28px] font-extrabold tracking-[-0.03em]">{ev.name}</h1>
+          <h1 className="mt-1 text-[40px] leading-tight font-semibold tracking-[-0.025em]">
+            {ev.name}
+          </h1>
           <p className="mt-2.5 flex items-center gap-2 text-[13px] text-text-3">
             {new Intl.DateTimeFormat("id-ID", {
               day: "numeric",
@@ -407,7 +399,7 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
               timeZone: "UTC",
             }).format(new Date(`${ev.event_date}T00:00:00Z`))}
             {ev.location ? ` · ${ev.location}` : ""}
-            <span className="rounded-lg border-[1.5px] border-ink bg-sky px-2.5 py-0.5 text-xs font-bold">
+            <span className="rounded-full bg-press px-3 py-0.5 text-xs font-medium">
               {ev.mode === "photobox" ? "Photobox" : "Event"}
             </span>
           </p>
@@ -584,37 +576,26 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
 
       <GuestCamSection db={db} orgId={orgId} ev={ev} canEdit={role !== "crew"} />
 
-      <div className="flex items-center gap-3">
-        <h2 className="text-lg font-extrabold tracking-[-0.02em]">Booth</h2>
-        <span className="flex-1 border-t-[1.5px] border-dashed border-ink" />
-      </div>
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <h2 className="mt-2 text-[24px] font-semibold tracking-[-0.015em]">Booth</h2>
+      {/* Satu pita angka (v4, #349), bukan deretan kartu KPI seragam. */}
+      <div className="grid grid-cols-2 gap-y-5 rounded-[28px] bg-surface px-7 py-6 shadow-soft xl:grid-cols-4 xl:divide-x xl:divide-hairline">
         {stats.map((s) => (
-          <div
-            key={s.l}
-            style={{ ["--under" as string]: s.bg }}
-            className="layered rounded-2xl border-[1.5px] border-ink bg-white px-[18px] py-4 [--lb:1.5px] [--lx:5px]"
-          >
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-text-2">
-                <s.I aria-hidden className="size-4 flex-none" strokeWidth={2} />
-                {s.l}
-              </div>
-              <div
-                className="mt-0.5 text-[26px] font-extrabold tracking-[-0.03em]"
-                data-testid={`stat-${s.l}`}
-              >
-                {s.v} <span className="text-[13px] font-bold text-text-3">{s.x}</span>
-              </div>
+          <div key={s.l} className="min-w-0 xl:px-6 xl:first:pl-0 xl:last:pr-0">
+            <div className="text-[13px] text-graphite-2">{s.l}</div>
+            <div
+              className="mt-1 text-[32px] leading-none font-semibold tracking-[-0.025em] tabular-nums"
+              data-testid={`stat-${s.l}`}
+            >
+              {s.v} <span className="text-[13px] font-medium text-graphite-2">{s.x}</span>
             </div>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.45fr_1fr]">
-        <section className="flex min-h-[260px] flex-col rounded-2xl border-[1.5px] border-ink bg-white px-5 py-[18px]">
+        <section className="flex min-h-[260px] flex-col rounded-[28px] bg-surface px-7 py-6 shadow-soft">
           <div className="flex justify-between">
-            <span className="text-[15px] font-extrabold">Sesi per jam</span>
+            <span className="text-[15px] font-semibold">Sesi per jam</span>
             {hours.length > 0 && (
               <span className="font-mono text-xs text-text-2">
                 puncak {String(hours.find(([, n]) => n === peak)?.[0]).padStart(2, "0")}.00 · {peak}{" "}
@@ -622,15 +603,15 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
               </span>
             )}
           </div>
-          <div className="flex flex-1 items-end gap-3.5 border-b-[1.5px] border-ink pt-4">
+          <div className="flex flex-1 items-end gap-3.5 border-b border-hairline pt-4">
             {hours.map(([h, n]) => (
               <div key={h} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                <span className="font-mono text-[11px]">{n}</span>
+                <span className="text-[11px] tabular-nums">{n}</span>
                 <div
-                  className="w-full rounded-t-lg border-[1.5px] border-b-0 border-ink"
+                  className="w-full rounded-t-[10px]"
                   style={{
                     height: `${(n / peak) * 100}%`,
-                    background: n === peak ? "var(--mint)" : "var(--sky)",
+                    background: n === peak ? "var(--sage-deep)" : "var(--sage-2)",
                   }}
                 />
               </div>
@@ -644,20 +625,20 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
             ))}
           </div>
         </section>
-        <section className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-ink bg-white px-5 py-[18px]">
-          <div className="text-[15px] font-extrabold">Sesi → QR dibuka → Disimpan</div>
+        <section className="flex flex-col gap-4 rounded-[28px] bg-surface px-7 py-6 shadow-soft">
+          <div className="text-[15px] font-semibold">Sesi → QR dibuka → Disimpan</div>
           {funnel.map((f) => (
             <div key={f.l} className="flex flex-col gap-[5px]">
-              <div className="flex justify-between text-xs font-semibold">
+              <div className="flex justify-between text-xs font-medium">
                 <span>{f.l}</span>
                 <span className="font-mono">
                   {f.n}
                   {f.l !== "Sesi" ? ` · ${pct(f.n)}` : ""}
                 </span>
               </div>
-              <div className="h-3.5 overflow-hidden rounded-[7px] border-[1.5px] border-ink">
+              <div className="h-2.5 overflow-hidden rounded-full bg-press">
                 <div
-                  className="h-full border-r-[1.5px] border-ink"
+                  className="h-full rounded-full"
                   style={{ width: total ? `${(f.n / total) * 100}%` : "0%", background: f.c }}
                 />
               </div>
@@ -667,7 +648,7 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-[15px] font-extrabold">
+        <h2 className="text-[24px] font-semibold tracking-[-0.015em]">
           Sesi {all.length > TILES ? `(${TILES} terbaru dari ${all.length})` : ""}
           {all.length > total && (
             <span className="ml-2 text-xs font-semibold text-text-2">
