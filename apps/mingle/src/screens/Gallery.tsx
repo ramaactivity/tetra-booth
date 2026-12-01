@@ -1,0 +1,334 @@
+import { files } from "@tetra/platform-capacitor";
+import { QrCode } from "@tetra/ui";
+import { ArrowLeft, CircleAlert, Copy, Printer, QrCode as QrIcon, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MingleEvent } from "../bundle";
+import { copy } from "../copy";
+import { type PrintState, sessionPrint } from "../desk";
+import {
+  galleryPaths,
+  listSessions,
+  piecePath,
+  printJobs,
+  requestPrint,
+  requestReprint,
+  type SessionManifest,
+} from "../sessions";
+import { Tri } from "../ui";
+import { GUEST_BASE, Result } from "./Result";
+
+const t = copy.gallery;
+type Shot = { m: SessionManifest; print: PrintState };
+
+/** URL gambar per path file data aplikasi (server lokal Capacitor), di-cache: file sesi tidak berubah. */
+const srcCache = new Map<string, Promise<string>>();
+export const src = (path: string) => {
+  const hit = srcCache.get(path);
+  if (hit) return hit;
+  const p = files.src(path);
+  srcCache.set(path, p);
+  return p;
+};
+
+export function Pic({ path, className = "" }: { path: string; className?: string }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    let live = true;
+    void src(path).then((u) => live && setUrl(u));
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  return url ? <img src={url} alt="" draggable={false} className={className} /> : null;
+}
+
+const WIB = { timeZone: "Asia/Jakarta" } as const;
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", ...WIB });
+const hourOf = (iso: string) => `${clock(iso).slice(0, 2)}.00`;
+
+/**
+ * Galeri seragam (#355, mockup `docs/design/galeri-v4/galeri-padu.html` G4/G5): satu galeri untuk tamu dan crew.
+ * Grid sama besar 3 kolom, satu kartu per sesi = foto asli pertama; saklar jam melompat ke jam itu (tanpa
+ * pengelompokan). Ketuk kartu = layar hasil versi galeri: foto asli, Foto | Cetakan, QR sesi, Cetak lagi tanpa batas.
+ */
+export function Gallery({
+  event,
+  print,
+  publicUrl,
+  onBack,
+  onPrinted,
+}: {
+  event: MingleEvent;
+  /** Paket dengan cetak (#353): tanpa cetak = tanpa tombol Cetak lagi. */
+  print: boolean;
+  /** Galeri semua foto acara `/l/{slug}`; null = galeri publik belum aktif. */
+  publicUrl: string | null;
+  onBack: () => void;
+  /** Cetak diantrekan: App menyuruh meja cetak mengirim sekarang. */
+  onPrinted: () => void;
+}) {
+  const [shots, setShots] = useState<Shot[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [qr, setQr] = useState(false);
+  const [hour, setHour] = useState<string | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+
+  // Dibaca ulang tiap 5 dtk: sesi baru dan hasil cetak datang dari belakang layar.
+  const load = useCallback(async () => {
+    const list = (await listSessions(event.id)).filter((m) => !m.open);
+    setShots(await Promise.all(list.map(async (m) => ({ m, print: await sessionPrint(m) }))));
+  }, [event.id]);
+  useEffect(() => {
+    void load();
+    const id = setInterval(() => void load(), 5000);
+    return () => clearInterval(id);
+  }, [load]);
+
+  const hours = useMemo(() => {
+    const out: [string, number][] = [];
+    for (const s of shots) {
+      const h = hourOf(s.m.createdAt);
+      const last = out.at(-1);
+      if (last?.[0] === h) last[1]++;
+      else out.push([h, 1]);
+    }
+    return out;
+  }, [shots]);
+
+  const jump = (h: string | null) => {
+    setHour(h);
+    const box = grid.current;
+    const el = h ? box?.querySelector<HTMLElement>(`[data-hour="${h}"]`) : null;
+    box?.scrollTo({ top: el ? el.offsetTop - box.offsetTop : 0, behavior: "smooth" });
+  };
+
+  const shot = shots.find((s) => s.m.id === open);
+  if (shot)
+    return (
+      <Detail
+        key={shot.m.id}
+        shot={shot}
+        event={event}
+        print={print}
+        onBack={() => setOpen(null)}
+        onReprint={async () => {
+          // Belum pernah dicetak = cetakan pertama (job = id sesi); sesudahnya tiap tekan = job cetak lagi baru.
+          await (shot.m.print === "queued" ? requestReprint(shot.m) : requestPrint(shot.m.id));
+          onPrinted();
+          await load();
+        }}
+      />
+    );
+
+  const chip = (on: boolean) =>
+    `flex h-12 items-center gap-2 rounded-full px-[18px] text-lg font-semibold transition-[background-color,box-shadow] duration-200 ${
+      on ? "bg-surface text-graphite shadow-soft" : "text-graphite-2"
+    }`;
+  return (
+    <section
+      className="absolute inset-0 bg-canvas text-graphite tabular-nums"
+      data-screen="gallery"
+    >
+      <div className="absolute top-10 right-10 left-10 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-[72px] items-center gap-3 rounded-full bg-surface pr-7 pl-6 text-[22px] font-semibold shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+        >
+          <ArrowLeft size={24} />
+          {t.back}
+        </button>
+        {publicUrl && (
+          <button
+            type="button"
+            onClick={() => setQr(true)}
+            className="flex h-[72px] items-center gap-3 rounded-full bg-graphite pr-8 pl-6 text-[22px] font-semibold text-[#f6f7f3] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+          >
+            <QrIcon size={24} />
+            {t.all}
+          </button>
+        )}
+      </div>
+
+      <div className="absolute top-[124px] right-10 left-10 flex h-[60px] items-center gap-5">
+        <h1 className="min-w-0 truncate text-[40px] font-semibold tracking-[-0.04em]">
+          {event.name}
+        </h1>
+        <span className="flex-none text-[22px] font-medium whitespace-nowrap text-graphite-2">
+          {t.count(shots.length)}
+        </span>
+        <Tri className="flex-none" />
+        <span className="flex-1" />
+        {hours.length > 1 && (
+          <div className="flex flex-none gap-1 rounded-full bg-press p-1.5">
+            <button type="button" onClick={() => jump(null)} className={chip(hour === null)}>
+              {t.allHours}
+              <small className="text-lg font-medium text-graphite-2">{shots.length}</small>
+            </button>
+            {hours.slice(0, 4).map(([h, n]) => (
+              <button key={h} type="button" onClick={() => jump(h)} className={chip(hour === h)}>
+                {h}
+                <small className="text-lg font-medium text-graphite-2">{n}</small>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {shots.length === 0 ? (
+        <p className="absolute top-[212px] right-10 bottom-10 left-10 grid place-items-center rounded-[32px] bg-surface text-xl font-medium text-graphite-2 shadow-soft">
+          {t.empty}
+        </p>
+      ) : (
+        <div
+          ref={grid}
+          className="absolute top-[212px] right-0 bottom-0 left-0 grid grid-cols-3 content-start gap-5 overflow-y-auto px-10 pb-10"
+        >
+          {shots.map((s, k) => {
+            const h = hourOf(s.m.createdAt);
+            const firstOfHour = k === 0 || hourOf(shots[k - 1]?.m.createdAt ?? "") !== h;
+            return (
+              <button
+                key={s.m.id}
+                type="button"
+                data-hour={firstOfHour ? h : undefined}
+                onClick={() => setOpen(s.m.id)}
+                className="relative rounded-[26px] bg-surface p-2.5 text-left shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.98]"
+              >
+                <span className="block aspect-[3/2] overflow-hidden rounded-[18px] bg-press">
+                  <Pic
+                    path={galleryPaths(s.m).thumb}
+                    className="size-full object-cover object-[50%_30%]"
+                  />
+                </span>
+                <span className="flex items-center justify-between px-2 pt-2.5 pb-1">
+                  <b className="text-2xl font-semibold">{clock(s.m.createdAt)}</b>
+                  <span className="flex items-center gap-2 text-lg font-medium text-graphite-2">
+                    <Copy size={19} />
+                    {t.photos(s.m.shots)}
+                  </span>
+                </span>
+                {s.print.kind === "failed" && (
+                  <span className="absolute top-5 right-5 flex h-9 items-center gap-1.5 rounded-full bg-blush-soft pr-3.5 pl-2.5 text-base font-semibold text-blush-deep shadow-over">
+                    <CircleAlert size={18} />
+                    {t.failed}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {qr && publicUrl && (
+        <div className="absolute inset-0 grid place-items-center bg-graphite/55">
+          <div className="grid w-[600px] justify-items-center gap-4 rounded-[40px] bg-surface px-10 pt-9 pb-8 text-center shadow-float">
+            <b className="text-[32px] font-semibold tracking-[-0.03em]">{t.allTitle}</b>
+            <p className="text-lg font-medium text-graphite-2">{t.allSub}</p>
+            <QrCode url={publicUrl} size={300} />
+            <button
+              type="button"
+              onClick={() => setQr(false)}
+              className="mt-2 flex h-16 items-center gap-2.5 rounded-full bg-canvas pr-7 pl-6 text-lg font-semibold active:scale-[0.97]"
+            >
+              <X size={21} />
+              {t.close}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Detail sesi = layar hasil M13 tanpa hitung mundur & Ulang; panel kanan = QR sesi + Cetak lagi (#355). */
+function Detail({
+  shot,
+  event,
+  print,
+  onBack,
+  onReprint,
+}: {
+  shot: Shot;
+  event: MingleEvent;
+  print: boolean;
+  onBack: () => void;
+  onReprint: () => Promise<void>;
+}) {
+  const [urls, setUrls] = useState<{ photos: string[]; piece: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const p = galleryPaths(shot.m);
+    void Promise.all([Promise.all(p.photos.map(src)), piecePath(shot.m.id).then(src)]).then(
+      ([photos, piece]) => live && setUrls({ photos, piece }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [shot.m]);
+
+  const p = shot.print;
+  const status =
+    p.kind === "done"
+      ? t.done(printJobs(shot.m).length)
+      : p.kind === "failed"
+        ? t.failedSub(p.error)
+        : p.kind === "sent"
+          ? t.sent
+          : p.kind === "waiting"
+            ? t.waiting
+            : t.pickup;
+  if (!urls) return <section className="absolute inset-0 bg-canvas" />;
+  return (
+    <Result
+      sessionId={shot.m.id}
+      pieceUrl={urls.piece}
+      layout={event.layout}
+      photos={urls.photos}
+      start={0}
+      panel={
+        <div className="absolute top-8 right-8 bottom-8 left-[968px] flex flex-col items-center rounded-[32px] bg-surface px-6 pt-6 pb-6 text-center shadow-soft">
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex h-14 items-center gap-2.5 self-start rounded-full pr-6 pl-5 text-lg font-semibold shadow-[inset_0_0_0_2px_var(--hairline)] active:scale-[0.97]"
+          >
+            <ArrowLeft size={21} />
+            {t.backGrid}
+          </button>
+          <h1 className="mt-6 text-2xl leading-[1.25] font-semibold tracking-[-0.025em]">
+            {t.scanSession}
+          </h1>
+          <div className="mt-4">
+            <QrCode url={`${GUEST_BASE}${shot.m.id}`} size={196} />
+          </div>
+          {print && (
+            <>
+              <span className="mt-6 h-px w-full bg-hairline" />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setBusy(true);
+                  void onReprint().finally(() => setBusy(false));
+                }}
+                data-testid="gallery-reprint"
+                className="mt-6 flex h-[72px] items-center gap-3 rounded-full bg-canvas px-8 text-[21px] font-semibold transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-50"
+              >
+                <Printer size={22} />
+                {shot.m.print === "queued" ? t.reprint : t.print}
+              </button>
+              <p
+                className={`mt-3 text-base font-medium ${p.kind === "failed" ? "text-blush-deep" : "text-graphite-2"}`}
+              >
+                {status}
+              </p>
+            </>
+          )}
+        </div>
+      }
+    />
+  );
+}

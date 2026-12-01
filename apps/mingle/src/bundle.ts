@@ -76,6 +76,8 @@ export type MingleEvent = {
   settings: MingleSettings;
   /** Jatah Ulang per foto di layar hasil (setelan acara `retakeMax`, #351). */
   retakeMax: number;
+  /** Galeri semua foto acara `/l/{slug}` bila galeri publik aktif (#199); null = belum aktif. */
+  publicUrl: string | null;
   images: Record<string, ImageBitmap>;
   ctx: RenderContext;
 };
@@ -99,6 +101,7 @@ export async function loadMingleEvent(id: string): Promise<MingleEvent> {
     layout: bundle.mingleLayout ?? bundle.stageLayout ?? bundle.layout,
     settings: bundle.settings.mingle,
     retakeMax: bundle.settings.retakeMax,
+    publicUrl: ev.slug && ev.publicGallery ? `https://booth.tetraphoto.com/l/${ev.slug}` : null,
     images: ev.render?.images ?? {},
     ctx: { createCanvas: cpuCanvas, fontFamily: (fontId) => fonts[fontId] ?? "Geist Variable" },
   };

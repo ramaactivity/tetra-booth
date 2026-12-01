@@ -10,6 +10,7 @@ import { Camera } from "./screens/Camera";
 import { Crew } from "./screens/Crew";
 import { Desk } from "./screens/Desk";
 import { Events } from "./screens/Events";
+import { Gallery } from "./screens/Gallery";
 import { Live } from "./screens/Live";
 import { Pair } from "./screens/Pair";
 import { Result } from "./screens/Result";
@@ -54,6 +55,7 @@ type Screen =
       retake?: Retake;
     }
   | { name: "crew"; device: PairResponse; event: MingleEvent; info: CameraInfo }
+  | { name: "gallery"; device: PairResponse; event: MingleEvent; info: CameraInfo }
   | {
       name: "result";
       device: PairResponse;
@@ -305,6 +307,16 @@ export function App() {
           }}
           onShoot={() => void camera.capture().then(shoot)}
           onCrew={() => setScreen({ ...screen, name: "crew" })}
+          onGallery={() => setScreen({ ...screen, name: "gallery" })}
+        />
+      )}
+      {screen.name === "gallery" && (
+        <Gallery
+          event={screen.event}
+          print={printOn}
+          publicUrl={screen.event.publicUrl}
+          onBack={() => setScreen({ ...screen, name: "live" })}
+          onPrinted={() => printer.current?.kick()}
         />
       )}
       {screen.name === "crew" && (
@@ -319,6 +331,7 @@ export function App() {
           onEvents={() => setScreen({ name: "events", device: screen.device })}
           onDesk={() => setScreen({ name: "desk", device: screen.device })}
           onReprint={() => printer.current?.kick()}
+          onGallery={() => setScreen({ ...screen, name: "gallery" })}
           print={printOn}
           onPrint={(on) => {
             setPrintOn(on);

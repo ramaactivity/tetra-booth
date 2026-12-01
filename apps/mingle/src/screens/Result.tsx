@@ -1,7 +1,7 @@
 import type { LayoutSpec } from "@tetra/shared";
 import { QrCode } from "@tetra/ui";
 import { ArrowLeft, ArrowRight, Camera, Check, Hand, Printer, RotateCcw } from "lucide-react";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 
 const t = copy.result;
@@ -21,14 +21,15 @@ export function Result({
   pieceUrl,
   layout,
   photos,
-  used,
-  retakeMax,
+  used = [],
+  retakeMax = 0,
   start,
   seconds,
   print,
   onPrint,
   onRetake,
   onDone,
+  panel,
 }: {
   sessionId: string;
   pieceUrl: string;
@@ -36,24 +37,29 @@ export function Result({
   /** Object URL foto asli, urut slot. */
   photos: string[];
   /** Ulang foto yang sudah dipakai per foto. */
-  used: number[];
-  retakeMax: number;
+  used?: number[];
+  retakeMax?: number;
   start: number;
-  seconds: number;
+  /** Tanpa `seconds` = tanpa hitung mundur (detail galeri, #355). */
+  seconds?: number;
   /** Paket dengan cetak (#353): off = soft file saja (tanpa tombol), queued = sudah ditekan / cetak otomatis. */
-  print: "off" | "ready" | "queued";
-  onPrint: () => void;
-  onRetake: (index: number) => void;
-  onDone: () => void;
+  print?: "off" | "ready" | "queued";
+  onPrint?: () => void;
+  /** Tanpa `onRetake` = tanpa tombol Ulang (galeri). */
+  onRetake?: (index: number) => void;
+  onDone?: () => void;
+  /** Panel kanan pengganti (detail galeri); kotak foto & baris bawah tetap sama dengan layar hasil. */
+  panel?: ReactNode;
 }) {
   const [view, setView] = useState<"photo" | "print">("photo");
   const [i, setI] = useState(Math.min(start, photos.length - 1));
-  const [left, setLeft] = useState(seconds);
+  const [left, setLeft] = useState(seconds ?? 0);
   useEffect(() => {
-    if (left <= 0) return onDone();
+    if (!seconds) return;
+    if (left <= 0) return onDone?.();
     const id = setTimeout(() => setLeft((s) => s - 1), 1000);
     return () => clearTimeout(id);
-  }, [left, onDone]);
+  }, [left, seconds, onDone]);
 
   const n = photos.length;
   const multi = n > 1;
@@ -87,7 +93,7 @@ export function Result({
       className="absolute inset-0 bg-canvas text-graphite tabular-nums"
       data-screen="result"
       // Tamu masih melihat-lihat: hitungan mundur mulai lagi.
-      onPointerDownCapture={() => setLeft(seconds)}
+      onPointerDownCapture={seconds ? () => setLeft(seconds) : undefined}
     >
       <div className="absolute top-8 left-8 h-[608px] w-[912px] overflow-hidden rounded-[32px] bg-press shadow-float">
         {view === "photo" ? (
@@ -193,7 +199,7 @@ export function Result({
               </span>
             )}
             <span className="flex-1" />
-            {retakeMax > 0 && (
+            {onRetake && retakeMax > 0 && (
               <button
                 type="button"
                 disabled={!canRetake}
@@ -223,60 +229,62 @@ export function Result({
         )}
       </div>
 
-      <div className="absolute top-8 right-8 bottom-8 left-[968px] flex flex-col items-center rounded-[32px] bg-surface px-6 pt-[30px] pb-6 text-center shadow-soft">
-        <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.025em]">{t.scan}</h1>
-        <div className="mt-[22px]">
-          <QrCode url={`${GUEST_BASE}${sessionId}`} size={228} />
-        </div>
-        {print === "ready" && (
+      {panel ?? (
+        <div className="absolute top-8 right-8 bottom-8 left-[968px] flex flex-col items-center rounded-[32px] bg-surface px-6 pt-[30px] pb-6 text-center shadow-soft">
+          <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.025em]">{t.scan}</h1>
+          <div className="mt-[22px]">
+            <QrCode url={`${GUEST_BASE}${sessionId}`} size={228} />
+          </div>
+          {print === "ready" && (
+            <button
+              type="button"
+              onClick={onPrint}
+              data-testid="result-print-btn"
+              className="mt-6 flex h-[72px] w-full items-center justify-center gap-3 rounded-full bg-canvas text-[21px] font-semibold text-graphite transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+            >
+              <Printer size={22} />
+              {t.printBtn}
+            </button>
+          )}
+          {print === "queued" && (
+            <p className="mt-6 flex h-[72px] w-full items-center justify-center gap-2.5 rounded-full bg-sage text-lg font-semibold text-graphite">
+              <Check size={21} strokeWidth={2.6} className="text-sage-deep" />
+              {t.printed}
+            </p>
+          )}
+          <span className="flex-1" />
+          <span className="mb-5 h-px w-full bg-hairline" />
           <button
             type="button"
-            onClick={onPrint}
-            data-testid="result-print-btn"
-            className="mt-6 flex h-[72px] w-full items-center justify-center gap-3 rounded-full bg-canvas text-[21px] font-semibold text-graphite transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+            onClick={onDone}
+            className="flex h-24 w-full items-center justify-between rounded-full bg-graphite pr-3 pl-[30px] text-[28px] font-semibold text-[#f6f7f3] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
           >
-            <Printer size={22} />
-            {t.printBtn}
+            {t.done}
+            <span
+              role="timer"
+              aria-label={t.back(left)}
+              className="relative grid size-[72px] place-items-center rounded-full bg-sage text-[28px] text-graphite"
+            >
+              <svg viewBox="0 0 36 36" className="absolute inset-[5px] -rotate-90" aria-hidden>
+                <circle cx="18" cy="18" r={R} fill="none" stroke="#C3DACB" strokeWidth="1.6" />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r={R}
+                  fill="none"
+                  stroke="var(--sage-deep)"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeDasharray={RING}
+                  strokeDashoffset={RING * (1 - left / (seconds || 1))}
+                  className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+                />
+              </svg>
+              {left}
+            </span>
           </button>
-        )}
-        {print === "queued" && (
-          <p className="mt-6 flex h-[72px] w-full items-center justify-center gap-2.5 rounded-full bg-sage text-lg font-semibold text-graphite">
-            <Check size={21} strokeWidth={2.6} className="text-sage-deep" />
-            {t.printed}
-          </p>
-        )}
-        <span className="flex-1" />
-        <span className="mb-5 h-px w-full bg-hairline" />
-        <button
-          type="button"
-          onClick={onDone}
-          className="flex h-24 w-full items-center justify-between rounded-full bg-graphite pr-3 pl-[30px] text-[28px] font-semibold text-[#f6f7f3] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
-        >
-          {t.done}
-          <span
-            role="timer"
-            aria-label={t.back(left)}
-            className="relative grid size-[72px] place-items-center rounded-full bg-sage text-[28px] text-graphite"
-          >
-            <svg viewBox="0 0 36 36" className="absolute inset-[5px] -rotate-90" aria-hidden>
-              <circle cx="18" cy="18" r={R} fill="none" stroke="#C3DACB" strokeWidth="1.6" />
-              <circle
-                cx="18"
-                cy="18"
-                r={R}
-                fill="none"
-                stroke="var(--sage-deep)"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeDasharray={RING}
-                strokeDashoffset={RING * (1 - left / seconds)}
-                className="transition-[stroke-dashoffset] duration-1000 ease-linear"
-              />
-            </svg>
-            {left}
-          </span>
-        </button>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -130,14 +130,18 @@ export const piecePath = async (id: string) =>
     : `${dir(id)}/strip.jpg`;
 
 /**
- * Gambar untuk galeri mode crew: `thumb` = foto kecil (aset unggah 300 px), `photo` = foto 2400 px, `sheet` = desain
- * tegak. Sebelum aset unggah dibuat (15 s pertama) jatuh ke file asli.
+ * Gambar galeri (#355): `thumb` = foto asli pertama ukuran kartu (aset unggah 960 px), `photos` = semua foto sesi
+ * (aset 2400 px), `sheet` = desain berbingkai. Sebelum aset unggah dibuat (setelah tamu Selesai) jatuh ke file asli.
  */
 export function galleryPaths(m: SessionManifest) {
-  const asset = (kind: string) => m.assets?.find((a) => a.kind === kind)?.path;
+  const asset = (kind: string, idx: number) =>
+    m.assets?.find((a) => a.kind === kind && a.idx === idx)?.path;
   return {
-    thumb: asset("thumb_original") ?? `${dir(m.id)}/piece.jpg`,
-    photo: asset("original") ?? `${dir(m.id)}/original.jpg`,
+    thumb: asset("thumb_original", 1) ?? originalPath(m.id, 0),
+    photos: Array.from(
+      { length: m.shots },
+      (_, i) => asset("original", i + 1) ?? originalPath(m.id, i),
+    ),
     sheet: `${dir(m.id)}/piece.jpg`,
   };
 }

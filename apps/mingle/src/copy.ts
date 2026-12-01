@@ -141,6 +141,7 @@ export const copy = {
     composing: "Menyusun fotomu…",
     shotOf: (n: number, of: number) => `Foto ${n} dari ${of}`,
     retakeOf: (n: number) => `Ulang foto ${n}`,
+    gallery: "Galeri foto",
     cancel: "Batal",
     lost: "Kamera terlepas. Colok lagi kabelnya.",
     desk: {
@@ -194,6 +195,12 @@ export const copy = {
       offline: (n: number) => `${n} foto belum terunggah, tablet offline`,
     },
     switchEvent: "Ganti acara",
+    gallery: {
+      title: "Galeri foto",
+      sub: (n: number) =>
+        `${n} sesi. Riwayat foto, QR, dan Cetak lagi ada di galeri, sama dengan yang dilihat tamu.`,
+      open: "Buka galeri",
+    },
     printPkg: {
       title: "Cetak di layar hasil",
       on: "Nyala · paket cetak",
@@ -242,6 +249,28 @@ export const copy = {
       notUploaded: "Belum terunggah ke galeri tamu.",
       reprints: (n: number) => `Dicetak lagi ${n} kali.`,
     },
+  },
+  /** Galeri seragam tamu & crew (#355, mockup `docs/design/galeri-v4/galeri-padu.html` G4/G5). */
+  gallery: {
+    back: "Kembali ke kamera",
+    all: "Semua foto acara",
+    allTitle: "Semua foto acara ini",
+    allSub: "Scan untuk membuka galeri semua foto di HP.",
+    close: "Tutup",
+    count: (n: number) => `${n} sesi · ketuk fotomu`,
+    allHours: "Semua",
+    photos: (n: number) => `${n} foto`,
+    failed: "Gagal cetak",
+    empty: "Belum ada foto. Foto pertama muncul di sini setelah tamu selesai.",
+    backGrid: "Semua foto",
+    scanSession: "Scan untuk simpan foto sesi ini",
+    print: "Cetak",
+    reprint: "Cetak lagi",
+    pickup: "Ambil di meja cetak",
+    waiting: "Menunggu meja cetak",
+    sent: "Dikirim ke meja cetak",
+    done: (n: number) => `Sudah dicetak ${n} lembar`,
+    failedSub: (e: string | null) => (e ? `Gagal cetak: ${e}` : "Gagal cetak. Tekan Cetak lagi."),
   },
   result: {
     scan: "Scan untuk simpan semua fotomu",

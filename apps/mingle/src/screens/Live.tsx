@@ -73,6 +73,7 @@ export function Live({
   onCancel,
   onShoot,
   onCrew,
+  onGallery,
 }: {
   camera: MingleCamera;
   info: CameraInfo;
@@ -90,6 +91,8 @@ export function Live({
   onCancel: () => void;
   onShoot: () => void;
   onCrew: () => void;
+  /** Tumpukan foto terakhir = galeri tamu & crew (#355). */
+  onGallery: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const battery = useBattery();
@@ -227,11 +230,11 @@ export function Live({
       </div>
 
       {recent.length > 0 && !shot && (
-        // Ketuk tumpukan foto = mode crew (riwayat & cetak lagi, M07; masukan Rama 30 Nov).
+        // Ketuk tumpukan foto = galeri seragam tamu & crew (#355).
         <button
           type="button"
-          aria-label={t.crew}
-          onClick={onCrew}
+          aria-label={t.gallery}
+          onClick={onGallery}
           className="absolute right-[72px] bottom-10 h-[120px] w-[150px]"
         >
           {recent

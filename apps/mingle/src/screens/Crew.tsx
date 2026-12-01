@@ -1,23 +1,15 @@
-import { files } from "@tetra/platform-capacitor";
-import { QrCode } from "@tetra/ui";
 import {
   ArrowLeft,
   ArrowLeftRight,
   Camera as CameraIcon,
-  ChevronLeft,
   ChevronRight,
-  CircleAlert,
   CircleCheck,
-  Clock,
   CloudUpload,
   Delete,
   Download,
   Info,
   Lock,
-  Maximize2,
   Printer,
-  QrCode as QrIcon,
-  X,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { MingleEvent } from "../bundle";
@@ -41,79 +33,13 @@ import {
   type UpdateCheck,
 } from "../update";
 import type { UploadState } from "../upload";
-import { GUEST_BASE } from "./Result";
+import { Pic } from "./Gallery";
 
 const t = copy.crew;
 
-/** Mode crew = state machine kecil: PIN → riwayat → detail foto (mockup v4 M07a–c). */
-/** `full` = foto layar penuh untuk ditunjukkan ke tamu (tetap saat pindah foto). */
-type View =
-  | { name: "pin" }
-  | { name: "home" }
-  | { name: "shot"; id: string; full: boolean; kind: "photo" | "sheet" };
+/** Mode crew = PIN → setelan tablet & acara (M07). Riwayat foto pindah ke galeri seragam tamu & crew (#355). */
+type View = { name: "pin" } | { name: "home" };
 type Shot = { m: SessionManifest; print: PrintState };
-
-type Kind = "photo" | "sheet";
-type Filter = "all" | "unprinted" | "failed";
-
-/** URL gambar galeri per path (server lokal Capacitor), di-cache: file sesi tidak berubah setelah ditulis. */
-const srcCache = new Map<string, Promise<string>>();
-const src = (path: string) => {
-  const hit = srcCache.get(path);
-  if (hit) return hit;
-  const p = files.src(path);
-  srcCache.set(path, p);
-  return p;
-};
-
-/** `<img>` dari path file data aplikasi. */
-function Pic({
-  path,
-  className = "",
-  alt = "",
-}: {
-  path: string;
-  className?: string;
-  alt?: string;
-}) {
-  const [url, setUrl] = useState("");
-  useEffect(() => {
-    let live = true;
-    void src(path).then((u) => live && setUrl(u));
-    return () => {
-      live = false;
-    };
-  }, [path]);
-  return url ? <img src={url} alt={alt} draggable={false} className={className} /> : null;
-}
-
-const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jakarta",
-  });
-
-/** Lencana status di pojok foto riwayat: hanya yang perlu dilihat crew (belum dicetak = tanpa lencana). */
-function Badge({ p }: { p: PrintState }) {
-  if (p.kind === "none") return null;
-  if (p.kind === "failed")
-    return (
-      <span className="absolute top-2.5 right-2.5 inline-flex h-8 items-center gap-1.5 rounded-full bg-blush-soft pr-3 pl-2 text-sm font-semibold text-blush-deep shadow-over">
-        <CircleAlert size={17} />
-        {t.chip.failed}
-      </span>
-    );
-  return (
-    <span
-      role="img"
-      aria-label={t.chip[p.kind]}
-      className={`absolute top-2.5 right-2.5 grid size-8 place-items-center rounded-full shadow-over ${p.kind === "done" ? "bg-sage text-sage-deep" : "bg-surface text-graphite-2"}`}
-    >
-      {p.kind === "done" ? <Printer size={17} /> : <Clock size={17} />}
-    </span>
-  );
-}
 
 export function Crew({
   device,
@@ -126,6 +52,7 @@ export function Crew({
   onEvents,
   onDesk,
   onReprint,
+  onGallery,
   print,
   onPrint,
 }: {
@@ -140,13 +67,13 @@ export function Crew({
   onDesk: () => void;
   /** Cetak lagi diantrekan: App menyuruh meja cetak mengirim sekarang. */
   onReprint: () => void;
+  onGallery: () => void;
   /** Tombol Cetak di layar hasil (paket dengan cetak, #353); crew boleh mengubah di tablet ini. */
   print: boolean;
   onPrint: (on: boolean) => void;
 }) {
   const [view, setView] = useState<View>({ name: "pin" });
   const [shots, setShots] = useState<Shot[]>([]);
-  const [filter, setFilter] = useState<Filter>("all");
 
   // Riwayat dibaca ulang tiap 5 dtk selama mode crew terbuka: hasil cetak datang dari meja cetak di belakang layar.
   const load = useCallback(async () => {
@@ -168,7 +95,6 @@ export function Crew({
   };
 
   const failed = shots.filter((s) => s.print.kind === "failed");
-  const unprinted = shots.filter((s) => s.print.kind === "none");
   const deskName = desk.target?.name ?? null;
   const first = failed[0];
   // Masalah yang menunggu crew tampil juga sebelum PIN (M07a).
@@ -205,40 +131,6 @@ export function Crew({
       />
     );
 
-  const list = filter === "failed" ? failed : filter === "unprinted" ? unprinted : shots;
-
-  if (view.name === "shot") {
-    const i = list.findIndex((x) => x.m.id === view.id);
-    const s = list[i];
-    if (!s) return null;
-    // Riwayat urut terbaru dulu: kiri = lebih baru, kanan = lebih lama (masukan Rama 30 Nov).
-    const go = (d: number) => {
-      const n = list[i + d];
-      return n ? () => setView({ ...view, id: n.m.id }) : undefined;
-    };
-    return (
-      <Detail
-        key={s.m.id}
-        shot={s}
-        pos={`${i + 1} / ${list.length}`}
-        deskName={deskName}
-        kind={view.kind}
-        full={view.full}
-        onKind={(kind) => setView({ ...view, kind })}
-        onFull={(full) => setView({ ...view, full })}
-        onPrev={go(-1)}
-        onNext={go(1)}
-        onBack={() => setView({ name: "home" })}
-        onReprint={() => void reprint(s.m)}
-      />
-    );
-  }
-
-  const tabs: [Filter, string, number][] = [
-    ["all", t.filter.all, shots.length],
-    ["unprinted", t.filter.unprinted, unprinted.length],
-    ["failed", t.filter.failed, failed.length],
-  ];
   return (
     <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="crew">
       <TopBar device={device} />
@@ -313,52 +205,34 @@ export function Crew({
         </Btn>
       </aside>
 
-      <div className="absolute top-[80px] right-8 bottom-[116px] left-[376px] flex flex-col">
-        {problem && <div className="pb-3">{problem}</div>}
-        <div role="tablist" className="flex items-center gap-2 pb-3">
-          {tabs
-            .filter(([k, , n]) => k !== "failed" || n > 0)
-            .map(([k, label, n]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={filter === k}
-                onClick={() => setFilter(k)}
-                className={`inline-flex h-12 items-center gap-2 rounded-full pr-4 pl-5 text-base font-semibold transition-colors duration-150 ${filter === k ? "bg-graphite text-[#f6f7f3]" : "bg-surface text-graphite shadow-soft"}`}
-              >
-                {label}
-                <span
-                  className={`min-w-7 rounded-full px-2 py-0.5 text-center text-sm ${filter === k ? "bg-[#f6f7f3]/15" : k === "failed" ? "bg-blush-soft text-blush-deep" : "bg-canvas text-graphite-2"}`}
-                >
-                  {n}
+      <div className="absolute top-[80px] right-8 bottom-[116px] left-[376px] flex flex-col gap-3">
+        {problem}
+        <button
+          type="button"
+          onClick={onGallery}
+          className="flex flex-1 flex-col items-start justify-end gap-2 rounded-[36px] bg-surface p-7 text-left shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.99]"
+        >
+          {shots.length > 0 && (
+            <span className="mb-4 grid w-full grid-cols-3 gap-3">
+              {shots.slice(0, 3).map((s) => (
+                <span key={s.m.id} className="aspect-[3/2] overflow-hidden rounded-[18px] bg-press">
+                  <Pic
+                    path={galleryPaths(s.m).thumb}
+                    className="size-full object-cover object-[50%_30%]"
+                  />
                 </span>
-              </button>
-            ))}
-          <span className="ml-auto text-[15px] font-medium text-graphite-2">{t.newest}</span>
-        </div>
-        {list.length === 0 ? (
-          <p className="grid flex-1 place-items-center rounded-[36px] bg-surface text-lg font-medium text-graphite-2 shadow-soft">
-            {shots.length ? t.emptyFilter : t.empty}
-          </p>
-        ) : (
-          <div className="-m-1 grid min-h-0 grid-cols-3 content-start gap-3 overflow-y-auto p-1 pb-4">
-            {list.map((s) => (
-              <button
-                type="button"
-                key={s.m.id}
-                onClick={() => setView({ name: "shot", id: s.m.id, full: false, kind: "photo" })}
-                className={`relative block aspect-[3/2] overflow-hidden rounded-[22px] bg-hairline text-left shadow-soft transition-transform duration-150 active:scale-[0.98] ${s.print.kind === "failed" ? "ring-[3px] ring-blush-deep" : ""}`}
-              >
-                <Pic path={galleryPaths(s.m).thumb} className="size-full object-cover" />
-                <span className="absolute bottom-2.5 left-2.5 rounded-full bg-surface px-3 py-1 text-[15px] font-semibold tracking-[-0.01em] shadow-over">
-                  {s.m.pickupCode}
-                </span>
-                <Badge p={s.print} />
-              </button>
-            ))}
-          </div>
-        )}
+              ))}
+            </span>
+          )}
+          <b className="text-[32px] font-semibold tracking-[-0.03em]">{t.gallery.title}</b>
+          <span className="max-w-[560px] text-lg font-medium text-graphite-2">
+            {t.gallery.sub(shots.length)}
+          </span>
+          <span className="mt-4 flex h-14 items-center gap-2.5 rounded-full bg-graphite pr-6 pl-7 text-lg font-semibold text-[#f6f7f3]">
+            {t.gallery.open}
+            <ChevronRight size={21} />
+          </span>
+        </button>
       </div>
 
       <Btn
@@ -475,241 +349,6 @@ function Row({
   );
 }
 
-/** Pilihan Foto | Cetakan (segmen pill). */
-function KindSwitch({
-  kind,
-  onKind,
-  dark,
-}: {
-  kind: Kind;
-  onKind: (k: Kind) => void;
-  dark?: boolean;
-}) {
-  return (
-    <div
-      role="tablist"
-      className={`inline-flex h-14 items-center gap-1 rounded-full p-1.5 shadow-over ${dark ? "bg-[#2c3135]" : "bg-surface"}`}
-    >
-      {(["photo", "sheet"] as const).map((k) => (
-        <button
-          key={k}
-          type="button"
-          role="tab"
-          aria-selected={kind === k}
-          onClick={() => onKind(k)}
-          className={`h-11 rounded-full px-5 text-base font-semibold transition-colors duration-150 ${
-            kind === k
-              ? dark
-                ? "bg-[#f6f7f3] text-graphite"
-                : "bg-graphite text-[#f6f7f3]"
-              : dark
-                ? "text-[#c9ccc7]"
-                : "text-graphite-2"
-          }`}
-        >
-          {t.kind[k]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Detail({
-  shot,
-  pos,
-  deskName,
-  kind,
-  full,
-  onKind,
-  onFull,
-  onPrev,
-  onNext,
-  onBack,
-  onReprint,
-}: {
-  shot: Shot;
-  pos: string;
-  deskName: string | null;
-  kind: Kind;
-  full: boolean;
-  onKind: (k: Kind) => void;
-  onFull: (full: boolean) => void;
-  /** Foto lebih baru / lebih lama; undefined di ujung riwayat. */
-  onPrev: (() => void) | undefined;
-  onNext: (() => void) | undefined;
-  onBack: () => void;
-  onReprint: () => void;
-}) {
-  const [qr, setQr] = useState(false);
-  const { m, print } = shot;
-  const paths = galleryPaths(m);
-  const path = kind === "photo" ? paths.photo : paths.sheet;
-  // Geser jari kiri/kanan pindah foto (layar penuh & panggung detail).
-  const [x0, setX0] = useState<number | null>(null);
-  const swipe = {
-    onPointerDown: (e: React.PointerEvent) => setX0(e.clientX),
-    onPointerUp: (e: React.PointerEvent) => {
-      if (x0 === null) return;
-      const dx = e.clientX - x0;
-      setX0(null);
-      if (dx > 60) onPrev?.();
-      else if (dx < -60) onNext?.();
-      else if (!full) onFull(true);
-    },
-  };
-  // Tombol di atas panggung tidak ikut dihitung sebagai ketuk/geser panggung.
-  const stop = {
-    onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
-    onPointerUp: (e: React.PointerEvent) => e.stopPropagation(),
-  };
-  const arrows = (dark: boolean) =>
-    [
-      { on: onPrev, icon: <ChevronLeft size={30} />, side: "left-4", label: t.prev },
-      { on: onNext, icon: <ChevronRight size={30} />, side: "right-4", label: t.next },
-    ].map((b) => (
-      <button
-        key={b.side}
-        type="button"
-        aria-label={b.label}
-        disabled={!b.on}
-        onClick={b.on}
-        {...stop}
-        className={`absolute top-1/2 ${b.side} grid size-16 -translate-y-1/2 place-items-center rounded-full shadow-over transition-transform duration-150 active:scale-[0.94] disabled:opacity-0 ${dark ? "bg-[#2c3135] text-[#f6f7f3]" : "bg-surface text-graphite"}`}
-      >
-        {b.icon}
-      </button>
-    ));
-
-  if (full)
-    return (
-      <section className="absolute inset-0 bg-[#141618] select-none" data-screen="crew-full">
-        <div className="absolute inset-0 grid place-items-center px-24 py-20" {...swipe}>
-          <Pic
-            path={path}
-            className={`max-h-[640px] max-w-[1088px] object-contain ${kind === "sheet" ? "rounded-md bg-print" : "rounded-lg"}`}
-          />
-        </div>
-        {arrows(true)}
-        <div className="absolute inset-x-6 top-5 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => onFull(false)}
-            className="inline-flex h-14 items-center gap-2.5 rounded-full bg-[#2c3135] pr-6 pl-5 text-lg font-semibold text-[#f6f7f3] shadow-over active:scale-[0.97]"
-          >
-            <X size={21} />
-            {t.close}
-          </button>
-          <span className="rounded-full bg-[#2c3135] px-5 py-2.5 text-lg font-semibold text-[#f6f7f3] tabular-nums shadow-over">
-            {m.pickupCode} · {pos}
-          </span>
-          <KindSwitch kind={kind} onKind={onKind} dark />
-        </div>
-      </section>
-    );
-
-  const fact =
-    print.kind === "failed"
-      ? t.fact.failed(print.error)
-      : print.kind === "waiting"
-        ? t.fact.waiting(deskName)
-        : print.kind === "sent"
-          ? t.fact.sent(deskName ?? "meja cetak")
-          : print.kind === "done"
-            ? t.fact.done
-            : t.fact.none;
-  return (
-    <section
-      className="absolute inset-0 bg-canvas text-graphite tabular-nums"
-      data-screen="crew-shot"
-    >
-      <Btn icon={<ArrowLeft size={21} />} onClick={onBack} className="absolute top-[22px] left-8">
-        {t.toHistory}
-      </Btn>
-      <div className="absolute top-[22px] left-[396px]">
-        <KindSwitch kind={kind} onKind={onKind} />
-      </div>
-      <div
-        className="absolute top-[100px] bottom-8 left-8 grid w-[848px] place-items-center overflow-hidden rounded-[36px] bg-[#141618] select-none"
-        {...swipe}
-      >
-        <Pic
-          path={path}
-          className={`max-h-[620px] max-w-[808px] object-contain ${kind === "sheet" ? "rounded-md bg-print" : "rounded-lg"}`}
-        />
-        {arrows(true)}
-        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-[#2c3135] px-4 py-1.5 text-[15px] font-semibold text-[#f6f7f3] tabular-nums">
-          {pos}
-        </span>
-        <button
-          type="button"
-          aria-label={t.zoom}
-          onClick={() => onFull(true)}
-          {...stop}
-          className="absolute top-4 right-4 grid size-14 place-items-center rounded-full bg-[#2c3135] text-[#f6f7f3] shadow-over active:scale-[0.94]"
-        >
-          <Maximize2 size={22} />
-        </button>
-      </div>
-      <div className="absolute top-[100px] right-8 bottom-8 left-[904px] flex flex-col gap-3">
-        {qr ? (
-          <div className="grid justify-items-center gap-3 rounded-[32px] bg-surface px-5 pt-5 pb-6 shadow-soft">
-            <p className="text-xl font-semibold tracking-[-0.02em]">{copy.result.scan}</p>
-            <QrCode url={`${GUEST_BASE}${m.id}`} size={248} />
-            <p className="text-[15px] font-medium text-graphite-2">
-              {t.pickup} {m.pickupCode}
-            </p>
-          </div>
-        ) : (
-          <div className="rounded-[32px] bg-surface px-6 pt-5 pb-6 shadow-soft">
-            <small className="block text-[15px] font-medium text-graphite-2">{t.pickup}</small>
-            <b className="mt-0.5 block text-[52px] leading-[1.05] font-semibold tracking-[-0.035em]">
-              {m.pickupCode}
-            </b>
-            <p className="mt-1 text-[15px] font-medium text-graphite-2">
-              {t.taken(time(m.createdAt))}
-            </p>
-            <div className="mt-4 grid gap-2.5 border-t border-hairline pt-4">
-              <Fact
-                bad={print.kind === "failed"}
-                icon={print.kind === "failed" ? <CircleAlert size={20} /> : <Printer size={20} />}
-              >
-                {fact}
-              </Fact>
-              <Fact icon={m.uploaded ? <CircleCheck size={20} /> : <CloudUpload size={20} />}>
-                {m.uploaded ? t.fact.uploaded : t.fact.notUploaded}
-              </Fact>
-              {m.reprints > 0 && (
-                <Fact icon={<Info size={20} />}>{t.fact.reprints(m.reprints)}</Fact>
-              )}
-            </div>
-          </div>
-        )}
-        <Btn
-          icon={<QrIcon size={21} />}
-          onClick={() => setQr((x) => !x)}
-          className="justify-center"
-        >
-          {qr ? t.hideQr : t.showQr}
-        </Btn>
-        <span className="flex-1" />
-        <Btn primary knob={<Printer size={22} />} onClick={onReprint} className="w-full">
-          {m.print === "queued" ? t.reprint : copy.result.print}
-        </Btn>
-      </div>
-    </section>
-  );
-}
-
-function Fact({ icon, bad, children }: { icon: ReactNode; bad?: boolean; children: ReactNode }) {
-  return (
-    <p className="grid grid-cols-[22px_1fr] items-start gap-2.5 text-[17px] leading-[1.4] font-medium text-graphite-2">
-      <span className={`mt-px ${bad ? "text-blush-deep" : "text-sage-deep"}`}>{icon}</span>
-      <span>{children}</span>
-    </p>
-  );
-}
-
-/** M07a: PIN 4 angka (buat sekali), atau kode darurat 6 angka dari admin. */
 function Pin({
   device,
   deviceToken,
