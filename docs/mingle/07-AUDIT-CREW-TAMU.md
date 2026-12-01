@@ -195,6 +195,10 @@ Rama (putaran 3): konsep mulai sesuai tapi nilainya turun 1; angka di slot menut
 **tombol Ulang foto ini di bawah foto**, dan **chip Foto | Cetakan** di kiri atas untuk pindah ke tampilan cetak
 (ketuk foto di cetakan → kembali ke galeri di foto itu). Tanpa angka di atas wajah. Jatah ulang habis = tombol pudar
 dengan keterangan "jatah habis".
+Putaran 4 naik 1,5 poin; masukan Rama: ruang kosong penting tapi di M12 terasa aneh (tidak padu), dan **jangan ada
+latar gelap**. Putaran 5 = `m13-hasil-padu.html`: tiga blok saja — kotak foto tetap 912×608 (latar abu lembut, chip
+Foto | Cetakan di dalamnya, ukuran sama di kedua tampilan sehingga tidak bergeser), baris bawah (posisi + Ulang foto
+ini), dan satu panel kanan setinggi layar (QR di atas, Selesai di bawah). Ulang dan Selesai sejajar satu garis.
 
 ### Aturan tampilan (dipakai kode tahap B)
 - Bentuk cetakan ditentukan dari kanvas layout: landscape → cetakan selebar panggung; portrait/strip → cetakan setinggi
