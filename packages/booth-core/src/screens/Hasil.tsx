@@ -274,7 +274,9 @@ export function Hasil({
       </div>
 
       <aside className="absolute top-10 right-10 bottom-10 left-[1370px] flex flex-col items-center rounded-[40px] bg-surface px-10 pt-12 pb-10 text-center shadow-soft">
-        <h2 className="text-[40px] leading-[1.15] font-semibold tracking-[-0.015em] text-balance">{t.qr}</h2>
+        <h2 className="text-[40px] leading-[1.15] font-semibold tracking-[-0.015em] text-balance">
+          {t.qr}
+        </h2>
         <div className="mt-6">
           <QrCode url={qrUrl} size={260} />
         </div>
