@@ -170,7 +170,6 @@ export function Live({
     return () => void camera.stopLiveView();
   }, [camera]);
 
-  const corner = "absolute size-[38px] border-surface/90 drop-shadow-[0_1px_2px_rgb(0_0_0/0.25)]";
   const stat =
     "absolute top-[34px] flex h-11 items-center gap-4 rounded-full bg-graphite px-4 text-sm font-semibold whitespace-nowrap text-[#f6f7f3] shadow-over";
   return (
@@ -181,18 +180,6 @@ export function Live({
       <canvas ref={ref} width={1280} height={800} className="absolute inset-0 size-full" />
       {/* Di bawah semua kontrol: gelapnya hanya menutup gambar kamera, bukan tombol. */}
       <CropBox layout={event.layout} idx={slotIdx} />
-      <span
-        className={`${corner} top-[18px] left-10 rounded-tl-xl border-t-[3px] border-l-[3px]`}
-      />
-      <span
-        className={`${corner} top-[18px] right-10 rounded-tr-xl border-t-[3px] border-r-[3px]`}
-      />
-      <span
-        className={`${corner} bottom-[18px] left-10 rounded-bl-xl border-b-[3px] border-l-[3px]`}
-      />
-      <span
-        className={`${corner} right-10 bottom-[18px] rounded-br-xl border-r-[3px] border-b-[3px]`}
-      />
 
       {test && !shot && (
         <div
@@ -209,7 +196,7 @@ export function Live({
         <button
           type="button"
           onClick={onEndTest}
-          className="absolute bottom-10 left-10 z-10 flex h-16 items-center gap-2.5 rounded-full bg-surface pr-6 pl-[18px] text-[19px] font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+          className="absolute bottom-6 left-6 z-10 flex h-16 items-center gap-2.5 rounded-full bg-surface pr-6 pl-[18px] text-[19px] font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
         >
           <X size={22} />
           {t.endTest}
@@ -236,11 +223,11 @@ export function Live({
         type="button"
         aria-label={t.crew}
         onClick={onCrew}
-        className="absolute top-6 left-[72px] grid size-16 place-items-center rounded-full bg-surface text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+        className="absolute top-6 left-6 grid size-16 place-items-center rounded-full bg-surface text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
       >
         <UserCog size={24} />
       </button>
-      <span className={`${stat} left-[146px]`}>
+      <span className={`${stat} left-[100px]`}>
         <span className="flex max-w-[180px] items-center gap-1.5">
           <CameraIcon size={16} className="flex-none" />
           <span className="truncate">{info.model}</span>
@@ -256,7 +243,7 @@ export function Live({
 
       {/* Antrean unggah & cetak di kanan: strip kiri tetap pendek supaya tidak menabrak spanduk tamu di tengah. */}
       {(upload.pending > 0 || desk.target || desk.pending > 0) && (
-        <span className={`${stat} right-[72px]`}>
+        <span className={`${stat} right-6`}>
           {upload.pending > 0 && (
             <span className="flex items-center gap-1.5">
               {upload.error ? <CloudOff size={16} /> : <CloudUpload size={16} />}
@@ -289,7 +276,7 @@ export function Live({
             cancelFlow();
             if (shot) onCancel();
           }}
-          className="absolute bottom-[54px] left-10 z-10 flex h-[60px] items-center gap-2.5 rounded-full bg-surface pr-[22px] pl-4 text-lg font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+          className="absolute bottom-6 left-6 z-10 flex h-[60px] items-center gap-2.5 rounded-full bg-surface pr-[22px] pl-4 text-lg font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
         >
           <X size={22} />
           {t.cancel}
@@ -299,7 +286,7 @@ export function Live({
       {/* Kecil di pojok (masukan Rama 30 Nov di Pad 6): stiker besar menutupi wajah tamu di live view. */}
       <div
         hidden={!!shot || test || !!phase}
-        className="absolute bottom-10 left-[72px] rounded-[26px] bg-surface pt-3.5 pr-[22px] pb-4 pl-5 text-graphite shadow-over"
+        className="absolute bottom-6 left-6 rounded-[26px] bg-surface pt-3.5 pr-[22px] pb-4 pl-5 text-graphite shadow-over"
       >
         {event.tagline && (
           <small className="block text-[13px] font-semibold text-graphite-2">{event.tagline}</small>
@@ -321,7 +308,7 @@ export function Live({
           type="button"
           aria-label={t.gallery}
           onClick={onGallery}
-          className="absolute right-[72px] bottom-10 h-[120px] w-[150px]"
+          className="absolute right-6 bottom-6 h-[120px] w-[150px]"
         >
           {recent
             .slice(0, 3)
@@ -381,7 +368,7 @@ export function Live({
         aria-label={t.shoot}
         onClick={startFlow}
         disabled={composing || !!phase}
-        className="absolute top-1/2 right-[30px] grid size-[92px] -translate-y-1/2 place-items-center rounded-full bg-surface shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-60"
+        className="absolute top-1/2 right-6 grid size-[92px] -translate-y-1/2 place-items-center rounded-full bg-surface shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-60"
       >
         <span className="size-[66px] rounded-full bg-graphite shadow-[inset_0_0_0_4px_var(--graphite),inset_0_0_0_7px_var(--surface)]" />
       </button>
@@ -496,7 +483,7 @@ function MiniMap({
   const W = 84;
   return (
     // Satu kolom, rata tengah vertikal di kiri; slot belum terisi = kotak tembus pandang bergaris (bukan warna solid).
-    <div className="absolute top-1/2 left-10 z-10 grid -translate-y-1/2 justify-items-center gap-2.5">
+    <div className="absolute top-1/2 left-6 z-10 grid -translate-y-1/2 justify-items-center gap-2.5">
       {layout.slots.map((s, i) => {
         const url = i === idx ? undefined : filled[i];
         // Bentuk tiap kotak ikut bentuk slot (tegak / mendatar), tingginya dibatasi supaya 4 slot tetap muat.
