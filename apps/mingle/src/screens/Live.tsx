@@ -1,4 +1,4 @@
-import { ArrowUp, Camera as CameraIcon, RotateCcw, UserCog, X } from "lucide-react";
+import { ArrowUp, Camera as CameraIcon, RotateCcw, SwitchCamera, UserCog, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
 import type { MingleCamera } from "../camera";
@@ -31,6 +31,7 @@ export function Live({
   look,
   quiet,
   rotate,
+  onFlip,
 }: {
   camera: MingleCamera;
   event: MingleEvent;
@@ -57,12 +58,17 @@ export function Live({
   quiet: boolean;
   /** Mode portrait: putaran gambar live view searah jarum jam (kamera dipasang tegak, #353). */
   rotate: 0 | 90 | 270;
+  /** Kamera tablet (#363): tukar depan ↔ belakang seperti aplikasi kamera bawaan; tanpa = DSLR. */
+  onFlip?: (() => void) | undefined;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const portrait = usePortrait();
   const { W, H } = screenSize(portrait);
   // Kamera tegak hanya berlaku saat layar memang tegak (layar belum berputar = gambar belum diputar).
   const rot = portrait ? rotate : 0;
+  // Rasio gambar kamera setelah diputar (DSLR 3:2, kamera tablet 4:3) untuk kotak potong slot.
+  const [camRatio, setCamRatio] = useState(portrait ? 2 / 3 : 3 / 2);
+  const ratioRef = useRef(camRatio);
 
   // Alur tablet: tombol di layar → Ngaca dulu (foto pertama sesi saja) → hitung mundur → jepret. Rana kamera tidak
   // lewat sini (langsung jepret, diatur App). Frame > 1 slot: hitung mundur berikutnya jalan sendiri (mockup M08j).
@@ -120,6 +126,10 @@ export function Live({
       // Isi penuh layar (cover), sama seperti potongan bingkai cetak 3:2 di layar 16:10. Mode portrait: gambar
       // kamera yang dipasang tegak diputar dulu (live view kamera selalu mendatar).
       const [fw, fh] = rot ? [height, width] : [width, height];
+      if (Math.abs(fw / fh - ratioRef.current) > 0.01) {
+        ratioRef.current = fw / fh;
+        setCamRatio(fw / fh);
+      }
       const s = Math.max(c.width / fw, c.height / fh);
       g.save();
       g.translate(c.width / 2, c.height / 2);
@@ -135,9 +145,15 @@ export function Live({
       className="absolute inset-0 overflow-hidden bg-graphite tabular-nums"
       data-screen="live"
     >
-      <canvas key={W} ref={ref} width={W} height={H} className="absolute inset-0 size-full" />
+      {/* Elemen kanvas tetap saat layar berputar (tanpa key): live view terus menggambar ke ukuran barunya. */}
+      <canvas
+        ref={ref}
+        width={W}
+        height={H}
+        className={`absolute inset-0 size-full ${camera.mirror ? "-scale-x-100" : ""}`}
+      />
       {/* Di bawah semua kontrol: gelapnya hanya menutup gambar kamera, bukan tombol. */}
-      <CropBox layout={event.layout} idx={slotIdx} portrait={portrait} />
+      <CropBox layout={event.layout} idx={slotIdx} portrait={portrait} cam={camRatio} />
       {/* Teks acara di bawah kontrol (gradasinya hanya menggelapkan gambar kamera); disembunyikan saat sesi berjalan,
           Ngaca dulu / hitung mundur, mode tes, dan acara dijeda. */}
       <div
@@ -260,6 +276,16 @@ export function Live({
         </span>
       )}
 
+      {onFlip && !shot && !phase && !composing && (
+        <button
+          type="button"
+          aria-label={t.flip}
+          onClick={onFlip}
+          className="absolute top-[calc(50%+76px)] right-[38px] grid size-16 place-items-center rounded-full bg-[#23272b]/35 text-[#fcfcfa] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+        >
+          <SwitchCamera size={26} />
+        </button>
+      )}
       <button
         type="button"
         aria-label={t.shoot}
@@ -342,15 +368,18 @@ function CropBox({
   layout,
   idx,
   portrait,
+  cam,
 }: {
   layout: MingleEvent["layout"];
   idx: number;
   portrait: boolean;
+  /** Rasio gambar kamera (lebar/tinggi) seperti tampil di layar. */
+  cam: number;
 }) {
   const s = layout.slots[Math.min(idx, layout.slots.length - 1)];
   if (!s) return null;
   const { W, H } = screenSize(portrait);
-  const box = cropBox(s.w / s.h, portrait ? 2 / 3 : 3 / 2, W, H);
+  const box = cropBox(s.w / s.h, cam, W, H);
   if (!box) return null;
   return (
     <div

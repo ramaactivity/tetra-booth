@@ -4,7 +4,7 @@ import { kv } from "@tetra/platform-capacitor";
 import { PairResponse, printPaper } from "@tetra/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadMingleEvent, type MingleEvent, renderStrip, uprightPortrait } from "./bundle";
-import { type CameraInfo, createCamera } from "./camera";
+import { type CameraInfo, type CameraSource, createCameraFor } from "./camera";
 import { type DeskState, startDesk } from "./desk";
 import { setPortrait } from "./kiosk";
 import {
@@ -87,7 +87,12 @@ type Screen =
 
 export function App() {
   const [screen, setScreen] = useState<Screen>({ name: "boot" });
-  const camera = useMemo(() => createCamera(), []);
+  // Sumber foto per tablet (#363): DSLR lewat USB atau kamera bawaan tablet belakang / depan.
+  const [source, setSourceState] = useState<CameraSource>("dslr");
+  const camera = useMemo(() => createCameraFor(source), [source]);
+  const sourceRef = useRef(source);
+  sourceRef.current = source;
+  useEffect(() => () => camera.close?.(), [camera]);
   /** Tombol galeri di live view: foto pertama sesi terakhir saja (bukan desain berbingkai/tumpukan, masukan Rama 1 Des). */
   const [recent, setRecent] = useState<{ id: string; url: string }[]>([]);
   const [_count, setCount] = useState(0);
@@ -154,6 +159,8 @@ export function App() {
 
   useEffect(() => {
     void (async () => {
+      const src = await kv.get("cameraSource");
+      if (src === "back" || src === "front") setSourceState(src);
       const saved = PairResponse.safeParse(JSON.parse((await kv.get("device")) ?? "null"));
       setScreen(saved.success ? { name: "events", device: saved.data } : { name: "pair" });
     })();
@@ -199,9 +206,11 @@ export function App() {
     async (raw: Blob) => {
       let s = screenRef.current;
       if (s.name !== "live" && s.name !== "result") return;
-      // Mode portrait: kamera tegak biasanya menandai putaran lewat EXIF; foto yang tetap mendatar diputar di sini.
+      // Mode portrait: DSLR tegak biasanya menandai putaran lewat EXIF; foto yang tetap mendatar diputar di sini.
+      // Kamera tablet sudah mengikuti arah layar (sama dengan live view-nya), jadi tidak diputar.
       const o = ovRef.current;
       const photo =
+        sourceRef.current === "dslr" &&
         (o.orientation ?? s.event.settings.orientation) === "portrait"
           ? await uprightPortrait(raw, o.camRotate ?? 90)
           : raw;
@@ -312,6 +321,22 @@ export function App() {
     [],
   );
 
+  const setSource = (src: CameraSource) => {
+    setSourceState(src);
+    void kv.set("cameraSource", src);
+    // DSLR butuh langkah kabel/USB lagi; kamera tablet langsung jalan di layar yang sama.
+    if (src === "dslr" && screen.name === "crew")
+      setScreen({ name: "camera", device: screen.device, event: screen.event });
+  };
+  // Ganti depan/belakang dari Backstage: nama kamera di Backstage ikut diperbarui.
+  useEffect(() => {
+    if (source === "dslr") return;
+    void camera
+      .connect(() => {})
+      .then((info) => setScreen((s) => ("info" in s ? { ...s, info } : s)))
+      .catch(() => {});
+  }, [camera, source]);
+
   return (
     <Stage design={MINGLE_CANVAS}>
       {screen.name === "pair" && (
@@ -354,6 +379,8 @@ export function App() {
       {screen.name === "camera" && (
         <Camera
           camera={camera}
+          source={source}
+          onSource={setSource}
           device={screen.device.name}
           onReady={onReady}
           onBack={() => setScreen({ name: "events", device: screen.device })}
@@ -401,7 +428,14 @@ export function App() {
           }}
           filled={(screen.retake?.shots ?? screen.draft ?? []).map((s) => s.url)}
           look={eff(screen.event).look}
-          rotate={eff(screen.event).orientation === "portrait" ? eff(screen.event).camRotate : 0}
+          onFlip={
+            source === "dslr" ? undefined : () => setSource(source === "back" ? "front" : "back")
+          }
+          rotate={
+            source === "dslr" && eff(screen.event).orientation === "portrait"
+              ? eff(screen.event).camRotate
+              : 0
+          }
           quiet={ask || run.state === "paused"}
           test={test}
           onEndTest={() => {
@@ -452,6 +486,8 @@ export function App() {
           event={screen.event}
           info={screen.info}
           camera={camera}
+          source={source}
+          onSource={setSource}
           upload={upload}
           desk={desk}
           run={run}

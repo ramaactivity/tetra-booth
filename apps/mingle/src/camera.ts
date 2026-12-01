@@ -3,7 +3,7 @@ import type { LiveFrame } from "@tetra/booth-core";
 
 export type CameraBrand = "sony" | "canon" | "lumix" | "nikon" | "fuji";
 export type CameraInfo = {
-  brand: CameraBrand;
+  brand: CameraBrand | "tablet";
   model: string;
   /** Sudah lolos matriks uji 05-KAMERA. */
   tested: boolean;
@@ -26,7 +26,14 @@ export interface MingleCamera {
   capture(): Promise<Blob>;
   /** Kamera terlepas (kabel dicabut); kembalikan fungsi pelepas. */
   onLost(cb: () => void): () => void;
+  /** Pratinjau dicerminkan seperti selfie (kamera depan tablet); foto yang disimpan tidak dicerminkan. */
+  mirror?: boolean;
+  /** Lepas kamera saat sumber foto diganti. */
+  close?(): void;
 }
+
+/** Sumber foto per tablet (#363): kamera DSLR lewat USB, atau kamera bawaan tablet belakang / depan. */
+export type CameraSource = "dslr" | "back" | "front";
 
 /**
  * Kamera simulasi untuk browser, emulator, dan uji otomatis tanpa hardware. Rana fisik ditiru dengan tombol
@@ -205,3 +212,84 @@ export const createCamera = (): MingleCamera =>
   Capacitor.getPlatform() === "android" && import.meta.env.VITE_CAMERA !== "sim"
     ? createNativeCamera()
     : createSimulatedCamera();
+
+/**
+ * Kamera bawaan tablet (#363, mockup M20) lewat getUserMedia, pola `booth-core/camera/webcam.ts`: foto = frame video
+ * (takePhoto Chromium lambat, W-010). Tidak ada tombol rana fisik: tamu memotret dari tombol layar. Di layar tegak
+ * Android sudah memberi gambar tegak, jadi tidak perlu diputar seperti DSLR.
+ */
+export function createTabletCamera(face: "back" | "front"): MingleCamera {
+  let stream: MediaStream | null = null;
+  let video: HTMLVideoElement | null = null;
+  let opening: Promise<void> | null = null;
+  let raf = 0;
+  const lost = new Set<() => void>();
+  const open = () =>
+    (opening ??= (async () => {
+      const s = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: face === "front" ? "user" : "environment" },
+          width: { ideal: 2560 },
+          height: { ideal: 1920 },
+        },
+      });
+      const v = document.createElement("video");
+      v.muted = true;
+      v.playsInline = true;
+      v.srcObject = s;
+      await v.play();
+      s.getVideoTracks()[0]?.addEventListener("ended", () => {
+        for (const cb of lost) cb();
+      });
+      stream = s;
+      video = v;
+    })().catch((e: unknown) => {
+      opening = null;
+      throw e;
+    }));
+  const model = face === "front" ? "Kamera depan tablet" : "Kamera belakang tablet";
+  return {
+    mirror: face === "front",
+    async connect() {
+      await open();
+      return { brand: "tablet", model, tested: true };
+    },
+    async startLiveView(onFrame) {
+      await open();
+      cancelAnimationFrame(raf);
+      const loop = () => {
+        const v = video;
+        if (v?.videoWidth) onFrame({ source: v, width: v.videoWidth, height: v.videoHeight });
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    },
+    async stopLiveView() {
+      cancelAnimationFrame(raf);
+    },
+    onShutter: () => () => {},
+    async capture() {
+      await open();
+      const v = video;
+      if (!v?.videoWidth) throw new Error("kamera tablet belum siap");
+      const c = new OffscreenCanvas(v.videoWidth, v.videoHeight);
+      c.getContext("2d")?.drawImage(v, 0, 0);
+      return c.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+    },
+    onLost(cb) {
+      lost.add(cb);
+      return () => lost.delete(cb);
+    },
+    close() {
+      cancelAnimationFrame(raf);
+      for (const tr of stream?.getTracks() ?? []) tr.stop();
+      stream = null;
+      video = null;
+      opening = null;
+    },
+  };
+}
+
+export const createCameraFor = (source: CameraSource): MingleCamera =>
+  source === "dslr" ? createCamera() : createTabletCamera(source);

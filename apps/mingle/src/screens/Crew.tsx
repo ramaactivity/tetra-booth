@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
-import type { CameraInfo, MingleCamera } from "../camera";
+import type { CameraInfo, CameraSource, MingleCamera } from "../camera";
 import { copy } from "../copy";
 import { hasPin, setPin, verifyPin } from "../crew";
 import { type DeskState, type PrintState, sessionPrint } from "../desk";
@@ -257,6 +257,8 @@ export function Crew({
   event,
   info,
   camera,
+  source,
+  onSource,
   upload,
   desk,
   run,
@@ -278,6 +280,9 @@ export function Crew({
   event: MingleEvent;
   info: CameraInfo;
   camera: MingleCamera;
+  /** Sumber foto (#363): DSLR atau kamera tablet belakang / depan. */
+  source: CameraSource;
+  onSource: (s: CameraSource) => void;
   upload: UploadState;
   desk: DeskState;
   run: Run;
@@ -417,8 +422,10 @@ export function Crew({
           info={info}
           last={shots[0]?.m.createdAt}
           photos={photos}
-          rotate={settings.orientation === "portrait" ? settings.camRotate : 0}
+          rotate={source === "dslr" && settings.orientation === "portrait" ? settings.camRotate : 0}
           onRotate={(camRotate) => onOverrides({ ...overrides, camRotate })}
+          source={source}
+          onSource={onSource}
         />
       );
     if (page === "desk")
@@ -1260,6 +1267,8 @@ function CamPage({
   photos,
   rotate,
   onRotate,
+  source,
+  onSource,
 }: {
   camera: MingleCamera;
   info: CameraInfo;
@@ -1268,6 +1277,8 @@ function CamPage({
   /** Mode portrait: putaran gambar kamera tegak (#353), 0 = mendatar. */
   rotate: 0 | 90 | 270;
   onRotate: (r: 90 | 270) => void;
+  source: CameraSource;
+  onSource: (s: CameraSource) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const tall = usePortrait() && rotate !== 0;
@@ -1301,7 +1312,7 @@ function CamPage({
               ref={ref}
               width={tall ? 600 : 900}
               height={tall ? 900 : 600}
-              className={`block w-full ${tall ? "aspect-[2/3]" : "aspect-[3/2]"}`}
+              className={`block w-full ${tall ? "aspect-[2/3]" : "aspect-[3/2]"} ${camera.mirror ? "-scale-x-100" : ""}`}
             />
             {testUrl && (
               <img src={testUrl} alt="" className="absolute inset-0 size-full object-cover" />
@@ -1335,7 +1346,9 @@ function CamPage({
         </div>
         <div className="flex flex-col gap-2">
           <Group title={b.groups.status}>
-            <Item icon={<Check size={22} />} title={b.cam.usb} sub={t.camera} />
+            {source === "dslr" && (
+              <Item icon={<Check size={22} />} title={b.cam.usb} sub={t.camera} />
+            )}
             <Item
               icon={<Clock size={22} />}
               title={b.cam.last}
@@ -1350,6 +1363,39 @@ function CamPage({
                   <Act onClick={() => onRotate(rotate === 90 ? 270 : 90)}>{b.cam.rotateBtn}</Act>
                 }
               />
+            )}
+          </Group>
+          <Group title={b.cam.sourceTitle}>
+            <Item
+              icon={<Tablet size={22} />}
+              title={b.cam.tablet}
+              sub={source === "dslr" ? b.cam.tabletOff : b.cam.tabletOn}
+              action={
+                source === "dslr" ? (
+                  <Act onClick={() => onSource("back")}>{b.cam.use}</Act>
+                ) : undefined
+              }
+            />
+            {source !== "dslr" && (
+              <div className="grid gap-2.5 px-3.5 pt-1 pb-3.5">
+                <span className="grid h-12 grid-cols-2 gap-0.5 rounded-full bg-canvas p-1">
+                  {(["back", "front"] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={source === k}
+                      onClick={() => onSource(k)}
+                      className={`rounded-full text-base font-semibold transition-colors duration-150 ${source === k ? "bg-graphite text-[#f6f7f3]" : "text-graphite-2"}`}
+                    >
+                      {b.cam[k]}
+                    </button>
+                  ))}
+                </span>
+                <Act onClick={() => onSource("dslr")}>
+                  <CameraIcon size={19} />
+                  {b.cam.toDslr}
+                </Act>
+              </div>
             )}
           </Group>
           <p className="px-2 pt-2 text-[15px] leading-relaxed font-medium text-graphite-2">

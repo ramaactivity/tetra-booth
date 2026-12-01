@@ -70,6 +70,22 @@ export const copy = {
   },
   camera: {
     step: (n: number) => `Langkah ${n} dari 3`,
+    /** Sumber foto per tablet (#363, mockup M20). */
+    source: { dslr: "Kamera DSLR", tablet: "Kamera tablet" },
+    tablet: {
+      eyebrow: "Kamera tablet · tanpa kabel",
+      title: "Pilih kamera tablet",
+      back: "Belakang",
+      backSub: "Lebih tajam. Tablet di dudukan menghadap tamu, layar ke arah crew.",
+      front: "Depan",
+      frontSub: "Tamu melihat dirinya di layar seperti selfie. Cocok tanpa fotografer.",
+      why: "Hasil kamera tablet di bawah kamera DSLR. Pakai untuk acara kecil atau cadangan. Tidak ada tombol rana: tamu memotret dari tombol di layar.",
+      live: { back: "Kamera belakang", front: "Kamera depan · cermin" },
+      use: "Pakai kamera ini",
+      allow: "Izinkan kamera kalau Android bertanya (sekali saja).",
+      denied:
+        "Kamera tablet belum bisa dibuka. Izinkan kamera untuk Mingle di Setelan Android, lalu pilih lagi.",
+    },
     cable: {
       title: "Colok kabel USB ke kamera dan tablet",
       why: "Pakai kabel data, bukan kabel cas. Nyalakan kamera setelah kabel terpasang.",
@@ -135,6 +151,7 @@ export const copy = {
     look: "Lihat ke kamera, ya",
     crew: "Crew",
     shoot: "Jepret",
+    flip: "Ganti kamera depan/belakang",
     photos: (n: number) => `${n} foto`,
     pending: (n: number) => `${n} menunggu unggah`,
     offline: (n: number) => `${n} belum terunggah`,
@@ -388,6 +405,14 @@ export const copy = {
       rotate: "Putar gambar kamera",
       rotateSub: "Kamera tegak: kalau gambar terbalik, ketuk Putar sekali.",
       rotateBtn: "Putar",
+      sourceTitle: "Sumber foto",
+      tablet: "Kamera tablet",
+      tabletOn: "Tamu memotret dari tombol layar",
+      tabletOff: "Cadangan tanpa kabel, depan atau belakang",
+      use: "Pakai",
+      back: "Belakang",
+      front: "Depan",
+      toDslr: "Ganti ke kamera DSLR",
     },
     battery: "Baterai tablet",
     info: {

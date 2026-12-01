@@ -1,7 +1,18 @@
 import { kv } from "@tetra/platform-capacitor";
-import { ArrowLeft, BadgeCheck, BatteryLow, Check, ChevronRight, Info } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
-import type { CameraBrand, CameraInfo, CameraStage, MingleCamera } from "../camera";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  BatteryLow,
+  Camera as CameraIcon,
+  Check,
+  ChevronRight,
+  Info,
+  ScanFace,
+  Tablet,
+} from "lucide-react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import type { CameraBrand, CameraInfo, CameraSource, CameraStage, MingleCamera } from "../camera";
 import { copy } from "../copy";
 import { Btn, TopBar } from "../ui";
 
@@ -12,11 +23,16 @@ const BRANDS = Object.keys(t.brands) as CameraBrand[];
 /** M03: pandu crew menyambungkan kamera per merek; live view terbuka sendiri begitu kamera siap. */
 export function Camera({
   camera,
+  source,
+  onSource,
   device,
   onReady,
   onBack,
 }: {
   camera: MingleCamera;
+  /** Sumber foto tablet ini (#363): DSLR lewat USB atau kamera bawaan tablet. */
+  source: CameraSource;
+  onSource: (s: CameraSource) => void;
   device: string;
   onReady: (info: CameraInfo) => void;
   onBack: () => void;
@@ -26,6 +42,8 @@ export function Camera({
   const [info, setInfo] = useState<CameraInfo | null>(null);
 
   useEffect(() => {
+    // Kamera tablet tidak lewat langkah kabel/USB: dipilih & dipakai di TabletPick.
+    if (source !== "dslr") return;
     void kv.get("cameraBrand").then((b) => b && b in t.brands && setBrand(b as CameraBrand));
     let live = true;
     camera
@@ -43,7 +61,7 @@ export function Camera({
     return () => {
       live = false;
     };
-  }, [camera, onReady]);
+  }, [camera, onReady, source]);
 
   const pick = (b: CameraBrand) => {
     setBrand(b);
@@ -53,6 +71,17 @@ export function Camera({
   const b = t.brands[brand];
   const head = stage === "mode" ? b : stage === "cable" ? t.cable : t.permission;
 
+  if (source !== "dslr")
+    return (
+      <TabletPick
+        camera={camera}
+        face={source}
+        device={device}
+        onSource={onSource}
+        onReady={onReady}
+        onBack={onBack}
+      />
+    );
   return (
     <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="camera">
       <TopBar step={2} device={device} />
@@ -88,14 +117,15 @@ export function Camera({
         </p>
       </div>
       <div className="absolute top-28 right-10 w-[476px] rounded-[40px] bg-surface px-6 pt-[22px] pb-6 shadow-soft">
-        <div className="grid h-[76px] grid-cols-5 gap-0.5 rounded-full bg-canvas p-1.5">
+        <SourceSwitch tablet={false} onSource={onSource} />
+        <div className="mt-2.5 grid h-[64px] grid-cols-5 gap-0.5 rounded-full bg-canvas p-1.5">
           {BRANDS.map((k) => (
             <button
               key={k}
               type="button"
               aria-pressed={brand === k}
               onClick={() => pick(k)}
-              className={`rounded-full text-base font-semibold transition-colors duration-150 ${brand === k ? "bg-graphite text-[#f6f7f3]" : "text-graphite-2"}`}
+              className={`rounded-full text-base font-semibold transition-[background-color,box-shadow] duration-150 ${brand === k ? "bg-surface text-graphite shadow-soft" : "text-graphite-2"}`}
             >
               {t.brands[k].label}
             </button>
@@ -184,5 +214,146 @@ function Spin({ size }: { size: number }) {
         strokeDasharray="32 100"
       />
     </svg>
+  );
+}
+
+/** Kamera DSLR | Kamera tablet (mockup M20): pilihan paling atas kartu kanan. */
+function SourceSwitch({
+  tablet,
+  onSource,
+}: {
+  tablet: boolean;
+  onSource: (s: CameraSource) => void;
+}) {
+  const btn = (on: boolean) =>
+    `flex items-center justify-center gap-2.5 rounded-full text-[17px] font-semibold transition-colors duration-150 ${on ? "bg-graphite text-[#f6f7f3]" : "text-graphite-2"}`;
+  return (
+    <div className="grid h-16 grid-cols-2 gap-0.5 rounded-full bg-canvas p-1.5">
+      <button
+        type="button"
+        aria-pressed={!tablet}
+        onClick={() => onSource("dslr")}
+        className={btn(!tablet)}
+      >
+        <CameraIcon size={19} />
+        {t.source.dslr}
+      </button>
+      <button
+        type="button"
+        aria-pressed={tablet}
+        onClick={() => !tablet && onSource("back")}
+        className={btn(tablet)}
+      >
+        <Tablet size={19} />
+        {t.source.tablet}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Kamera bawaan tablet (mockup M20b/c): pilih Belakang / Depan di kiri, pratinjau langsung di kartu kanan, lalu
+ * "Pakai kamera ini" ke live view. Kamera depan dicerminkan seperti selfie (foto tersimpan tidak terbalik).
+ */
+function TabletPick({
+  camera,
+  face,
+  device,
+  onSource,
+  onReady,
+  onBack,
+}: {
+  camera: MingleCamera;
+  face: "back" | "front";
+  device: string;
+  onSource: (s: CameraSource) => void;
+  onReady: (info: CameraInfo) => void;
+  onBack: () => void;
+}) {
+  const tt = t.tablet;
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    setErr(false);
+    const c = ref.current;
+    const g = c?.getContext("2d");
+    if (!c || !g) return;
+    camera
+      .startLiveView(({ source, width, height }) => {
+        const s = Math.max(c.width / width, c.height / height);
+        g.drawImage(
+          source,
+          (c.width - width * s) / 2,
+          (c.height - height * s) / 2,
+          width * s,
+          height * s,
+        );
+      })
+      .catch(() => setErr(true));
+    return () => void camera.stopLiveView();
+  }, [camera]);
+
+  const card = (k: "back" | "front", icon: ReactNode, title: string, sub: string) => (
+    <button
+      type="button"
+      aria-pressed={face === k}
+      onClick={() => onSource(k)}
+      className={`grid h-[148px] content-between rounded-[26px] px-[22px] py-5 text-left transition-[background-color,box-shadow] duration-200 active:scale-[0.98] ${face === k ? "bg-sage shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
+    >
+      <b className="flex items-center gap-2.5 text-[23px] font-semibold tracking-[-0.02em]">
+        {icon}
+        {title}
+      </b>
+      <small className="text-base leading-snug font-medium text-graphite-2">{sub}</small>
+    </button>
+  );
+  return (
+    <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="camera">
+      <TopBar step={2} device={device} />
+      <div className="absolute top-[122px] left-12 w-[660px]">
+        <p className="text-base font-semibold text-graphite-2">{tt.eyebrow}</p>
+        <h1 className="mt-2.5 text-[44px] leading-[1.04] font-semibold tracking-[-0.042em]">
+          {tt.title}
+        </h1>
+        <div className="mt-7 grid grid-cols-2 gap-3.5">
+          {card("back", <CameraIcon size={23} />, tt.back, tt.backSub)}
+          {card("front", <ScanFace size={23} />, tt.front, tt.frontSub)}
+        </div>
+        <p className="mt-[26px] flex max-w-[600px] gap-3 text-[17px] leading-[1.45] font-medium text-graphite-2">
+          <Info size={22} className="mt-px shrink-0 text-graphite" />
+          <span>{err ? tt.denied : tt.why}</span>
+        </p>
+      </div>
+      <div className="absolute top-28 right-10 w-[476px] rounded-[40px] bg-surface px-6 pt-[22px] pb-6 shadow-soft">
+        <SourceSwitch tablet onSource={onSource} />
+        <div className="relative mt-[18px] aspect-[4/3] overflow-hidden rounded-[24px] bg-graphite">
+          <canvas
+            ref={ref}
+            width={856}
+            height={642}
+            className={`block size-full ${camera.mirror ? "-scale-x-100" : ""}`}
+          />
+          <span className="absolute top-3.5 left-3.5 flex h-9 items-center gap-2 rounded-full bg-surface/90 px-3.5 text-sm font-semibold">
+            <i className={`size-2.5 rounded-full ${err ? "bg-blush-deep" : "bg-sage-deep"}`} />
+            {tt.live[face]}
+          </span>
+        </div>
+        <Btn
+          primary
+          knob={<ArrowRight size={22} />}
+          className="mt-[18px] w-full"
+          disabled={err}
+          onClick={() => void camera.connect(() => {}).then(onReady, () => setErr(true))}
+        >
+          {tt.use}
+        </Btn>
+        <p className="mt-3 text-center text-sm font-medium text-graphite-2">{tt.allow}</p>
+      </div>
+      <div className="absolute bottom-8 left-10">
+        <Btn icon={<ArrowLeft size={21} />} onClick={onBack}>
+          {t.back}
+        </Btn>
+      </div>
+    </section>
   );
 }

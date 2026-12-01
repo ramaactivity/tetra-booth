@@ -49,4 +49,7 @@
     <!-- Update APK dari mode crew (DECISIONS #348). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <!-- Kamera bawaan tablet (depan/belakang) sebagai sumber foto, DECISIONS #363. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>
