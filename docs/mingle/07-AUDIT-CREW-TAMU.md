@@ -87,7 +87,7 @@ Tidak ada mode terpisah: operator dan tamu memakai **satu layar live view yang s
   waktunya (jadikan hook bersama di booth-core), tampilan dibuat versi tablet 1280. Satu sumber, tidak disalin.
 
 ### 3.2 Layar hasil untuk tamu (P0)
-- Kalau dipotret dari tablet: waktu tampil lebih lama (bawaan 20 detik, atur per acara) dan tombol **Selesai**.
+- Kalau dipotret dari tablet: waktu tampil lebih lama (bawaan 60 detik, atur per acara) dan tombol **Selesai**.
   Kalau dari tombol kamera: tetap singkat dan jepretan berikutnya langsung memotong (operator sedang berkeliling).
 - Tombol tamu: **Ulang foto** (jatah per acara: 0/1/2, sisa jatah terlihat — pola Zabooth/OurBooth; foto yang diulang
   tidak diunggah), **Cetak** (kalau acara mengizinkan tamu mencetak; batas per sesi), **QR besar** dengan kalimat
@@ -142,6 +142,51 @@ alat (booth + beberapa tablet + galeri/TV yang sama), kamera banyak merek di And
 - Cetak **hanya oleh crew**.
 - Galeri acara **live** selama acara; tablet menampilkan **QR galeri keseluruhan** (`/l/<slug>`) selain QR per foto.
 - **Kunci layar** selama acara, keluar pakai PIN.
+
+## 6b. Audit ulang: setiap bentuk frame dan jumlah slot (1 Des)
+
+Rama minta tampilan tetap enak di semua ukuran frame. Dasarnya data asli: 52 layout acara di database
+(1 Des 2026), dihitung per kertas, orientasi, jumlah slot, dan bentuk slot (L = mendatar, P = tegak, S = hampir kotak).
+
+| Jumlah | Kertas & bentuk | Slot | Contoh |
+|---|---|---|---|
+| 10 | 2R strip (kertas 2×6 ×2: dua strip kembar) | 3 mendatar | Dinda & Rafi, Muhammed & Sa'adah |
+| 7 | 4R portrait | 2 mendatar | Aisy & Bima, Hilmi & Syifa |
+| 4 | 4R landscape | 1 mendatar | Outing 2026, Coca-Cola |
+| 4+2 | 3×4 (dua 3×4 di satu 4R) | 1 tegak/kotak | 17 Oktober, Adel & Alpi |
+| 3 | 4R portrait | 4 tegak (kisi 2×2) | Adit & Amel, Outing Unit 2 |
+| 2 | 2R strip | 4 mendatar | Iqbal & Indi |
+| 2 | 4R portrait | 1 besar + 2 kecil tegak | Captain Barbershop |
+| 1–2 | lain-lain | campuran (mis. 4R landscape 4 slot beda ukuran) | Arif & Anne |
+
+### Temuan
+1. **Mingle sekarang mengisi semua slot dengan satu foto** (`bundle.ts`). Frame 2–4 slot (32 dari 52 layout) butuh
+   2–4 jepretan per sesi. Keputusan Rama 1 Des: frame 3 slot = 3 jepretan; berlaku umum: jumlah jepretan = jumlah slot.
+2. **Slot tegak memotong banyak.** Kamera memotret mendatar (3:2); slot 3:4 hanya memakai ±50% lebar foto, slot kecil
+   Captain (317×375) juga. Tamu tidak tahu bagian mana yang hilang → live view wajib menampilkan **kotak potong sesuai
+   slot yang sedang diisi** (M09a, M09b). Untuk frame yang mayoritas slotnya tegak, crew sebaiknya memutar kamera
+   (catatan di Backstage; rotasi otomatis dari orientasi foto kamera = kerja kode tahap B).
+3. **Strip & portrait kecil di layar hasil.** Strip 2R setinggi layar hanya ±190 px lebar → wajah kecil. Layar hasil
+   jadi adaptif: cetakan + foto-foto sesi utuh di sampingnya, bisa diketuk ke layar penuh (M09c–e). Frame 1 slot cukup
+   cetakan saja (M08d, M08k).
+4. **Ulang foto di frame multi-slot** harus memilih fotonya; hanya slot itu yang diulang, jatah 2× per foto (M09f).
+5. **Layar penuh**: pita atas 72 px disisakan untuk Tutup supaya tidak menutupi cetakan (M08g); cetakan tegak/strip
+   ditemani foto asli di sampingnya (M08i, M08l).
+6. **Galeri**: ubin seragam 3:2, cetakan utuh di tengah ubin (tidak dipotong), penanda jumlah foto (M09g).
+7. **Peta kecil frame** (M09a/b) menggantikan deretan thumbnail generik: bentuk slot persis seperti frame, slot yang
+   sudah terisi bergambar, slot berikutnya disorot. Bekerja untuk frame campuran mana pun.
+8. 2R dicetak dua strip kembar di satu kertas; layar cukup menampilkan satu strip.
+9. Tamu pergi di tengah sesi multi-slot (mis. baru 1 dari 3): setelah 60 detik tanpa aksi, sesi ditahan; crew memilih
+   "Selesaikan dengan foto yang ada" (slot kosong diisi ulang foto terakhir) atau "Buang". Belum ada mockup.
+
+### Aturan tampilan (dipakai kode tahap B)
+- Bentuk cetakan ditentukan dari kanvas layout: landscape → cetakan selebar panggung; portrait/strip → cetakan setinggi
+  panggung + foto sesi di samping (1 kolom untuk 2–3 foto, kisi 2×2 untuk 4).
+- Kotak potong live view = rasio slot yang sedang diisi, dihitung dari `layout.slots[n]` (fit cover).
+- Timer layar hasil 60 detik (atur per acara), berhenti saat layar penuh dibuka.
+
+Mockup: `docs/design/mingle/v4-lembut/m08-tamu.html` (M08a–l) dan `m09-variasi-frame.html` (M09a–g); contoh cetakan
+dari frame asli di `v4-lembut/contoh/`.
 
 ## 6a. Pertanyaan awal (sudah dijawab di atas)
 1. Bawaan cara memotret per acara: **Dua-duanya** (tombol kamera + tablet)? Rekomendasi: ya.

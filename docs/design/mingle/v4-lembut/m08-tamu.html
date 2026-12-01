@@ -303,6 +303,25 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .g-tile .qrb { position: absolute; right: 10px; bottom: 10px; height: 44px; padding: 0 14px 0 10px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; }
 .g-tile .qrb svg.i { font-size: 18px; }
 .g-tile .tm { position: absolute; left: 10px; bottom: 10px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+
+/* M08g–j: layar penuh hasil, strip 2R 3 slot, penanda foto ke-n */
+.full { position: absolute; inset: 0; background: #141618; display: grid; place-items: center; }
+.full .print4r { width: 1000px; }
+.full-top { position: absolute; left: 24px; right: 24px; top: 20px; display: flex; justify-content: space-between; align-items: center; }
+.dk { height: 56px; padding: 0 22px 0 18px; border-radius: 999px; background: #2c3135; color: var(--on-ink); display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; box-shadow: var(--shadow-over); }
+.dk svg.i { font-size: 21px; }
+.strip { width: var(--w); aspect-ratio: 1 / 3; background: var(--paper); border-radius: 5px; box-shadow: var(--shadow-float); padding: calc(var(--w) * .06) calc(var(--w) * .06) 0; display: flex; flex-direction: column; gap: calc(var(--w) * .05); }
+.strip .ph { flex: none; width: 100%; aspect-ratio: 3 / 2; border-radius: 6px; background-size: cover; background-position: 50% 28%; }
+.strip .sf { flex: 1; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; }
+.strip .sf small { color: var(--ink-2); font-weight: 500; }
+.strip .sf b { font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
+.tap-hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); height: 40px; padding: 0 16px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.shots { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); display: grid; gap: 12px; }
+.shots span { width: 116px; aspect-ratio: 3 / 2; border-radius: 12px; background: var(--surface) center / cover; box-shadow: var(--shadow-over); outline: 3px solid var(--surface); display: grid; place-items: center; font-size: 22px; font-weight: 600; color: var(--ink-2); }
+.shots span.next { background: rgb(252 252 250 / .85); outline: 3px dashed var(--mint-deep); color: var(--mint-deep); }
+.pr { display: block; border-radius: 4px; box-shadow: var(--shadow-float); }
+.orig { display: grid; gap: 14px; }
+.orig span { width: var(--ow); aspect-ratio: 3 / 2; border-radius: 14px; background: center 28% / cover; }
 </style>
 </head>
 <body>
@@ -375,13 +394,10 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <div class="count-r"><span class="count-pill">Senyum!</span></div>
 </section>
 
-<p class="caption"><b>M08d Hasil tamu.</b> Lebih lama (20 detik) dan tamu yang menutup. QR untuk foto ini, Ulang dengan sisa jatah, catatan cetak lewat crew. Selesai = kembali ke live view (lencana = sisa waktu).</p>
+<p class="caption"><b>M08d Hasil tamu.</b> Tampil 60 detik (atur per acara) dan tamu bisa menutup lebih cepat. QR untuk foto ini, Ulang dengan sisa jatah, catatan cetak lewat crew. Selesai = kembali ke live view (lencana = sisa waktu).</p>
 <section class="board" id="m08d">
   <div class="m05-stage" style="bottom:136px">
-    <div class="print4r" style="width:708px">
-      <div class="ph" style="background-image:url('../foto/pengantin-marun.jpg');background-position:50% 22%"></div>
-      <div class="pf"><span><small style="font-size:13px">The Wedding of</small><b style="font-size:32px;display:block;margin-top:3px">Andi &amp; Sari</b></span><span class="r"><small style="font-size:14px">12.12.2026</small><span class="tri" style="margin-top:9px"><span></span><span></span><span></span></span></span></div>
-    </div>
+    <img class="pr" src="contoh/4r-landscape-1slot.jpg" style="width:708px" alt="Cetakan"><span class="tap-hint"><svg class="i"><use href="#i-sparkle"/></svg>Ketuk untuk lihat besar</span>
   </div>
   <div class="r-side">
     <div class="qr-box"><p>Scan untuk simpan fotomu</p><svg role="img" aria-label="Kode QR"><use href="#qr"/></svg></div>
@@ -389,7 +405,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   </div>
   <div class="r-foot">
     <button class="retake"><svg class="i" style="font-size:22px"><use href="#i-rot"/></svg>Ulang foto <small>sisa 2</small></button>
-    <button class="done">Selesai <span class="ring-knob"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5" fill="none" stroke="#C3DACB" stroke-width="1.6"/><circle cx="18" cy="18" r="16.5" fill="none" stroke="#3C705B" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="103.7" stroke-dashoffset="10.4"/></svg>18</span></button>
+    <button class="done">Selesai <span class="ring-knob"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5" fill="none" stroke="#C3DACB" stroke-width="1.6"/><circle cx="18" cy="18" r="16.5" fill="none" stroke="#3C705B" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="103.7" stroke-dashoffset="10.4"/></svg>54</span></button>
   </div>
 </section>
 
@@ -415,6 +431,58 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
     <button class="g-btn dark"><svg class="i"><use href="#i-qr2"/></svg>Semua foto acara</button>
   </div>
   <div class="g-grid"><div class="g-tile" style="background-image:url('../foto/pengantin-marun.jpg')"><span class="tm">20.41</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/rombongan.jpg')"><span class="tm">20.39</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/kebaya.jpg')"><span class="tm">20.36</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/penari.jpg')"><span class="tm">20.31</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/pengantin.jpg')"><span class="tm">20.27</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div><div class="g-tile" style="background-image:url('../foto/rombongan.jpg')"><span class="tm">20.22</span><span class="qrb"><svg class="i"><use href="#i-qr2"/></svg>QR</span></div></div>
+</section>
+
+<p class="caption"><b>M08g Hasil layar penuh (4R).</b> Contoh frame asli acara (Outing 2026, 4R landscape 1 slot). Ketuk cetakan di layar hasil → latar gelap, cetakan sebesar mungkin; ketuk di mana saja atau Tutup untuk kembali. Waktu layar hasil berhenti selama layar penuh terbuka.</p>
+<section class="board" id="m08g">
+  <div class="full"><img class="pr" src="contoh/4r-landscape-1slot.jpg" style="width:984px;margin-top:72px" alt="Cetakan"></div>
+  <div class="full-top"><span class="dk"><svg class="i"><use href="#i-x"/></svg>Tutup</span><span></span></div>
+</section>
+
+<p class="caption"><b>M08h Hasil strip 2R, 3 slot.</b> Contoh frame asli acara (Dinda &amp; Rafi). Desain 3 slot = satu sesi 3 jepretan (dari tablet: hitung mundur 3×; dari rana: 3 tekanan). Yang tampil satu strip; kertasnya berisi dua strip kembar (2×6 ×2). Ketuk strip = layar penuh.</p>
+<section class="board" id="m08h">
+  <div class="m05-stage" style="bottom:136px;width:780px"><img class="pr" src="contoh/2r-3slot.jpg" style="height:560px" alt="Cetakan"><span class="tap-hint"><svg class="i"><use href="#i-sparkle"/></svg>Ketuk untuk lihat besar</span></div>
+  <div class="r-side">
+    <div class="qr-box"><p>Scan untuk simpan fotomu</p><svg role="img" aria-label="Kode QR"><use href="#qr"/></svg></div>
+    <p class="r-note"><svg class="i"><use href="#i-print"/></svg>Mau dicetak? Minta ke crew.</p>
+  </div>
+  <div class="r-foot">
+    <button class="retake"><svg class="i" style="font-size:22px"><use href="#i-rot"/></svg>Ulang foto <small>sisa 2</small></button>
+    <button class="done">Selesai <span class="ring-knob"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5" fill="none" stroke="#C3DACB" stroke-width="1.6"/><circle cx="18" cy="18" r="16.5" fill="none" stroke="#3C705B" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="103.7" stroke-dashoffset="10.4"/></svg>54</span></button>
+  </div>
+</section>
+
+<p class="caption"><b>M08i Strip 2R layar penuh.</b> Strip setinggi layar, tiga foto aslinya besar di sampingnya supaya wajah jelas (strip 2R sempit kalau hanya diperbesar).</p>
+<section class="board" id="m08i">
+  <div class="full" style="grid-template-columns:auto auto;gap:40px;place-content:center"><img class="pr" src="contoh/2r-3slot.jpg" style="height:720px" alt="Cetakan"><div class="orig" style="--ow:340px"><span style="background-image:url('../foto/pengantin-marun.jpg')"></span><span style="background-image:url('../foto/kebaya.jpg')"></span><span style="background-image:url('../foto/rombongan.jpg')"></span></div></div>
+  <div class="full-top"><span class="dk"><svg class="i"><use href="#i-x"/></svg>Tutup</span><span></span></div>
+</section>
+
+<p class="caption"><b>M08j Di antara jepretan (desain 3 slot).</b> Setelah foto 1 dari 3: live view kembali, penanda "Foto 2 dari 3" + foto yang sudah diambil di kanan. Dari tablet hitung mundur berikutnya jalan sendiri; dari rana operator tinggal menekan lagi.</p>
+<section class="board fb" id="m08j">
+  <img class="live" src="../foto/pengantin-marun.jpg" alt="Live view kamera">
+  <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
+  <div class="title-pill"><svg class="i"><use href="#i-cam"/></svg>Foto 2 dari 3</div>
+  <div class="shots"><span style="background-image:url('../foto/pengantin-marun.jpg')"></span><span class="next">2</span><span>3</span></div>
+  <button class="pill-btn cancel"><svg class="i"><use href="#i-x"/></svg>Batal</button>
+</section>
+<p class="caption"><b>M08k Hasil 4R portrait, 2 slot melebar.</b> Contoh frame asli acara (Aisy &amp; Bima). Satu sesi 2 jepretan; penanda "Foto 2 dari 2" di antara jepretan.</p>
+<section class="board" id="m08k">
+  <div class="m05-stage" style="bottom:136px;width:780px"><img class="pr" src="contoh/4r-portrait-2slot.jpg" style="height:560px" alt="Cetakan"><span class="tap-hint"><svg class="i"><use href="#i-sparkle"/></svg>Ketuk untuk lihat besar</span></div>
+  <div class="r-side">
+    <div class="qr-box"><p>Scan untuk simpan fotomu</p><svg role="img" aria-label="Kode QR"><use href="#qr"/></svg></div>
+    <p class="r-note"><svg class="i"><use href="#i-print"/></svg>Mau dicetak? Minta ke crew.</p>
+  </div>
+  <div class="r-foot">
+    <button class="retake"><svg class="i" style="font-size:22px"><use href="#i-rot"/></svg>Ulang foto <small>sisa 2</small></button>
+    <button class="done">Selesai <span class="ring-knob"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5" fill="none" stroke="#C3DACB" stroke-width="1.6"/><circle cx="18" cy="18" r="16.5" fill="none" stroke="#3C705B" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="103.7" stroke-dashoffset="10.4"/></svg>54</span></button>
+  </div>
+</section>
+
+<p class="caption"><b>M08l 4R portrait layar penuh.</b> Cetakan setinggi layar + dua foto aslinya.</p>
+<section class="board" id="m08l">
+  <div class="full" style="grid-template-columns:auto auto;gap:40px;place-content:center"><img class="pr" src="contoh/4r-portrait-2slot.jpg" style="height:720px" alt="Cetakan"><div class="orig" style="--ow:400px"><span style="background-image:url('../foto/pengantin-marun.jpg')"></span><span style="background-image:url('../foto/rombongan.jpg')"></span></div></div>
+  <div class="full-top"><span class="dk"><svg class="i"><use href="#i-x"/></svg>Tutup</span><span></span></div>
 </section>
 </body>
 </html>
