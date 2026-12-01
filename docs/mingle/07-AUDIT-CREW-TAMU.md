@@ -190,6 +190,11 @@ efektif") dan memutuskan: **slot di dalam cetakan langsung bisa diklik**. Putara
 cetakan setinggi layar, tiap slot bernomor + garis tipis = tombol; ketuk → foto utuh terbuka besar dengan
 "Ulang foto ini", panah/geser ke foto lain, cetakan kecil penanda posisi, "Kembali ke cetakan". Frame 1 slot:
 tombol Ulang langsung di bawah cetakan.
+Rama (putaran 3): konsep mulai sesuai tapi nilainya turun 1; angka di slot menutupi wajah. Arahan Rama → putaran 4 =
+`m12-galeri-hasil.html`: tampilan utama **galeri foto** (foto utuh 840×560, panah + titik posisi, "Foto 2 dari 3"),
+**tombol Ulang foto ini di bawah foto**, dan **chip Foto | Cetakan** di kiri atas untuk pindah ke tampilan cetak
+(ketuk foto di cetakan → kembali ke galeri di foto itu). Tanpa angka di atas wajah. Jatah ulang habis = tombol pudar
+dengan keterangan "jatah habis".
 
 ### Aturan tampilan (dipakai kode tahap B)
 - Bentuk cetakan ditentukan dari kanvas layout: landscape → cetakan selebar panggung; portrait/strip → cetakan setinggi
