@@ -144,7 +144,6 @@ export const copy = {
     gallery: "Galeri foto",
     mirror: "Ngaca dulu, rapikan diri",
     mirrorGo: "Foto sekarang",
-    cropNote: "Hanya area terang yang tercetak",
     testBadge: "TES",
     testHint: "Foto tidak dihitung",
     endTest: "Selesai tes",
@@ -259,7 +258,23 @@ export const copy = {
   /** Backstage Mingle (#357, mockup m14-backstage.html + m16-rekap.html). */
   backstage: {
     title: "Backstage",
-    nav: { ring: "Ringkasan", cam: "Kamera", desk: "Meja cetak", acara: "Acara", tab: "Tablet" },
+    nav: {
+      ring: "Ringkasan",
+      cam: "Kamera",
+      desk: "Meja cetak",
+      acara: "Acara",
+      look: "Tampilan",
+      tab: "Tablet",
+    },
+    look: {
+      sub: "Teks acara di layar foto",
+      textTitle: "Teks di kiri bawah",
+      nameDate: "Nama + tanggal",
+      name: "Nama saja",
+      off: "Tidak ada",
+      fontTitle: "Font nama acara",
+      previewNote: "Pratinjau layar foto. Berlaku di tablet ini untuk acara ini.",
+    },
     groups: {
       action: "Perlu tindakan",
       devices: "Perangkat",
@@ -347,6 +362,10 @@ export const copy = {
       tip: "Live view macet atau kamera tidak menjawab? Matikan kamera 5 detik, nyalakan lagi. Foto yang sudah masuk tetap aman.",
     },
     battery: "Baterai tablet",
+    info: {
+      battery: (n: number) => `Baterai tablet ${n}%`,
+      photos: (s: number, p: number) => `${s} sesi · ${p} foto`,
+    },
     switchSub: "Pilih acara lain di tablet ini",
     rk: {
       title: "Serah terima",

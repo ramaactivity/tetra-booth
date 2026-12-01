@@ -26,6 +26,7 @@ import {
   SlidersHorizontal,
   Tablet,
   Timer,
+  Type,
   Volume2,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -37,12 +38,14 @@ import { type DeskState, type PrintState, sessionPrint } from "../desk";
 import { kioskLocked, setKiosk } from "../kiosk";
 import { finish, type Overrides, pause, type Run, resume, runMs } from "../run";
 import {
+  galleryPaths,
   listSessions,
   printJobs,
   requestPrint,
   requestReprint,
   type SessionManifest,
 } from "../sessions";
+import { STICKER_FONTS, type StickerText } from "../sticker";
 import { Alert, Btn, KEY, KEY_RING, keyOk, Pad, TopBar } from "../ui";
 import {
   allowInstall,
@@ -52,11 +55,13 @@ import {
   type UpdateCheck,
 } from "../update";
 import type { UploadState } from "../upload";
+import { EventText } from "./EventText";
+import { Pic } from "./Gallery";
 
 const t = copy.crew;
 const b = copy.backstage;
 
-type Page = "ring" | "cam" | "desk" | "acara" | "tab" | "rekap";
+type Page = "ring" | "cam" | "desk" | "acara" | "look" | "tab" | "rekap";
 type Shot = { m: SessionManifest; print: PrintState };
 
 const WIB = { timeZone: "Asia/Jakarta" } as const;
@@ -274,6 +279,8 @@ export function Crew({
     mirrorSec: number;
     countdownSec: number;
     countdownSound: boolean;
+    stickerText: StickerText;
+    stickerFont: string;
   };
   onOverrides: (o: Overrides) => void;
   unlocked: boolean;
@@ -344,6 +351,7 @@ export function Crew({
       failed.length > 0 || (!!desk.target && deskBad),
     ],
     ["acara", b.nav.acara, <SlidersHorizontal key="a" size={21} />, false],
+    ["look", b.nav.look, <Type key="l" size={21} />, false],
     ["tab", b.nav.tab, <Tablet key="t" size={21} />, false],
   ];
   const deskSub = !desk.target
@@ -578,6 +586,16 @@ export function Crew({
         </Page>
       );
     }
+    if (page === "look")
+      return (
+        <LookPage
+          event={event}
+          photo={shots[0] ? galleryPaths(shots[0].m).thumb : null}
+          text={settings.stickerText}
+          font={settings.stickerFont}
+          onChange={(o) => onOverrides({ ...overrides, ...o })}
+        />
+      );
     if (page === "tab") return <TabPage device={device} token={deviceToken} onEvents={onEvents} />;
     return (
       <Page title={b.nav.ring} sub={b.counts(shots.length, photos, sheets)}>
@@ -705,10 +723,7 @@ export function Crew({
             {dot && <i className="ml-auto size-2.5 rounded-full bg-blush-deep" />}
           </button>
         ))}
-        <span className="mt-auto flex items-center gap-2 border-t border-hairline px-2.5 pt-3 text-sm font-medium text-graphite-2">
-          <Tablet size={16} />
-          {device}
-        </span>
+        <InfoBox model={info.model} sessions={shots.length} photos={photos} device={device} />
       </nav>
 
       <div className="absolute top-6 right-6 bottom-[112px] left-[280px] flex flex-col gap-4">
@@ -795,6 +810,137 @@ function KioskRow() {
         />
       }
     />
+  );
+}
+
+/** Tampilan live view (masukan Rama 1 Des): isi teks acara kiri bawah & font-nya, dengan pratinjau. */
+function LookPage({
+  event,
+  photo,
+  text,
+  font,
+  onChange,
+}: {
+  event: MingleEvent;
+  photo: string | null;
+  text: StickerText;
+  font: string;
+  onChange: (o: Overrides) => void;
+}) {
+  const opts: [StickerText, string][] = [
+    ["name_date", b.look.nameDate],
+    ["name", b.look.name],
+    ["off", b.look.off],
+  ];
+  return (
+    <Page title={b.nav.look} sub={b.look.sub}>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4">
+        <div className="flex flex-col gap-3 self-start rounded-[30px] bg-surface p-4 shadow-soft">
+          {/* Live view 1280×800 diperkecil: posisi & ukuran teks sama persis dengan layar foto. */}
+          <div className="relative h-[300px] w-[480px] overflow-hidden rounded-[22px] bg-graphite">
+            <div className="absolute top-0 left-0 h-[800px] w-[1280px] origin-top-left scale-[0.375]">
+              {photo && (
+                <Pic
+                  path={photo}
+                  className="absolute inset-0 size-full object-cover object-[50%_30%]"
+                />
+              )}
+              <EventText
+                event={event}
+                text={text}
+                font={font}
+                className="absolute bottom-6 left-6"
+              />
+            </div>
+          </div>
+          <p className="px-1 text-[15px] font-medium text-graphite-2">{b.look.previewNote}</p>
+        </div>
+        <div className="grid content-start gap-4">
+          <div className="grid content-start gap-2">
+            <h3 className="px-2 text-base font-semibold text-graphite-2">{b.look.textTitle}</h3>
+            <div className="flex gap-1 rounded-full bg-press p-1.5">
+              {opts.map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={text === k}
+                  onClick={() => onChange({ stickerText: k })}
+                  className={`h-12 flex-1 rounded-full text-base font-semibold transition-[background-color,box-shadow] duration-200 ${text === k ? "bg-surface text-graphite shadow-soft" : "text-graphite-2"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid content-start gap-2">
+            <h3 className="px-2 text-base font-semibold text-graphite-2">{b.look.fontTitle}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              {STICKER_FONTS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={font === f.id}
+                  onClick={() => onChange({ stickerFont: f.id })}
+                  className={`grid h-[68px] content-center rounded-[20px] px-4 text-left transition-[box-shadow] duration-200 ${font === f.id ? "bg-surface shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
+                >
+                  <span
+                    className="truncate leading-tight text-graphite"
+                    style={{
+                      fontFamily: `"${f.family}", sans-serif`,
+                      fontSize: Math.round(f.size * 0.62),
+                    }}
+                  >
+                    {event.name}
+                  </span>
+                  <small className="text-xs font-semibold text-graphite-2">{f.name}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+/** Kotak info di bawah menu (masukan Rama 1 Des): kamera, baterai, jumlah foto — dipindah dari layar foto. */
+function InfoBox({
+  model,
+  sessions,
+  photos,
+  device,
+}: {
+  model: string;
+  sessions: number;
+  photos: number;
+  device: string;
+}) {
+  const battery = useBattery();
+  const row = "flex items-center gap-2.5 text-[15px] font-medium text-graphite";
+  return (
+    <div className="mt-auto grid gap-2.5 rounded-[22px] bg-canvas px-4 py-3.5">
+      <span className={row}>
+        <CameraIcon size={17} className="flex-none text-sage-deep" />
+        <span className="truncate">{model}</span>
+      </span>
+      {battery !== null && (
+        <span className={row}>
+          <BatteryMedium
+            size={17}
+            className={`flex-none ${battery < 20 ? "text-blush-deep" : "text-sage-deep"}`}
+          />
+          {b.info.battery(battery)}
+        </span>
+      )}
+      <span className={row}>
+        <Images size={17} className="flex-none text-sage-deep" />
+        {b.info.photos(sessions, photos)}
+      </span>
+      <span className="flex items-center gap-2 border-t border-hairline pt-2.5 text-sm font-medium text-graphite-2">
+        <Tablet size={15} className="flex-none" />
+        <span className="truncate">{device}</span>
+      </span>
+    </div>
   );
 }
 

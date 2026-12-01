@@ -66,6 +66,9 @@ export const Overrides = z.object({
   mirrorSec: z.number().int().min(0).max(30).optional(),
   countdownSec: z.number().int().min(1).max(10).optional(),
   countdownSound: z.boolean().optional(),
+  /** Teks acara di kiri bawah live view (Backstage → Tampilan). */
+  stickerText: z.enum(["name_date", "name", "off"]).optional(),
+  stickerFont: z.string().max(40).optional(),
 });
 export type Overrides = z.infer<typeof Overrides>;
 

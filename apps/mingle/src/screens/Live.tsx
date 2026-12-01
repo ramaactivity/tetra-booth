@@ -1,6 +1,5 @@
 import {
   ArrowUp,
-  BatteryMedium,
   Camera as CameraIcon,
   CloudOff,
   CloudUpload,
@@ -12,49 +11,14 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
-import type { CameraInfo, MingleCamera } from "../camera";
+import type { MingleCamera } from "../camera";
 import { copy } from "../copy";
 import type { DeskState } from "../desk";
-import { Tri } from "../ui";
+import type { StickerText } from "../sticker";
 import type { UploadState } from "../upload";
+import { EventText } from "./EventText";
 
 const t = copy.live;
-/** Posisi tumpukan foto terakhir dari depan ke belakang (mockup M04 `.recent`). */
-const STACK = [
-  "none",
-  "translate(-10px,-10px) rotate(5deg)",
-  "translate(-26px,-20px) rotate(-8deg)",
-];
-
-/** "2026-12-12" → "12 Desember 2026"; tanggal bebas dari admin ditampilkan apa adanya. */
-const longDate = (d: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(d)
-    ? new Date(`${d}T00:00:00Z`).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : d;
-
-/** Persen baterai tablet (Battery Status API di WebView Android); tidak tersedia = tidak ditampilkan. */
-function useBattery() {
-  const [pct, setPct] = useState<number | null>(null);
-  useEffect(() => {
-    const nav = navigator as Navigator & {
-      getBattery?: () => Promise<{
-        level: number;
-        addEventListener(e: string, f: () => void): void;
-      }>;
-    };
-    void nav.getBattery?.().then((b) => {
-      const on = () => setPct(Math.round(b.level * 100));
-      on();
-      b.addEventListener("levelchange", on);
-    });
-  }, []);
-  return pct;
-}
 
 /**
  * M04: live view penuh layar menghadap tamu (mockup v4 Lembut, DECISIONS #342). Sudut putih = area cetak, stiker nama
@@ -62,10 +26,8 @@ function useBattery() {
  */
 export function Live({
   camera,
-  info,
   event,
   recent,
-  count,
   upload,
   desk,
   composing,
@@ -78,13 +40,12 @@ export function Live({
   onEndTest,
   flow,
   filled,
+  sticker,
 }: {
   camera: MingleCamera;
-  info: CameraInfo;
   event: MingleEvent;
-  /** Object URL hasil cetak terakhir (maks. 3), terbaru dulu. */
+  /** Foto pertama sesi terakhir (tombol galeri), terbaru dulu. */
   recent: string[];
-  count: number;
   /** Antrean unggah (MG4): belum terunggah + error terakhir ("offline" dst.). */
   upload: UploadState;
   /** Meja cetak (MG5): tersambung/terputus + jumlah cetakan yang belum terkirim. */
@@ -104,9 +65,10 @@ export function Live({
   flow: { mirrorSec: number; countdownSec: number; sound: boolean };
   /** Foto sesi yang sudah diambil (object URL), untuk peta kecil frame. */
   filled: string[];
+  /** Teks acara kiri bawah: isi & font (Backstage → Tampilan). */
+  sticker: { text: StickerText; font: string };
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const battery = useBattery();
 
   // Alur tablet: tombol di layar → Ngaca dulu (foto pertama sesi saja) → hitung mundur → jepret. Rana kamera tidak
   // lewat sini (langsung jepret, diatur App). Frame > 1 slot: hitung mundur berikutnya jalan sendiri (mockup M08j).
@@ -227,21 +189,8 @@ export function Live({
       >
         <UserCog size={24} />
       </button>
-      <span className={`${stat} left-[100px]`}>
-        <span className="flex max-w-[180px] items-center gap-1.5">
-          <CameraIcon size={16} className="flex-none" />
-          <span className="truncate">{info.model}</span>
-        </span>
-        {battery !== null && (
-          <span className="flex items-center gap-1.5">
-            <BatteryMedium size={16} />
-            {battery}%
-          </span>
-        )}
-        <span>{t.photos(count)}</span>
-      </span>
 
-      {/* Antrean unggah & cetak di kanan: strip kiri tetap pendek supaya tidak menabrak spanduk tamu di tengah. */}
+      {/* Antrean unggah & cetak di kanan. Kamera, baterai & jumlah foto cukup di Backstage (masukan Rama 1 Des). */}
       {(upload.pending > 0 || desk.target || desk.pending > 0) && (
         <span className={`${stat} right-6`}>
           {upload.pending > 0 && (
@@ -283,23 +232,9 @@ export function Live({
         </button>
       )}
 
-      {/* Kecil di pojok (masukan Rama 30 Nov di Pad 6): stiker besar menutupi wajah tamu di live view. */}
-      <div
-        hidden={!!shot || test || !!phase}
-        className="absolute bottom-6 left-6 rounded-[26px] bg-surface pt-3.5 pr-[22px] pb-4 pl-5 text-graphite shadow-over"
-      >
-        {event.tagline && (
-          <small className="block text-[13px] font-semibold text-graphite-2">{event.tagline}</small>
-        )}
-        <b
-          className={`block max-w-[320px] truncate text-[27px] leading-[1.05] font-semibold tracking-[-0.04em] ${event.tagline ? "mt-[3px]" : ""}`}
-        >
-          {event.name}
-        </b>
-        <span className="mt-2 flex items-center gap-3 text-[13px] font-medium text-graphite-2">
-          {longDate(event.date)}
-          <Tri />
-        </span>
+      {/* Teks saja tanpa kartu, rata kiri sejajar penanda slot (masukan Rama 1 Des). */}
+      <div hidden={!!shot || test || !!phase} className="absolute bottom-6 left-6">
+        <EventText event={event} text={sticker.text} font={sticker.font} />
       </div>
 
       {recent.length > 0 && !shot && (
@@ -308,24 +243,15 @@ export function Live({
           type="button"
           aria-label={t.gallery}
           onClick={onGallery}
-          className="absolute right-6 bottom-6 h-[120px] w-[150px]"
+          className="absolute right-6 bottom-6 h-[96px] w-[132px]"
         >
-          {recent
-            .slice(0, 3)
-            .reverse()
-            .map((url, i, all) => (
-              <span
-                key={url}
-                className="absolute right-0 bottom-0 w-[132px] rounded-[5px] bg-print p-1.5 pb-[18px] shadow-over"
-                style={{ transform: STACK[all.length - 1 - i] }}
-              >
-                <img
-                  src={url}
-                  alt=""
-                  className="block aspect-[3/2] w-full rounded-[3px] object-cover"
-                />
-              </span>
-            ))}
+          <span className="absolute right-0 bottom-0 w-[132px] rounded-[12px] bg-surface p-1 shadow-over">
+            <img
+              src={recent[0]}
+              alt=""
+              className="block aspect-[3/2] w-full rounded-[9px] object-cover object-[50%_30%]"
+            />
+          </span>
         </button>
       )}
 
@@ -455,15 +381,7 @@ function CropBox({ layout, idx }: { layout: MingleEvent["layout"]; idx: number }
       aria-hidden
       className="pointer-events-none absolute rounded-2xl shadow-[0_0_0_3px_rgb(252_252_250/0.92),0_0_0_1600px_rgb(35_39_43/0.55)]"
       style={{ width: w, height: h, left: (1280 - w) / 2, top: (800 - h) / 2 }}
-    >
-      <span
-        className="absolute left-1/2 flex h-10 -translate-x-1/2 items-center rounded-full bg-surface/90 px-4 text-[15px] font-semibold whitespace-nowrap text-graphite"
-        // Kotak lebih tinggi dari layar (slot tegak): label naik ke bagian yang terlihat.
-        style={{ bottom: Math.max(0, (h - 800) / 2) + 14 }}
-      >
-        {t.cropNote}
-      </span>
-    </div>
+    ></div>
   );
 }
 

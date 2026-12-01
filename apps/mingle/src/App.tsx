@@ -20,20 +20,20 @@ import { Camera } from "./screens/Camera";
 import { Crew } from "./screens/Crew";
 import { Desk } from "./screens/Desk";
 import { Events } from "./screens/Events";
-import { Gallery } from "./screens/Gallery";
+import { Gallery, src } from "./screens/Gallery";
 import { Live } from "./screens/Live";
 import { Pair } from "./screens/Pair";
 import { Result } from "./screens/Result";
 import { StartDialog } from "./screens/StartDialog";
 import {
   discardSession,
+  galleryPaths,
   listSessions,
   newManifest,
   nextPickupCode,
   requestPrint,
   type SessionManifest,
   saveSession,
-  stripUrl,
   updateManifest,
 } from "./sessions";
 import { MINGLE_CANVAS } from "./ui";
@@ -86,8 +86,9 @@ type Screen =
 export function App() {
   const [screen, setScreen] = useState<Screen>({ name: "boot" });
   const camera = useMemo(() => createCamera(), []);
-  const [recent, setRecent] = useState<string[]>([]);
-  const [count, setCount] = useState(0);
+  /** Tombol galeri di live view: foto pertama sesi terakhir saja (bukan desain berbingkai/tumpukan, masukan Rama 1 Des). */
+  const [recent, setRecent] = useState<{ id: string; url: string }[]>([]);
+  const [_count, setCount] = useState(0);
   const [composing, setComposing] = useState(false);
   /** Timer acara (Backstage, #357) & setelan acara yang diubah crew di tablet ini. */
   const [run, setRunState] = useState<Run>({ state: "idle", pausedMs: 0, ticks: {} });
@@ -117,6 +118,8 @@ export function App() {
     mirrorSec: ov.mirrorSec ?? e.settings.mirrorSec,
     countdownSec: ov.countdownSec ?? e.settings.countdownSec,
     countdownSound: ov.countdownSound ?? e.settings.countdownSound,
+    stickerText: ov.stickerText ?? "name_date",
+    stickerFont: ov.stickerFont ?? "jakarta",
   });
   const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
   const uploader = useRef<ReturnType<typeof startUploader> | null>(null);
@@ -235,9 +238,24 @@ export function App() {
         sheet,
       );
       await saving.current;
-      if (r) setRecent((list) => list.map((u) => (u === r.url ? url : u)));
-      else if (!session.test) {
-        setRecent((list) => [url, ...list].slice(0, 3));
+      if (r) {
+        // Foto pertama diulang: thumbnail tumpukan ikut diganti.
+        if (r.index === 0 && shots[0]) {
+          const first = URL.createObjectURL(shots[0].blob);
+          setRecent((list) =>
+            list.map((x) => {
+              if (x.id !== session.id) return x;
+              if (x.url.startsWith("blob:")) URL.revokeObjectURL(x.url);
+              return { ...x, url: first };
+            }),
+          );
+        }
+      } else if (!session.test && shots[0]) {
+        const first = URL.createObjectURL(shots[0].blob);
+        setRecent((list) => {
+          for (const x of list) if (x.url.startsWith("blob:")) URL.revokeObjectURL(x.url);
+          return [{ id: session.id, url: first }];
+        });
         setCount((n) => n + 1);
         setUnlocked(false);
         // Timer acara mulai sendiri saat tamu pertama berfoto (pola booth).
@@ -295,7 +313,13 @@ export function App() {
             setUnlocked(false);
             const done = (await listSessions(e.id)).filter((m) => !m.test);
             setCount(done.length);
-            setRecent(await Promise.all(done.slice(0, 3).map((s) => stripUrl(s.id))));
+            setRecent(
+              await Promise.all(
+                done
+                  .slice(0, 1)
+                  .map(async (s) => ({ id: s.id, url: await src(galleryPaths(s).thumb) })),
+              ),
+            );
             setScreen({ name: "camera", device: screen.device, event });
           }}
         />
@@ -320,10 +344,8 @@ export function App() {
       {screen.name === "live" && (
         <Live
           camera={camera}
-          info={screen.info}
           event={screen.event}
-          recent={recent}
-          count={count}
+          recent={recent.map((x) => x.url)}
           upload={upload}
           desk={desk}
           composing={composing}
@@ -362,6 +384,7 @@ export function App() {
             sound: eff(screen.event).countdownSound,
           }}
           filled={(screen.retake?.shots ?? screen.draft ?? []).map((s) => s.url)}
+          sticker={{ text: eff(screen.event).stickerText, font: eff(screen.event).stickerFont }}
           test={test}
           onEndTest={() => {
             // Foto tes dibuang dari tablet, lalu crew memilih lagi: Mulai acara atau tes lagi.
