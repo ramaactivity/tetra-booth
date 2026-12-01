@@ -60,6 +60,7 @@ import {
   useDevice,
 } from "./devices";
 import { EventSettings } from "./EventSettings";
+import { LookSettings } from "./LookSettings";
 import { PrintToneCard } from "./PrintTone";
 import { btn, dot, Panel, Pill, Row, StatusStrip, ToggleRow, type Tone } from "./parts";
 import { Sheet } from "./Sheet";
@@ -1101,6 +1102,8 @@ export function CrewMenu({
               {c.designAdmin}
             </Button>
           </Panel>
+          {/* Tampilan layar awal (#361): mode event saja, layar awal photobox tidak memakai judul acara. */}
+          {hasEvent && !event.photobox && <LookSettings event={event} />}
           {/* Event cloud saja (slug diisi server saat bundle diunduh). */}
           {hasEvent && event.slug && (
             <CloudSettings

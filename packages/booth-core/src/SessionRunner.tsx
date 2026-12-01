@@ -13,6 +13,7 @@ import { afSuspect, errText } from "./errors";
 import type { BoothEvent } from "./event";
 import { buildOutputs, previewUrl } from "./finalize";
 import { mmss, rupiah } from "./format";
+import { lookStore } from "./look";
 import { usePlatform } from "./PlatformContext";
 import type { SessionPiece } from "./platform";
 import {
@@ -628,6 +629,7 @@ export function SessionRunner({
             theme={event.attract}
             layout={event.layout}
             photosOf={event.photobox ? undefined : event.id}
+            look={lookStore.get(event.id)}
             onGallery={event.photobox ? undefined : (at) => setGallery({ at })}
             onStart={() => {
               // Sapaan hanya kalau ada layar pilih dulu; kalau langsung foto, "gaya pertama" sudah menyapa.

@@ -1,10 +1,11 @@
-import type { LayoutSpec } from "@tetra/shared";
+import type { LayoutSpec, Look } from "@tetra/shared";
 import { ArrowRight, Camera, Images } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 import { CrewHotspot, useCrewKeys } from "../crew/CrewEntry";
 import type { BoothEvent } from "../event";
 import { encode } from "../finalize";
+import { LookLines, registerLookFonts } from "../look";
 import { usePlatform } from "../PlatformContext";
 import type { BoothStorage, SessionPiece } from "../platform";
 import { LogoV4, Tri, V4Button } from "../v4";
@@ -20,6 +21,8 @@ function titleSize(name: string) {
   return 100;
 }
 const TITLE_MIN = 56;
+/** Tampilan (#361): ukuran gaya Mingle (layar 1280×800) ke kolom kiri layar awal 1920×1080. */
+const LOOK_SCALE = 1.6;
 const TITLE_LINES = 3;
 
 /**
@@ -206,6 +209,7 @@ export function Attract({
   onStart,
   onGallery,
   onCrew,
+  look,
 }: {
   eventName: string;
   tagline?: string | undefined;
@@ -221,6 +225,8 @@ export function Attract({
   onGallery?: ((at?: SessionPiece) => void) | undefined;
   /** `"exit"` = Ctrl+Shift+Q: setelah PIN langsung konfirmasi Tutup Aplikasi. */
   onCrew?: ((intent?: "exit") => void) | undefined;
+  /** Tampilan dari Backstage (#361): nama/tagline/tanggal memakai gaya terpilih; null = tipografi bawaan v4. */
+  look?: Look | null;
 }) {
   // Tombol mulai baru aktif sebentar setelah layar muncul: sentuhan ganda dari layar QR ("Selesai") atau
   // input tertunda setelah reload tidak boleh langsung memulai sesi baru (catatan W-016).
@@ -230,6 +236,7 @@ export function Attract({
     return () => clearTimeout(t);
   }, []);
   const titleRef = useFitTitle(eventName);
+  if (look) registerLookFonts();
   // Hasil asli sesi event ini (#143); sebelum ada sesi: kartu contoh berbentuk kertas event.
   const { pieces, total } = useRecentPieces(photosOf, theme?.samples !== false);
   const cols = columnsFor(layout.canvas.width / layout.canvas.height);
@@ -368,31 +375,45 @@ export function Attract({
 
       {/* Kolom kiri: nama acara (pecah wajar, maks. 3 baris), tanggal, tanda tiga warna, satu ajakan. */}
       <div className="absolute top-[150px] bottom-24 left-36 flex w-[800px] flex-col justify-center portrait:right-16 portrait:left-16 portrait:w-auto">
-        {tagline && (
-          <p style={rise(80)} className="mb-5 text-[32px] font-medium text-graphite-2">
-            {tagline}
-          </p>
+        {look ? (
+          <div style={rise(80)} data-testid="attract-look">
+            <LookLines
+              ev={{ name: eventName, tagline, date }}
+              look={look}
+              k={(LOOK_SCALE * look.size) / 100}
+              width={760}
+            />
+            {theme?.brand && <p className="mt-6 text-[32px] text-graphite-2">{theme.brand}</p>}
+          </div>
+        ) : (
+          <>
+            {tagline && (
+              <p style={rise(80)} className="mb-5 text-[32px] font-medium text-graphite-2">
+                {tagline}
+              </p>
+            )}
+            <h1
+              ref={titleRef}
+              style={rise(150)}
+              className="max-w-[760px] overflow-hidden leading-[0.94] font-semibold tracking-[-0.045em] [overflow-wrap:normal]"
+            >
+              {/* Pasangan dipecah di "&" (mockup v4 01: "Arif / & Anne"). */}
+              {amp > 0 ? (
+                <>
+                  {eventName.slice(0, amp)}
+                  <br />
+                  {eventName.slice(amp + 1)}
+                </>
+              ) : (
+                eventName
+              )}
+            </h1>
+            <p style={rise(220)} className="mt-10 text-[32px] text-graphite-2">
+              {date}
+              {theme?.brand && <span className="text-graphite"> · {theme.brand}</span>}
+            </p>
+          </>
         )}
-        <h1
-          ref={titleRef}
-          style={rise(150)}
-          className="max-w-[760px] overflow-hidden leading-[0.94] font-semibold tracking-[-0.045em] [overflow-wrap:normal]"
-        >
-          {/* Pasangan dipecah di "&" (mockup v4 01: "Arif / & Anne"). */}
-          {amp > 0 ? (
-            <>
-              {eventName.slice(0, amp)}
-              <br />
-              {eventName.slice(amp + 1)}
-            </>
-          ) : (
-            eventName
-          )}
-        </h1>
-        <p style={rise(220)} className="mt-10 text-[32px] text-graphite-2">
-          {date}
-          {theme?.brand && <span className="text-graphite"> · {theme.brand}</span>}
-        </p>
         <div style={rise(240)} className="mt-10">
           <Tri />
         </div>

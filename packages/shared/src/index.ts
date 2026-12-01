@@ -7,6 +7,7 @@ export * from "./guest-cam";
 export * from "./guest-presets";
 export * from "./ids";
 export * from "./layout";
+export * from "./look";
 export * from "./paper";
 export * from "./presets";
 export * from "./print-hub";
