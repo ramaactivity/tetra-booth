@@ -74,13 +74,15 @@ export type MingleEvent = {
   layout: LayoutSpec;
   /** Setelan acara dari admin (`events.settings.mingle`, MG4). */
   settings: MingleSettings;
+  /** Jatah Ulang per foto di layar hasil (setelan acara `retakeMax`, #351). */
+  retakeMax: number;
   images: Record<string, ImageBitmap>;
   ctx: RenderContext;
 };
 
 /**
  * Muat acara dari bundle di tablet (offline). Desain cetak Mingle dari admin (MG4); kosong = desain Photo Stage
- * (4R landscape satu foto, DECISIONS #333), lalu layout utama. Satu foto mengisi semua slot.
+ * (4R landscape satu foto, DECISIONS #333), lalu layout utama. Satu sesi = satu jepretan per slot (#353).
  */
 export async function loadMingleEvent(id: string): Promise<MingleEvent> {
   const raw = new TextDecoder().decode(await files.read(`${dir(id)}/config.json`));
@@ -96,6 +98,7 @@ export async function loadMingleEvent(id: string): Promise<MingleEvent> {
     date: ev.date,
     layout: bundle.mingleLayout ?? bundle.stageLayout ?? bundle.layout,
     settings: bundle.settings.mingle,
+    retakeMax: bundle.settings.retakeMax,
     images: ev.render?.images ?? {},
     ctx: { createCanvas: cpuCanvas, fontFamily: (fontId) => fonts[fontId] ?? "Geist Variable" },
   };
@@ -107,13 +110,14 @@ export async function loadMingleEvent(id: string): Promise<MingleEvent> {
  */
 export async function renderStrip(
   ev: MingleEvent,
-  photo: ImageLike,
+  photos: ImageLike[],
   pickupCode?: string,
 ): Promise<{ piece: Blob; sheet: Blob }> {
   const piece = renderPiece(
     ev.layout,
     {
-      photos: ev.layout.slots.map(() => photo),
+      // Foto ke-i mengisi slot ke-i; kurang foto (pratinjau) = foto terakhir diulang.
+      photos: ev.layout.slots.map((_, i) => photos[Math.min(i, photos.length - 1)] as ImageLike),
       assets: ev.images,
       vars: { event_name: ev.name, date: ev.date, ...(pickupCode && { pickup_code: pickupCode }) },
     },
@@ -130,5 +134,7 @@ export async function renderStrip(
 export async function previewUrl(id: string): Promise<string> {
   const ev = await loadMingleEvent(id);
   const s = ev.layout.slots[0];
-  return URL.createObjectURL((await renderStrip(ev, samplePhoto(s?.w ?? 1200, s?.h ?? 800))).piece);
+  return URL.createObjectURL(
+    (await renderStrip(ev, [samplePhoto(s?.w ?? 1200, s?.h ?? 800)])).piece,
+  );
 }

@@ -5,10 +5,15 @@ import { LayoutSpecSchema } from "./layout";
 
 /** Setelan tablet Tetra Mingle per acara (`events.settings.mingle`, MG4). */
 export const MingleSettingsSchema = z.object({
-  /** Lama layar hasil (foto + QR + nomor ambil) sebelum kembali ke live view. */
-  resultSec: z.number().int().min(3).max(30).default(6),
+  /** Lama layar hasil (galeri foto + QR, M13) sebelum kembali ke live view; mulai ulang tiap tamu menyentuh (#353). */
+  resultSec: z.number().int().min(3).max(120).default(60),
   /** Semua jepretan langsung masuk antrean cetak tanpa menunggu fotografer menekan Cetak. */
   autoPrint: z.boolean().default(false),
+  /**
+   * Paket acara termasuk cetak fisik: tombol Cetak tampil di layar hasil tablet. Mati = paket soft file saja.
+   * Crew bisa mengubahnya di tablet (mode crew). Nanti dibaca dari paket di Tetra Ops (#353).
+   */
+  print: z.boolean().default(true),
 });
 export type MingleSettings = z.infer<typeof MingleSettingsSchema>;
 

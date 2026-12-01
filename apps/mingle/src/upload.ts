@@ -2,14 +2,21 @@ import { type BoothStorage, buildOutputs } from "@tetra/booth-core";
 import { files } from "@tetra/platform-capacitor";
 import { assetFile } from "@tetra/shared";
 import { ApiError, api } from "./api";
-import { listAllSessions, piecePath, type SessionManifest, updateManifest } from "./sessions";
+import {
+  held,
+  listAllSessions,
+  originalPath,
+  piecePath,
+  type SessionManifest,
+  updateManifest,
+} from "./sessions";
 
 /**
  * Antrean unggah Mingle (TSD §4.2, sama dengan booth): upsert sesi → sign → PUT R2 → catat aset. Idempotent
  * (server upsert per ID sesi & key), berhenti saat offline, tidak pernah memblokir layar memotret.
  */
 
-/** Sesi baru ditahan dulu supaya fotografer masih bisa menekan Buang di layar hasil (6 dtk) tanpa balapan unggah. */
+/** Sesi baru ditahan 15 dtk; sesi yang tamunya masih di layar hasil (`held`, boleh Ulang foto) ditahan sampai Selesai. */
 export const HOLD_MS = 15_000;
 /** Jeda coba ulang setelah gagal: 5 dtk, 15 dtk, 1 mnt, 5 mnt (maks). */
 const BACKOFF = [5_000, 15_000, 60_000, 300_000];
@@ -29,7 +36,12 @@ async function ensureAssets(m: SessionManifest): Promise<NonNullable<SessionMani
   const assets = await buildOutputs(
     storage,
     m.id,
-    [{ path: `${dir}/original.jpg`, url: "", width: 0, height: 0 }],
+    Array.from({ length: m.shots }, (_, i) => ({
+      path: originalPath(m.id, i),
+      url: "",
+      width: 0,
+      height: 0,
+    })),
     { path: `${dir}/strip.jpg`, piecePath: await piecePath(m.id), url: "" },
   );
   await updateManifest(m.id, { assets });
@@ -43,8 +55,8 @@ async function uploadOne(token: string, m: SessionManifest) {
     eventId: m.eventId,
     startedAt: m.createdAt,
     completedAt: m.createdAt,
-    photoCount: 1,
-    retakeCount: 0,
+    photoCount: m.shots,
+    retakeCount: m.retakes,
     printCount: m.print === "queued" ? 1 : 0,
     assetCount: assets.length,
     source: "mingle",
@@ -107,7 +119,7 @@ export function startUploader(token: string, onState: (s: UploadState) => void) 
     clearTimeout(timer);
     let next = 15_000;
     try {
-      const todo = (await listAllSessions()).filter((m) => !m.uploaded);
+      const todo = (await listAllSessions()).filter((m) => !m.uploaded && !held(m));
       // Terlama dulu (FIFO); yang baru ditahan HOLD_MS.
       todo.reverse();
       let error: string | null = null;

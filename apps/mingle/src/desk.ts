@@ -9,7 +9,7 @@ import {
   HubStatus,
 } from "@tetra/shared";
 import { z } from "zod";
-import { listAllSessions, printJobs, type SessionManifest } from "./sessions";
+import { held, listAllSessions, printJobs, type SessionManifest } from "./sessions";
 
 /**
  * Meja cetak (MG5): tablet mengirim hasil cetak ke laptop printer Tetra Booth lewat WiFi lokal, memakai protokol
@@ -194,7 +194,8 @@ export function startDesk(from: () => string, onState: (s: DeskState) => void) {
     running = true;
     clearTimeout(timer);
     try {
-      const all = (await listAllSessions()).reverse();
+      // Sesi yang tamunya masih di layar hasil (boleh Ulang foto) belum dicetak, termasuk cetak otomatis.
+      const all = (await listAllSessions()).filter((m) => !held(m)).reverse();
       const todo: { m: SessionManifest; job: string }[] = [];
       const sent: string[] = [];
       for (const m of all)

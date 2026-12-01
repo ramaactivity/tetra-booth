@@ -77,6 +77,7 @@ export type SettingsValues = {
   /** Tetra Mingle (MG4): lama layar hasil di tablet + cetak otomatis. */
   mingleResultSec: number;
   mingleAutoPrint: boolean;
+  minglePrint: boolean;
   /** Guest Cam (#197): kamera HP tamu lewat /c/{slug}. */
   guestCam: GuestCamSettings;
   gc_shots: number;
@@ -1433,16 +1434,22 @@ export function SettingsForm({
                 id="mingleResultSec"
                 label="Lama layar hasil"
                 unit="detik"
-                hint="Foto, QR, dan nomor ambil tampil di tablet selama ini, lalu kembali ke live view."
-                def="6 detik"
+                hint="Galeri foto dan QR tampil di tablet selama ini, lalu kembali ke live view. Hitungan mulai lagi setiap tamu menyentuh layar."
+                def="60 detik"
               >
-                {num("mingleResultSec", 3, 30)}
+                {num("mingleResultSec", 3, 120)}
               </Field>
+              <ToggleRow
+                name="minglePrint"
+                defaultChecked={v.minglePrint}
+                title="Paket dengan cetak"
+                hint="Tombol Cetak tampil di layar hasil tablet. Matikan untuk paket soft file saja (tanpa cetak). Crew juga bisa mengubahnya di tablet."
+              />
               <ToggleRow
                 name="mingleAutoPrint"
                 defaultChecked={v.mingleAutoPrint}
                 title="Cetak otomatis"
-                hint="Semua jepretan langsung masuk antrean meja cetak. Bawaan: mati, fotografer menekan Cetak di layar hasil."
+                hint="Semua sesi langsung masuk antrean meja cetak setelah tamu selesai, tanpa menekan Cetak. Bawaan: mati."
               />
             </Section>
 

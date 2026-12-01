@@ -3,8 +3,8 @@ import { AssetKindSchema, newSessionId, type Paper, PaperSchema } from "@tetra/s
 import { z } from "zod";
 
 /**
- * Sesi Mingle lokal (satu jepretan = satu sesi, 03-ARSITEKTUR §4). Disimpan sebagai folder
- * `sessions/{id}/` berisi original.jpg + strip.jpg, lalu `session.json` ditulis **terakhir**: sesi dianggap ada
+ * Sesi Mingle lokal (satu jepretan per slot frame = satu sesi, #353). Disimpan sebagai folder `sessions/{id}/` berisi
+ * original.jpg (+ original-1.jpg … untuk foto berikutnya) + piece.jpg + strip.jpg, lalu `session.json` ditulis **terakhir**: sesi dianggap ada
  * hanya kalau manifest ada, jadi aplikasi tertutup di tengah jalan tidak meninggalkan sesi setengah jadi
  * (pengganti transaksi SQLite, DECISIONS #334). Tidak ada langkah yang menunggu jaringan.
  */
@@ -19,6 +19,15 @@ export const SessionManifest = z.object({
   reprints: z.number().int().min(0).default(0),
   /** Kertas cetak dari layout acara (dikirim ke laptop printer). */
   paper: PaperSchema.default("4R"),
+  /** Jumlah foto sesi (= slot layout, #353). */
+  shots: z.number().int().min(1).default(1),
+  /** Jumlah Ulang foto yang dipakai tamu (statistik cloud). */
+  retakes: z.number().int().min(0).default(0),
+  /**
+   * Tamu masih di layar hasil dan boleh Ulang foto: unggah & cetak menunggu sampai Selesai. Aplikasi tertutup di
+   * tengah jalan tidak menahan sesi selamanya (lihat `held`).
+   */
+  open: z.boolean().default(false),
   /** Aset unggahan (hasil buildOutputs booth-core), dibuat sekali di belakang layar. */
   assets: z
     .array(
@@ -44,7 +53,7 @@ export async function nextPickupCode(eventId: string, shortCode: string) {
 export const newManifest = (
   eventId: string,
   pickupCode: string,
-  o: { autoPrint: boolean; paper: Paper },
+  o: { autoPrint: boolean; paper: Paper; shots: number },
 ): SessionManifest => ({
   id: newSessionId(),
   eventId,
@@ -53,13 +62,28 @@ export const newManifest = (
   print: o.autoPrint ? "queued" : "no",
   reprints: 0,
   paper: o.paper,
+  shots: o.shots,
+  retakes: 0,
+  open: true,
   uploaded: false,
 });
 
-/** Simpan foto + desain tegak (piece) + lembar cetak (strip), manifest terakhir (lihat atas). */
-export async function saveSession(m: SessionManifest, original: Blob, piece: Blob, strip: Blob) {
+/** Sesi yang tamunya belum selesai di layar hasil; > 10 menit dianggap selesai (aplikasi tertutup di tengah jalan). */
+export const held = (m: SessionManifest) =>
+  m.open && Date.now() - Date.parse(m.createdAt) < 10 * 60_000;
+
+/** Foto ke-i sesi: foto pertama tetap `original.jpg` (sesi lama & galeri crew). */
+export const originalPath = (id: string, i: number) =>
+  `${dir(id)}/${i === 0 ? "original.jpg" : `original-${i}.jpg`}`;
+
+/**
+ * Simpan foto-foto + desain tegak (piece) + lembar cetak (strip), manifest terakhir (lihat atas). Ulang foto memanggil
+ * ini lagi dengan id yang sama: semua file ditimpa.
+ */
+export async function saveSession(m: SessionManifest, originals: Blob[], piece: Blob, strip: Blob) {
   const bytes = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
-  await files.write(`${dir(m.id)}/original.jpg`, await bytes(original));
+  for (const [i, o] of originals.entries())
+    await files.write(originalPath(m.id, i), await bytes(o));
   await files.write(`${dir(m.id)}/piece.jpg`, await bytes(piece));
   await files.write(`${dir(m.id)}/strip.jpg`, await bytes(strip));
   await writeManifest(m);

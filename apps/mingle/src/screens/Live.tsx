@@ -6,7 +6,9 @@ import {
   CloudUpload,
   Printer,
   PrinterX,
+  RotateCcw,
   UserCog,
+  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
@@ -67,6 +69,8 @@ export function Live({
   upload,
   desk,
   composing,
+  shot,
+  onCancel,
   onShoot,
   onCrew,
 }: {
@@ -81,6 +85,9 @@ export function Live({
   /** Meja cetak (MG5): tersambung/terputus + jumlah cetakan yang belum terkirim. */
   desk: DeskState;
   composing: boolean;
+  /** Di tengah sesi banyak slot ("Foto 2 dari 3") atau sedang Ulang foto dari layar hasil (#353); null = siap. */
+  shot: { n: number; of: number } | { retake: number } | null;
+  onCancel: () => void;
   onShoot: () => void;
   onCrew: () => void;
 }) {
@@ -123,11 +130,20 @@ export function Live({
         className={`${corner} right-10 bottom-[18px] rounded-br-xl border-r-[3px] border-b-[3px]`}
       />
 
-      <div className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-surface pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-graphite shadow-over">
+      <div
+        data-testid="live-pill"
+        className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-surface pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-graphite shadow-over"
+      >
         <span className="grid size-11 place-items-center rounded-full bg-sage">
-          <ArrowUp size={21} strokeWidth={2.4} />
+          {shot && "retake" in shot ? (
+            <RotateCcw size={20} strokeWidth={2.4} />
+          ) : shot ? (
+            <CameraIcon size={20} strokeWidth={2.2} />
+          ) : (
+            <ArrowUp size={21} strokeWidth={2.4} />
+          )}
         </span>
-        {t.look}
+        {shot ? ("retake" in shot ? t.retakeOf(shot.retake) : t.shotOf(shot.n, shot.of)) : t.look}
       </div>
 
       <button
@@ -180,8 +196,22 @@ export function Live({
         </span>
       )}
 
+      {shot && (
+        <button
+          type="button"
+          onClick={onCancel}
+          className="absolute bottom-[54px] left-10 z-10 flex h-[60px] items-center gap-2.5 rounded-full bg-surface pr-[22px] pl-4 text-lg font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+        >
+          <X size={22} />
+          {t.cancel}
+        </button>
+      )}
+
       {/* Kecil di pojok (masukan Rama 30 Nov di Pad 6): stiker besar menutupi wajah tamu di live view. */}
-      <div className="absolute bottom-10 left-[72px] rounded-[26px] bg-surface pt-3.5 pr-[22px] pb-4 pl-5 text-graphite shadow-over">
+      <div
+        hidden={!!shot}
+        className="absolute bottom-10 left-[72px] rounded-[26px] bg-surface pt-3.5 pr-[22px] pb-4 pl-5 text-graphite shadow-over"
+      >
         {event.tagline && (
           <small className="block text-[13px] font-semibold text-graphite-2">{event.tagline}</small>
         )}
@@ -196,7 +226,7 @@ export function Live({
         </span>
       </div>
 
-      {recent.length > 0 && (
+      {recent.length > 0 && !shot && (
         // Ketuk tumpukan foto = mode crew (riwayat & cetak lagi, M07; masukan Rama 30 Nov).
         <button
           type="button"

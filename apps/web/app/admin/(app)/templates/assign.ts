@@ -126,6 +126,7 @@ export async function assignToEvent(
   set("mingle_design", tpl.mingle);
   set("mingleResultSec", s.mingle.resultSec);
   on("mingleAutoPrint", s.mingle.autoPrint);
+  on("minglePrint", s.mingle.print);
   for (const cue of SOUND_CUES) {
     const cfg = bundle.success
       ? (bundle.data.config as { sounds?: Record<string, string> }).sounds?.[cue]

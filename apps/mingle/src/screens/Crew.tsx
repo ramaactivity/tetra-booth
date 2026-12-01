@@ -126,6 +126,8 @@ export function Crew({
   onEvents,
   onDesk,
   onReprint,
+  print,
+  onPrint,
 }: {
   device: string;
   deviceToken: string;
@@ -138,6 +140,9 @@ export function Crew({
   onDesk: () => void;
   /** Cetak lagi diantrekan: App menyuruh meja cetak mengirim sekarang. */
   onReprint: () => void;
+  /** Tombol Cetak di layar hasil (paket dengan cetak, #353); crew boleh mengubah di tablet ini. */
+  print: boolean;
+  onPrint: (on: boolean) => void;
 }) {
   const [view, setView] = useState<View>({ name: "pin" });
   const [shots, setShots] = useState<Shot[]>([]);
@@ -282,6 +287,25 @@ export function Crew({
               ? t.upload.offline(upload.pending)
               : t.upload.pending(upload.pending)}
         </p>
+        <Row
+          icon={<Printer size={22} />}
+          title={t.printPkg.title}
+          sub={print ? t.printPkg.on : t.printPkg.off}
+          action={
+            <button
+              type="button"
+              role="switch"
+              aria-checked={print}
+              aria-label={t.printPkg.title}
+              onClick={() => onPrint(!print)}
+              className={`relative h-9 w-[60px] rounded-full transition-colors duration-200 ${print ? "bg-sage-deep" : "bg-hairline"}`}
+            >
+              <span
+                className={`absolute top-1 left-1 size-7 rounded-full bg-surface shadow-soft transition-transform duration-200 ease-[var(--ease-soft)] ${print ? "translate-x-6" : ""}`}
+              />
+            </button>
+          }
+        />
         <AppRow token={deviceToken} />
         <span className="flex-1" />
         <Btn icon={<ArrowLeftRight size={21} />} onClick={onEvents} className="self-start">

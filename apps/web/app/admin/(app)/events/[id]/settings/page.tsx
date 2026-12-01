@@ -162,6 +162,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
           stageTvSec: s.stageTvSec,
           mingleResultSec: s.mingle.resultSec,
           mingleAutoPrint: s.mingle.autoPrint,
+          minglePrint: s.mingle.print,
           guestCam: s.guestCam,
           gc_shots: s.guestCam.shots,
           gc_max_guests: s.guestCam.maxGuests ? String(s.guestCam.maxGuests) : "",
