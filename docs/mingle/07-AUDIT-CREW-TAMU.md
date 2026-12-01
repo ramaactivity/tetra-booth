@@ -166,6 +166,9 @@ Rama minta tampilan tetap enak di semua ukuran frame. Dasarnya data asli: 52 lay
    Captain (317×375) juga. Tamu tidak tahu bagian mana yang hilang → live view wajib menampilkan **kotak potong sesuai
    slot yang sedang diisi** (M09a, M09b). Untuk frame yang mayoritas slotnya tegak, crew sebaiknya memutar kamera
    (catatan di Backstage; rotasi otomatis dari orientasi foto kamera = kerja kode tahap B).
+   **Keputusan Rama 1 Des:** orientasi dipilih di awal acara (setelan acara). Bawaan **kamera landscape** (paling mudah
+   secara teknis, dipakai sebisa mungkin); kasus khusus = **mode portrait** (tablet dan kamera tegak), layarnya dirancang
+   terpisah nanti. Kotak potong di live view tetap dipakai di kedua mode.
 3. **Strip & portrait kecil di layar hasil.** Strip 2R setinggi layar hanya ±190 px lebar → wajah kecil. Layar hasil
    jadi adaptif: cetakan + foto-foto sesi utuh di sampingnya, bisa diketuk ke layar penuh (M09c–e). Frame 1 slot cukup
    cetakan saja (M08d, M08k).
@@ -178,6 +181,11 @@ Rama minta tampilan tetap enak di semua ukuran frame. Dasarnya data asli: 52 lay
 8. 2R dicetak dua strip kembar di satu kertas; layar cukup menampilkan satu strip.
 9. Tamu pergi di tengah sesi multi-slot (mis. baru 1 dari 3): setelah 60 detik tanpa aksi, sesi ditahan; crew memilih
    "Selesaikan dengan foto yang ada" (slot kosong diisi ulang foto terakhir) atau "Buang". Belum ada mockup.
+
+**Putaran 2 layar hasil (1 Des):** M08/M09 dinilai Rama 6/10: "ketuk untuk lihat besar" tidak efektif. Foto besar
+tidak boleh tersembunyi di balik ketukan. Dua arah di `m10-hasil-putaran2.html`: **A** penampil besar yang berganti
+sendiri tiap 4 detik + deretan foto kecil di bawah (tombol ulang menempel di foto yang tampil, tanpa dialog);
+**B** semua foto besar sekaligus dalam kisi, tiap foto punya tombol Ulang. Menunggu pilihan Rama.
 
 ### Aturan tampilan (dipakai kode tahap B)
 - Bentuk cetakan ditentukan dari kanvas layout: landscape → cetakan selebar panggung; portrait/strip → cetakan setinggi
