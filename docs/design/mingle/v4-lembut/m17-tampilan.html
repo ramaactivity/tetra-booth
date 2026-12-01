@@ -461,9 +461,9 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .fs .slots { position: absolute; left: 24px; top: 24px; display: grid; gap: 10px; }
 .fs .slots i { width: 84px; height: 112px; border-radius: 10px; outline: 2px solid rgb(252 252 250 / .7); background: rgb(252 252 250 / .1); display: grid; place-items: center; color: #fcfcfa; font-style: normal; font-weight: 600; font-size: 18px; }
 .fs .slots i.now { outline-width: 3px; outline-color: #fcfcfa; background: rgb(252 252 250 / .25); }
-.fs .bs { position: absolute; right: 24px; top: 24px; width: 64px; height: 64px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: grid; place-items: center; font-size: 24px; }
-.fs .look2 { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); height: 60px; padding: 0 26px 0 8px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: flex; align-items: center; gap: 14px; font-size: 21px; font-weight: 600; white-space: nowrap; }
-.fs .look2 span { width: 44px; height: 44px; border-radius: 999px; background: var(--mint); display: grid; place-items: center; }
+.fs .bs { position: absolute; right: 24px; top: 24px; width: 64px; height: 64px; border-radius: 999px; background: rgb(35 39 43 / .38); color: #fcfcfa; display: grid; place-items: center; font-size: 24px; }
+.fs .look2 { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); height: 56px; padding: 0 24px 0 8px; border-radius: 999px; background: rgb(35 39 43 / .38); color: #fcfcfa; text-shadow: 0 1px 3px rgb(0 0 0 / .35); display: flex; align-items: center; gap: 14px; font-size: 21px; font-weight: 600; white-space: nowrap; }
+.fs .look2 span { width: 40px; height: 40px; border-radius: 999px; background: rgb(252 252 250 / .9); color: var(--ink); display: grid; place-items: center; }
 .fs .dk2 { position: absolute; right: 24px; top: 34px; height: 44px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: var(--on-ink); display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .fs .sh { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); width: 92px; height: 92px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: grid; place-items: center; }
 .fs .sh i { width: 66px; height: 66px; border-radius: 999px; background: var(--ink); box-shadow: inset 0 0 0 4px var(--ink), inset 0 0 0 7px var(--surface); }
@@ -471,6 +471,31 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .fs .gal span { display: block; aspect-ratio: 3/2; border-radius: 9px; background: center 30% / cover; }
 .fs .evt { position: absolute; }
 .warnbox { position: absolute; outline: 3px dashed #E5484D; border-radius: 8px; }
+
+.tabs3 { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--well); }
+.tabs3 span { flex: 1; height: 48px; border-radius: 999px; display: grid; place-items: center; font-size: 17px; font-weight: 600; color: var(--ink-2); }
+.tabs3 span.on { background: var(--ink); color: var(--on-ink); }
+.frow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.fld2 { height: 56px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); display: flex; align-items: center; padding: 0 14px 0 16px; gap: 10px; font-size: 17px; font-weight: 500; min-width: 0; }
+.fld2 b { flex: 1; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fld2 small { font-size: 13px; font-weight: 600; color: var(--mint-deep); white-space: nowrap; }
+.mini-tog { width: 52px; height: 32px; border-radius: 999px; background: var(--mint-deep); position: relative; }
+.mini-tog::after { content: ""; position: absolute; top: 4px; left: 24px; width: 24px; height: 24px; border-radius: 999px; background: var(--surface); }
+.cats { display: flex; gap: 6px; }
+.cats span { height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--ink-2); display: flex; align-items: center; background: var(--surface); box-shadow: var(--shadow-soft); }
+.cats span.on { background: var(--ink); color: var(--on-ink); box-shadow: none; }
+.big2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.big2 div { position: relative; height: 158px; border-radius: 20px; overflow: hidden; background: center 30% / cover; }
+.big2 div::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 95% at 0% 100%, rgb(0 0 0 / .55) 0%, rgb(0 0 0 / .2) 40%, transparent 65%); }
+.big2 div.on { outline: 3px solid var(--mint-deep); outline-offset: 3px; }
+.big2 .evt { position: absolute; left: 12px; bottom: 30px; z-index: 1; }
+.big2 .nm2 { position: absolute; left: 12px; bottom: 8px; z-index: 1; font-size: 13px; font-weight: 600; color: #fcfcfa; opacity: .9; }
+.arow { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 60px; border-top: 1px solid var(--line); }
+.arow:first-child { border-top: 0; }
+.arow > span { font-size: 16px; font-weight: 600; }
+.sw { display: flex; gap: 10px; }
+.sw i { width: 40px; height: 40px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--line); }
+.sw i.on { outline: 3px solid var(--mint-deep); outline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -608,5 +633,54 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <span class="evt" style="left:50%;bottom:24px;transform:translateX(-50%);text-align:center"><span class="tg" style="font-family:'F-jost-400-normal';font-size:19.6px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:89.6px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:19.6px;text-transform:uppercase;letter-spacing:0.2em;margin-top:8px">Sabtu, 28 November 2026</span></span>
   <span class="sh"><i></i></span>
   <span class="gal"><span style="background-image:url('../foto/rombongan.jpg')"></span></span></div>
+</section>
+<p class="caption"><b>M17i Tampilan · tab Teks.</b> Tagline, nama acara, dan tanggal bisa diketik sendiri (atau kembali ke bawaan) dan masing-masing bisa disembunyikan.</p>
+<section class="board" id="m17i">
+  <div class="rail"><div class="bt"><b>Backstage</b><small>Wedding Arif &amp; Anne<br>Sabtu, 28 November</small></div><span class="nav"><svg class="i"><use href="#i-home"/></svg>Ringkasan</span><span class="nav"><svg class="i"><use href="#i-cam"/></svg>Kamera</span><span class="nav"><svg class="i"><use href="#i-print"/></svg>Meja cetak</span><span class="nav"><svg class="i"><use href="#i-sliders"/></svg>Acara</span><span class="nav on"><svg class="i"><use href="#i-pencil"/></svg>Tampilan</span><span class="nav"><svg class="i"><use href="#i-tablet"/></svg>Tablet</span></div>
+  <div class="main">
+    <div class="mh"><h1>Tampilan</h1><small>Teks acara di layar foto · tablet ini</small></div>
+    <div style="display:grid;grid-template-columns:520px minmax(0,1fr);gap:20px;flex:1;min-height:0">
+      <div style="display:grid;gap:12px;align-content:start">
+        <div class="pv" style="width:520px;height:325px;background-image:url('../foto/pengantin-marun.jpg')"><span class="scrim-l"></span><span class="evt" style="left:22px;bottom:20px"><span class="tg" style="font-family:'F-jost-400-normal';font-size:10.1px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:46.1px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:10.1px;text-transform:uppercase;letter-spacing:0.2em;margin-top:4px">Sabtu, 28 November 2026</span></span></div>
+        <div style="display:flex;align-items:center;gap:12px"><button class="act dark" style="height:52px;padding:0 20px;font-size:16px;font-family:inherit"><svg class="i"><use href="#i-sparkle"/></svg>Pratinjau layar penuh</button><p class="note">Sama dengan layar foto.</p></div>
+      </div>
+      <div style="display:grid;gap:16px;align-content:start"><div class="tabs3"><span class="on">Teks</span><span class="">Gaya</span><span class="">Atur</span></div><div style="display:grid;gap:14px">
+  <div style="display:grid;gap:6px"><span class="lbl">Tagline</span><div class="frow"><div class="fld2"><b>The Wedding of</b><small>Pakai bawaan</small></div><span class="mini-tog"></span></div></div>
+  <div style="display:grid;gap:6px"><span class="lbl">Nama acara</span><div class="frow"><div class="fld2"><b>Arif &amp; Anne</b><small>Pakai nama acara</small></div><span class="mini-tog"></span></div></div>
+  <div style="display:grid;gap:6px"><span class="lbl">Tanggal</span><div class="frow"><div class="fld2"><b>Sabtu, 28 November 2026</b><small>Pakai tanggal acara</small></div><span class="mini-tog"></span></div></div>
+  <p class="note">Ketuk kolom untuk mengetik teks sendiri. Sakelar = tampil atau sembunyikan.</p></div></div>
+    </div>
+    <div class="bar"><span class="sp"></span><button class="pbtn">Kembali ke kamera <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button></div>
+  </div>
+</section>
+<p class="caption"><b>M17j Tampilan · tab Gaya.</b> Kartu gaya besar per jenis acara, 4 gaya tiap jenis.</p>
+<section class="board" id="m17j">
+  <div class="rail"><div class="bt"><b>Backstage</b><small>Wedding Arif &amp; Anne<br>Sabtu, 28 November</small></div><span class="nav"><svg class="i"><use href="#i-home"/></svg>Ringkasan</span><span class="nav"><svg class="i"><use href="#i-cam"/></svg>Kamera</span><span class="nav"><svg class="i"><use href="#i-print"/></svg>Meja cetak</span><span class="nav"><svg class="i"><use href="#i-sliders"/></svg>Acara</span><span class="nav on"><svg class="i"><use href="#i-pencil"/></svg>Tampilan</span><span class="nav"><svg class="i"><use href="#i-tablet"/></svg>Tablet</span></div>
+  <div class="main">
+    <div class="mh"><h1>Tampilan</h1><small>Teks acara di layar foto · tablet ini</small></div>
+    <div style="display:grid;grid-template-columns:520px minmax(0,1fr);gap:20px;flex:1;min-height:0">
+      <div style="display:grid;gap:12px;align-content:start">
+        <div class="pv" style="width:520px;height:325px;background-image:url('../foto/pengantin-marun.jpg')"><span class="scrim-l"></span><span class="evt" style="left:22px;bottom:20px"><span class="tg" style="font-family:'F-jost-400-normal';font-size:10.1px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:46.1px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:10.1px;text-transform:uppercase;letter-spacing:0.2em;margin-top:4px">Sabtu, 28 November 2026</span></span></div>
+        <div style="display:flex;align-items:center;gap:12px"><button class="act dark" style="height:52px;padding:0 20px;font-size:16px;font-family:inherit"><svg class="i"><use href="#i-sparkle"/></svg>Pratinjau layar penuh</button><p class="note">Sama dengan layar foto.</p></div>
+      </div>
+      <div style="display:grid;gap:16px;align-content:start"><div class="tabs3"><span class="">Teks</span><span class="on">Gaya</span><span class="">Atur</span></div><div style="display:grid;gap:12px"><div class="cats"><span class="on">Pernikahan</span><span class="">Korporat</span><span class="">Ulang tahun</span></div><div class="big2"><div class="on" style="background-image:url('../foto/pengantin-marun.jpg')"><span class="evt" ><span class="tg" style="font-family:'F-jost-400-normal';font-size:6.4px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:29.4px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:6.4px;text-transform:uppercase;letter-spacing:0.2em;margin-top:3px">Sabtu, 28 November 2026</span></span><span class="nm2">Undangan</span></div><div class="" style="background-image:url('../foto/pengantin.jpg')"><span class="evt" ><span class="tg" style="font-family:'F-pinyon-script-400-normal';font-size:15.6px;letter-spacing:0em">The Wedding of</span><span class="nm" style="font-family:'F-inter-700-normal';font-size:18.4px;letter-spacing:-0.02em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-inter-400-normal';font-size:6.9px;letter-spacing:0em;margin-top:3px">Sabtu, 28 November 2026</span></span><span class="nm2">Romantis</span></div><div class="" style="background-image:url('../foto/kebaya.jpg')"><span class="evt" ><span class="tg" style="font-family:'F-montserrat-400-normal';font-size:6.0px;text-transform:uppercase;letter-spacing:0.18em">The Wedding of</span><span class="nm" style="font-family:'F-parisienne-400-normal';font-size:26.7px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-montserrat-400-normal';font-size:6.0px;text-transform:uppercase;letter-spacing:0.18em;margin-top:3px">Sabtu, 28 November 2026</span></span><span class="nm2">Parisienne</span></div><div class="" style="background-image:url('../foto/pengantin-marun.jpg')"><span class="evt" ><span class="tg" style="font-family:'F-cormorant-300-italic';font-size:12.0px;letter-spacing:0em">The Wedding of</span><span class="nm" style="font-family:'F-italiana-400-normal';font-size:18.4px;text-transform:uppercase;letter-spacing:0.12em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-montserrat-300-normal';font-size:5.5px;text-transform:uppercase;letter-spacing:0.36em;margin-top:3px">Sabtu, 28 November 2026</span></span><span class="nm2">Butik</span></div></div></div></div>
+    </div>
+    <div class="bar"><span class="sp"></span><button class="pbtn">Kembali ke kamera <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button></div>
+  </div>
+</section>
+<p class="caption"><b>M17k Tampilan · tab Atur.</b> Posisi, ukuran, jarak nama–tanggal, warna teks, gradasi.</p>
+<section class="board" id="m17k">
+  <div class="rail"><div class="bt"><b>Backstage</b><small>Wedding Arif &amp; Anne<br>Sabtu, 28 November</small></div><span class="nav"><svg class="i"><use href="#i-home"/></svg>Ringkasan</span><span class="nav"><svg class="i"><use href="#i-cam"/></svg>Kamera</span><span class="nav"><svg class="i"><use href="#i-print"/></svg>Meja cetak</span><span class="nav"><svg class="i"><use href="#i-sliders"/></svg>Acara</span><span class="nav on"><svg class="i"><use href="#i-pencil"/></svg>Tampilan</span><span class="nav"><svg class="i"><use href="#i-tablet"/></svg>Tablet</span></div>
+  <div class="main">
+    <div class="mh"><h1>Tampilan</h1><small>Teks acara di layar foto · tablet ini</small></div>
+    <div style="display:grid;grid-template-columns:520px minmax(0,1fr);gap:20px;flex:1;min-height:0">
+      <div style="display:grid;gap:12px;align-content:start">
+        <div class="pv" style="width:520px;height:325px;background-image:url('../foto/pengantin-marun.jpg')"><span class="scrim-l"></span><span class="evt" style="left:22px;bottom:20px"><span class="tg" style="font-family:'F-jost-400-normal';font-size:10.1px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:46.1px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:10.1px;text-transform:uppercase;letter-spacing:0.2em;margin-top:4px">Sabtu, 28 November 2026</span></span></div>
+        <div style="display:flex;align-items:center;gap:12px"><button class="act dark" style="height:52px;padding:0 20px;font-size:16px;font-family:inherit"><svg class="i"><use href="#i-sparkle"/></svg>Pratinjau layar penuh</button><p class="note">Sama dengan layar foto.</p></div>
+      </div>
+      <div style="display:grid;gap:16px;align-content:start"><div class="tabs3"><span class="">Teks</span><span class="">Gaya</span><span class="on">Atur</span></div><div style="display:grid;background:var(--surface);border-radius:24px;padding:4px 18px;box-shadow:var(--shadow-soft)"><div class="arow"><span>Posisi</span><div class="seg3"><span class="on">Kiri</span><span class="">Tengah</span><span class="">Geser</span></div></div><div class="arow"><span>Ukuran</span><span class="step" style="background:var(--well);justify-self:start"><button><svg class="i"><use href="#i-minus"/></svg></button><b>100%</b><button><svg class="i"><use href="#i-plus"/></svg></button></span></div><div class="arow"><span>Jarak nama–tanggal</span><span class="step" style="background:var(--well);justify-self:start"><button><svg class="i"><use href="#i-minus"/></svg></button><b>8 px</b><button><svg class="i"><use href="#i-plus"/></svg></button></span></div><div class="arow"><span>Warna teks</span><span class="sw"><i class="on" style="background:#fcfcfa"></i><i style="background:#F3E9D2"></i><i style="background:#D9B26A"></i><i style="background:#23272B"></i></span></div><div class="arow"><span>Gradasi</span><div class="seg3"><span>Mati</span><span class="on">Lembut</span><span>Kuat</span></div></div></div></div>
+    </div>
+    <div class="bar"><span class="sp"></span><button class="pbtn">Kembali ke kamera <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button></div>
+  </div>
 </section>
 </body></html>
