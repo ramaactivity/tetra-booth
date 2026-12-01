@@ -1,35 +1,22 @@
-import {
-  ArrowUp,
-  Camera as CameraIcon,
-  CloudOff,
-  CloudUpload,
-  Printer,
-  PrinterX,
-  RotateCcw,
-  UserCog,
-  X,
-} from "lucide-react";
+import { ArrowUp, Camera as CameraIcon, RotateCcw, UserCog, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
 import type { MingleCamera } from "../camera";
 import { copy } from "../copy";
-import type { DeskState } from "../desk";
-import type { StickerText } from "../sticker";
-import type { UploadState } from "../upload";
-import { EventText } from "./EventText";
+import type { Look } from "../sticker";
+import { EventLayer } from "./EventText";
 
 const t = copy.live;
 
 /**
- * M04: live view penuh layar menghadap tamu (mockup v4 Lembut, DECISIONS #342). Sudut putih = area cetak, stiker nama
- * acara di kiri bawah, tab "Lihat ke kamera" menunjuk lensa, tumpukan foto terakhir; kontrol fotografer di tepi.
+ * M04: live view penuh layar menghadap tamu (mockup v4 Lembut #342, tata letak M17): penanda slot kiri atas,
+ * "Lihat ke kamera" tembus pandang di tengah atas, Backstage kanan atas, teks acara + gradasi sudut di bawah, foto
+ * terakhir kanan bawah, tombol jepret kanan tengah. Antrean unggah & cetak hanya di Backstage (masukan Rama 1 Des).
  */
 export function Live({
   camera,
   event,
   recent,
-  upload,
-  desk,
   composing,
   shot,
   onCancel,
@@ -40,16 +27,13 @@ export function Live({
   onEndTest,
   flow,
   filled,
-  sticker,
+  look,
+  quiet,
 }: {
   camera: MingleCamera;
   event: MingleEvent;
   /** Foto pertama sesi terakhir (tombol galeri), terbaru dulu. */
   recent: string[];
-  /** Antrean unggah (MG4): belum terunggah + error terakhir ("offline" dst.). */
-  upload: UploadState;
-  /** Meja cetak (MG5): tersambung/terputus + jumlah cetakan yang belum terkirim. */
-  desk: DeskState;
   composing: boolean;
   /** Di tengah sesi banyak slot ("Foto 2 dari 3") atau sedang Ulang foto dari layar hasil (#353); null = siap. */
   shot: { n: number; of: number } | { retake: number } | null;
@@ -65,8 +49,10 @@ export function Live({
   flow: { mirrorSec: number; countdownSec: number; sound: boolean };
   /** Foto sesi yang sudah diambil (object URL), untuk peta kecil frame. */
   filled: string[];
-  /** Teks acara kiri bawah: isi & font (Backstage → Tampilan). */
-  sticker: { text: StickerText; font: string };
+  /** Teks acara di layar foto (Backstage → Tampilan, M17). */
+  look: Look;
+  /** Acara dijeda / dialog mulai acara tampil: teks acara disembunyikan (masukan Rama 1 Des). */
+  quiet: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -132,8 +118,6 @@ export function Live({
     return () => void camera.stopLiveView();
   }, [camera]);
 
-  const stat =
-    "absolute top-[34px] flex h-11 items-center gap-4 rounded-full bg-graphite px-4 text-sm font-semibold whitespace-nowrap text-[#f6f7f3] shadow-over";
   return (
     <section
       className="absolute inset-0 overflow-hidden bg-graphite tabular-nums"
@@ -142,6 +126,14 @@ export function Live({
       <canvas ref={ref} width={1280} height={800} className="absolute inset-0 size-full" />
       {/* Di bawah semua kontrol: gelapnya hanya menutup gambar kamera, bukan tombol. */}
       <CropBox layout={event.layout} idx={slotIdx} />
+      {/* Teks acara di bawah kontrol (gradasinya hanya menggelapkan gambar kamera); disembunyikan saat sesi berjalan,
+          Ngaca dulu / hitung mundur, mode tes, dan acara dijeda. */}
+      <div
+        hidden={!!shot || test || !!phase || quiet}
+        className="pointer-events-none absolute inset-0"
+      >
+        <EventLayer event={event} look={look} />
+      </div>
 
       {test && !shot && (
         <div
@@ -167,9 +159,9 @@ export function Live({
       <div
         data-testid="live-pill"
         hidden={(test && !shot) || !!phase}
-        className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-surface pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-graphite shadow-over"
+        className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-[#23272b]/35 pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-[#fcfcfa] [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]"
       >
-        <span className="grid size-11 place-items-center rounded-full bg-sage">
+        <span className="grid size-11 place-items-center rounded-full bg-surface/90 text-graphite">
           {shot && "retake" in shot ? (
             <RotateCcw size={20} strokeWidth={2.4} />
           ) : shot ? (
@@ -185,38 +177,10 @@ export function Live({
         type="button"
         aria-label={t.crew}
         onClick={onCrew}
-        className="absolute top-6 left-6 grid size-16 place-items-center rounded-full bg-surface text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+        className="absolute top-6 right-6 grid size-16 place-items-center rounded-full bg-[#23272b]/35 text-[#fcfcfa] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
       >
         <UserCog size={24} />
       </button>
-
-      {/* Antrean unggah & cetak di kanan. Kamera, baterai & jumlah foto cukup di Backstage (masukan Rama 1 Des). */}
-      {(upload.pending > 0 || desk.target || desk.pending > 0) && (
-        <span className={`${stat} right-6`}>
-          {upload.pending > 0 && (
-            <span className="flex items-center gap-1.5">
-              {upload.error ? <CloudOff size={16} /> : <CloudUpload size={16} />}
-              {upload.error ? t.offline(upload.pending) : t.pending(upload.pending)}
-            </span>
-          )}
-          {(desk.target || desk.pending > 0) && (
-            <span className="flex items-center gap-1.5" data-testid="desk-status">
-              {desk.target && desk.check && desk.check !== "badkey" ? (
-                <Printer size={16} />
-              ) : (
-                <PrinterX size={16} />
-              )}
-              {!desk.target
-                ? t.desk.none(desk.pending)
-                : desk.check === "badkey"
-                  ? t.desk.badkey
-                  : desk.check
-                    ? t.desk.ok(desk.pending)
-                    : t.desk.off(desk.pending)}
-            </span>
-          )}
-        </span>
-      )}
 
       {(shot || phase) && (
         <button
@@ -231,11 +195,6 @@ export function Live({
           {t.cancel}
         </button>
       )}
-
-      {/* Teks saja tanpa kartu, rata kiri sejajar penanda slot (masukan Rama 1 Des). */}
-      <div hidden={!!shot || test || !!phase} className="absolute bottom-6 left-6">
-        <EventText event={event} text={sticker.text} font={sticker.font} />
-      </div>
 
       {recent.length > 0 && !shot && (
         // Ketuk tumpukan foto = galeri seragam tamu & crew (#355).
@@ -387,9 +346,9 @@ function CropBox({ layout, idx }: { layout: MingleEvent["layout"]; idx: number }
 
 /**
  * Penanda slot (mockup M09a/b, masukan Rama 1 Des): semua slot berjajar satu kolom ke bawah, apa pun susunan frame-nya.
- * Tanpa kartu, rata tengah di kiri. Slot terisi = foto tadi, slot sekarang disorot, slot berikut bernomor.
+ * Tanpa kartu, di pojok kiri atas. Slot terisi = foto tadi, slot sekarang disorot, slot berikut bernomor.
  */
-function MiniMap({
+export function MiniMap({
   layout,
   idx,
   filled,
@@ -400,8 +359,8 @@ function MiniMap({
 }) {
   const W = 84;
   return (
-    // Satu kolom, rata tengah vertikal di kiri; slot belum terisi = kotak tembus pandang bergaris (bukan warna solid).
-    <div className="absolute top-1/2 left-6 z-10 grid -translate-y-1/2 justify-items-center gap-2.5">
+    // Satu kolom di pojok kiri atas (M17); slot belum terisi = kotak tembus pandang bergaris (bukan warna solid).
+    <div className="absolute top-6 left-6 z-10 grid justify-items-center gap-2.5">
       {layout.slots.map((s, i) => {
         const url = i === idx ? undefined : filled[i];
         // Bentuk tiap kotak ikut bentuk slot (tegak / mendatar), tingginya dibatasi supaya 4 slot tetap muat.

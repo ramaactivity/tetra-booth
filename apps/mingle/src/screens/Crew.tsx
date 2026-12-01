@@ -13,10 +13,12 @@ import {
   Delete,
   Download,
   Flag,
+  Hand,
   Images,
   Info,
   LayoutDashboard,
   Lock,
+  Maximize,
   Minus,
   Plus,
   Printer,
@@ -28,6 +30,7 @@ import {
   Timer,
   Type,
   Volume2,
+  X,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
@@ -45,7 +48,14 @@ import {
   requestReprint,
   type SessionManifest,
 } from "../sessions";
-import { STICKER_FONTS, type StickerText } from "../sticker";
+import {
+  type Look,
+  STICKER_CATS,
+  STICKER_COLORS,
+  STICKER_STYLES,
+  type StickerCat,
+  stickerStyle,
+} from "../sticker";
 import { Alert, Btn, KEY, KEY_RING, keyOk, Pad, TopBar } from "../ui";
 import {
   allowInstall,
@@ -55,8 +65,9 @@ import {
   type UpdateCheck,
 } from "../update";
 import type { UploadState } from "../upload";
-import { EventText } from "./EventText";
+import { EventLayer, Lines, lookTexts } from "./EventText";
 import { Pic } from "./Gallery";
+import { MiniMap } from "./Live";
 
 const t = copy.crew;
 const b = copy.backstage;
@@ -279,8 +290,7 @@ export function Crew({
     mirrorSec: number;
     countdownSec: number;
     countdownSound: boolean;
-    stickerText: StickerText;
-    stickerFont: string;
+    look: Look;
   };
   onOverrides: (o: Overrides) => void;
   unlocked: boolean;
@@ -591,9 +601,8 @@ export function Crew({
         <LookPage
           event={event}
           photo={shots[0] ? galleryPaths(shots[0].m).thumb : null}
-          text={settings.stickerText}
-          font={settings.stickerFont}
-          onChange={(o) => onOverrides({ ...overrides, ...o })}
+          look={settings.look}
+          onChange={(o) => onOverrides({ ...overrides, look: { ...settings.look, ...o } })}
         />
       );
     if (page === "tab") return <TabPage device={device} token={deviceToken} onEvents={onEvents} />;
@@ -813,92 +822,255 @@ function KioskRow() {
   );
 }
 
-/** Tampilan live view (masukan Rama 1 Des): isi teks acara kiri bawah & font-nya, dengan pratinjau. */
+/**
+ * Tampilan (M17 + font M18): pratinjau layar foto, tab Teks (ketik & sembunyikan tagline / nama / tanggal) dan Atur
+ * (baris atas, posisi, ukuran, jarak tanggal, warna, gradasi), gaya huruf per jenis acara, pratinjau layar penuh.
+ * Berlaku di tablet ini untuk acara ini.
+ */
 function LookPage({
   event,
   photo,
-  text,
-  font,
+  look,
   onChange,
 }: {
   event: MingleEvent;
   photo: string | null;
-  text: StickerText;
-  font: string;
-  onChange: (o: Overrides) => void;
+  look: Look;
+  onChange: (o: Partial<Look>) => void;
 }) {
-  const opts: [StickerText, string][] = [
-    ["name_date", b.look.nameDate],
-    ["name", b.look.name],
-    ["off", b.look.off],
-  ];
+  const l = b.look;
+  const [tab, setTab] = useState<"text" | "set">("text");
+  const [cat, setCat] = useState<StickerCat>(stickerStyle(look.style).cat);
+  const [full, setFull] = useState(false);
+  const txt = lookTexts(event, { ...look, tag: "", name: "", date: "" });
+  const P = 560 / 1280;
+
+  const seg = <K extends string>(opts: [K, string][], on: K, pick: (k: K) => void) => (
+    <span className="grid h-11 flex-1 auto-cols-fr grid-flow-col gap-0.5 rounded-full bg-canvas p-1">
+      {opts.map(([k, label]) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={on === k}
+          onClick={() => pick(k)}
+          className={`rounded-full text-base font-semibold whitespace-nowrap transition-[background-color,box-shadow] duration-200 ${on === k ? "bg-surface text-graphite shadow-soft" : "text-graphite-2"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </span>
+  );
+  const row = (label: string, control: ReactNode) => (
+    <div className="grid min-h-[46px] grid-cols-[120px_minmax(0,1fr)] items-center gap-3 px-3">
+      <span className="text-[17px] font-semibold whitespace-nowrap">{label}</span>
+      <span className="flex [&>span]:w-full [&>span]:justify-between">{control}</span>
+    </div>
+  );
+  const field = (
+    label: string,
+    key: "tag" | "name" | "date",
+    onKey: "tagOn" | "nameOn" | "dateOn",
+    fallback: string,
+    hint: string,
+  ) => (
+    <div className="grid gap-1.5">
+      <span className="px-2 text-base font-semibold text-graphite-2">{label}</span>
+      <div className="flex items-center gap-3">
+        <label className="flex h-14 min-w-0 flex-1 items-center gap-2 rounded-[18px] bg-surface px-4 shadow-soft">
+          <input
+            value={look[key]}
+            maxLength={80}
+            placeholder={fallback || l.typeHere}
+            onChange={(e) => onChange({ [key]: e.target.value })}
+            className="min-w-0 flex-1 bg-transparent text-lg font-medium text-graphite outline-none placeholder:text-graphite"
+          />
+          {!look[key] && fallback && (
+            <small className="flex-none text-sm font-semibold text-sage-deep">{hint}</small>
+          )}
+        </label>
+        <Toggle on={look[onKey]} label={l.show(label)} onChange={(v) => onChange({ [onKey]: v })} />
+      </div>
+    </div>
+  );
+
   return (
-    <Page title={b.nav.look} sub={b.look.sub}>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4">
-        <div className="flex flex-col gap-3 self-start rounded-[30px] bg-surface p-4 shadow-soft">
-          {/* Live view 1280×800 diperkecil: posisi & ukuran teks sama persis dengan layar foto. */}
-          <div className="relative h-[300px] w-[480px] overflow-hidden rounded-[22px] bg-graphite">
-            <div className="absolute top-0 left-0 h-[800px] w-[1280px] origin-top-left scale-[0.375]">
-              {photo && (
-                <Pic
-                  path={photo}
-                  className="absolute inset-0 size-full object-cover object-[50%_30%]"
-                />
-              )}
-              <EventText
-                event={event}
-                text={text}
-                font={font}
-                className="absolute bottom-6 left-6"
+    <Page
+      title={b.nav.look}
+      sub={l.sub}
+      right={
+        <Act dark onClick={() => setFull(true)}>
+          <Maximize size={19} />
+          {l.full}
+        </Act>
+      }
+    >
+      <div className="grid grid-cols-[560px_minmax(0,1fr)] gap-4">
+        {/* Layar foto 1280×800 diperkecil: posisi & ukuran teks sama persis dengan live view. */}
+        <div className="relative h-[350px] w-[560px] overflow-hidden rounded-[24px] bg-graphite shadow-soft">
+          <div
+            className="absolute top-0 left-0 h-[800px] w-[1280px] origin-top-left"
+            style={{ transform: `scale(${P})` }}
+          >
+            {photo && (
+              <Pic
+                path={photo}
+                className="absolute inset-0 size-full object-cover object-[50%_30%]"
               />
-            </div>
+            )}
+            <EventLayer event={event} look={look} drag={{ scale: P, onChange }} />
           </div>
-          <p className="px-1 text-[15px] font-medium text-graphite-2">{b.look.previewNote}</p>
+          {look.pos === "free" && (
+            <span className="absolute top-3 left-1/2 flex h-9 -translate-x-1/2 items-center gap-2 rounded-full bg-surface/95 px-4 text-sm font-semibold whitespace-nowrap">
+              <Hand size={16} />
+              {l.dragHint}
+            </span>
+          )}
         </div>
-        <div className="grid content-start gap-4">
-          <div className="grid content-start gap-2">
-            <h3 className="px-2 text-base font-semibold text-graphite-2">{b.look.textTitle}</h3>
-            <div className="flex gap-1 rounded-full bg-press p-1.5">
-              {opts.map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={text === k}
-                  onClick={() => onChange({ stickerText: k })}
-                  className={`h-12 flex-1 rounded-full text-base font-semibold transition-[background-color,box-shadow] duration-200 ${text === k ? "bg-surface text-graphite shadow-soft" : "text-graphite-2"}`}
-                >
-                  {label}
-                </button>
-              ))}
+        <div className="grid content-start gap-3">
+          {seg<"text" | "set">(
+            [
+              ["text", l.tabs.text],
+              ["set", l.tabs.set],
+            ],
+            tab,
+            setTab,
+          )}
+          {tab === "text" ? (
+            <div className="grid gap-2.5">
+              {field(l.tag, "tag", "tagOn", txt.tag, l.useTag)}
+              {field(l.name, "name", "nameOn", txt.name, l.useName)}
+              {field(l.date, "date", "dateOn", txt.date, l.useDate)}
             </div>
-          </div>
-          <div className="grid content-start gap-2">
-            <h3 className="px-2 text-base font-semibold text-graphite-2">{b.look.fontTitle}</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {STICKER_FONTS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={font === f.id}
-                  onClick={() => onChange({ stickerFont: f.id })}
-                  className={`grid h-[68px] content-center rounded-[20px] px-4 text-left transition-[box-shadow] duration-200 ${font === f.id ? "bg-surface shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
-                >
-                  <span
-                    className="truncate leading-tight text-graphite"
-                    style={{
-                      fontFamily: `"${f.family}", sans-serif`,
-                      fontSize: Math.round(f.size * 0.62),
-                    }}
-                  >
-                    {event.name}
-                  </span>
-                  <small className="text-xs font-semibold text-graphite-2">{f.name}</small>
-                </button>
-              ))}
+          ) : (
+            <div className="grid rounded-[24px] bg-surface py-1 shadow-soft [&>*+*]:border-t [&>*+*]:border-hairline">
+              {row(
+                l.top,
+                seg(
+                  [
+                    ["tag", l.topOpts.tag],
+                    ["date", l.topOpts.date],
+                  ],
+                  look.top,
+                  (top) => onChange({ top }),
+                ),
+              )}
+              {row(
+                l.pos,
+                seg(
+                  [
+                    ["left", l.posOpts.left],
+                    ["center", l.posOpts.center],
+                    ["free", l.posOpts.free],
+                  ],
+                  look.pos,
+                  (pos) => onChange({ pos }),
+                ),
+              )}
+              {row(
+                l.size,
+                <Stepper
+                  value={look.size}
+                  label={`${look.size}%`}
+                  min={60}
+                  max={200}
+                  step={10}
+                  onChange={(size) => onChange({ size })}
+                />,
+              )}
+              {row(
+                l.gap,
+                <Stepper
+                  value={look.gap}
+                  label={`${look.gap} px`}
+                  min={0}
+                  max={40}
+                  step={2}
+                  onChange={(gap) => onChange({ gap })}
+                />,
+              )}
+              {row(
+                l.color,
+                <span className="flex flex-1 items-center justify-between px-1">
+                  {(Object.keys(STICKER_COLORS) as Look["color"][]).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-label={l.colors[c]}
+                      aria-pressed={look.color === c}
+                      onClick={() => onChange({ color: c })}
+                      className={`size-10 rounded-full shadow-[inset_0_0_0_2px_var(--hairline)] ${look.color === c ? "outline-[3px] outline-offset-[3px] outline-sage-deep" : ""}`}
+                      style={{ background: STICKER_COLORS[c] }}
+                    />
+                  ))}
+                </span>,
+              )}
+              {row(
+                l.scrim,
+                seg(
+                  [
+                    ["off", l.scrimOpts.off],
+                    ["soft", l.scrimOpts.soft],
+                    ["strong", l.scrimOpts.strong],
+                  ],
+                  look.scrim,
+                  (scrim) => onChange({ scrim }),
+                ),
+              )}
             </div>
-          </div>
+          )}
         </div>
       </div>
+
+      <div className="grid gap-2.5">
+        <div className="flex items-center gap-2">
+          <span className="mr-2 px-1 text-[17px] font-semibold">{l.styleTitle}</span>
+          {STICKER_CATS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={cat === c}
+              onClick={() => setCat(c)}
+              className={`h-11 rounded-full px-4 text-base font-semibold transition-colors duration-200 ${cat === c ? "bg-graphite text-[#f6f7f3]" : "bg-surface text-graphite-2 shadow-soft"}`}
+            >
+              {l.cats[c]}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-4 gap-3">
+          {STICKER_STYLES.filter((s) => s.cat === cat).map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={look.style === s.id}
+              onClick={() => onChange({ style: s.id })}
+              className={`grid h-[150px] content-center overflow-hidden rounded-[22px] bg-surface px-4 text-left text-graphite shadow-soft transition-[outline-color] duration-200 ${look.style === s.id ? "outline-[3px] outline-offset-[3px] outline-sage-deep" : "outline-transparent"}`}
+            >
+              <Lines event={event} look={{ ...look, style: s.id, size: 100 }} k={0.42} />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {full && (
+        <div className="fixed inset-0 z-50 bg-graphite" data-testid="look-full">
+          {photo && (
+            <Pic
+              path={photo}
+              className="absolute inset-0 size-full object-cover object-[50%_30%]"
+            />
+          )}
+          <EventLayer event={event} look={look} drag={{ scale: 1, onChange }} />
+          {event.layout.slots.length > 1 && <MiniMap layout={event.layout} idx={0} filled={[]} />}
+          <button
+            type="button"
+            onClick={() => setFull(false)}
+            className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-2.5 rounded-full bg-surface pr-6 pl-5 text-[19px] font-semibold text-graphite shadow-over active:scale-[0.97]"
+          >
+            <X size={21} />
+            {l.close}
+          </button>
+        </div>
+      )}
     </Page>
   );
 }

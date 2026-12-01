@@ -36,6 +36,7 @@ import {
   saveSession,
   updateManifest,
 } from "./sessions";
+import { Look } from "./sticker";
 import { MINGLE_CANVAS } from "./ui";
 import { startUploader, type UploadState } from "./upload";
 
@@ -118,8 +119,7 @@ export function App() {
     mirrorSec: ov.mirrorSec ?? e.settings.mirrorSec,
     countdownSec: ov.countdownSec ?? e.settings.countdownSec,
     countdownSound: ov.countdownSound ?? e.settings.countdownSound,
-    stickerText: ov.stickerText ?? "name_date",
-    stickerFont: ov.stickerFont ?? "jakarta",
+    look: Look.parse(ov.look ?? {}),
   });
   const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
   const uploader = useRef<ReturnType<typeof startUploader> | null>(null);
@@ -346,8 +346,6 @@ export function App() {
           camera={camera}
           event={screen.event}
           recent={recent.map((x) => x.url)}
-          upload={upload}
-          desk={desk}
           composing={composing}
           shot={
             screen.retake
@@ -384,7 +382,8 @@ export function App() {
             sound: eff(screen.event).countdownSound,
           }}
           filled={(screen.retake?.shots ?? screen.draft ?? []).map((s) => s.url)}
-          sticker={{ text: eff(screen.event).stickerText, font: eff(screen.event).stickerFont }}
+          look={eff(screen.event).look}
+          quiet={ask || run.state === "paused"}
           test={test}
           onEndTest={() => {
             // Foto tes dibuang dari tablet, lalu crew memilih lagi: Mulai acara atau tes lagi.

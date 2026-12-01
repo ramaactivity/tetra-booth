@@ -1,5 +1,6 @@
 import { kv } from "@tetra/platform-capacitor";
 import { z } from "zod";
+import { Look } from "./sticker";
 
 /**
  * Timer acara di tablet (Backstage, DECISIONS #357, pola booth): idle → waiting (crew pilih Mulai acara) → running
@@ -66,9 +67,8 @@ export const Overrides = z.object({
   mirrorSec: z.number().int().min(0).max(30).optional(),
   countdownSec: z.number().int().min(1).max(10).optional(),
   countdownSound: z.boolean().optional(),
-  /** Teks acara di kiri bawah live view (Backstage → Tampilan). */
-  stickerText: z.enum(["name_date", "name", "off"]).optional(),
-  stickerFont: z.string().max(40).optional(),
+  /** Teks acara di layar foto (Backstage → Tampilan, M17); tidak ada padanannya di dashboard. */
+  look: Look.optional(),
 });
 export type Overrides = z.infer<typeof Overrides>;
 
