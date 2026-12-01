@@ -157,11 +157,20 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     await w.waitForTimeout(1000);
 
     await w.getByRole("button", { name: /sentuh untuk mulai/i }).click();
-    await expect(w.getByRole("heading", { name: "Pilih layout" })).toBeVisible();
-    await expect(w.getByTestId("layout-card")).toHaveCount(2);
-    await w.getByTestId("layout-card").filter({ hasText: "4R Grid" }).click();
+    // Cermin (v4 #352): tab ukuran → petak frame (tanpa nama, aria-label) → Pilih frame ini → konfirmasi.
+    await expect(w.getByRole("heading", { name: "Pilih frame" })).toBeVisible();
+    await expect(w.getByTestId("layout-card")).toHaveCount(1);
+    await w.getByRole("button", { name: "4R", exact: true }).click();
+    await w.getByRole("button", { name: "4R Grid" }).click();
+    await expect(w.getByRole("button", { name: "4R Grid" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await w.screenshot({ path: "test-results/photobox-A2-layout.png" });
-    await w.getByRole("button", { name: /Lanjut ke Pembayaran/ }).click();
+    await w.getByRole("button", { name: /Pilih frame ini/ }).click();
+    await expect(w.getByRole("dialog", { name: "Pakai frame ini?" })).toBeVisible();
+    await w.screenshot({ path: "test-results/photobox-A2b-confirm.png" });
+    await w.getByRole("button", { name: /Ya, lanjut bayar/ }).click();
 
     await expect(w.getByTestId("payment-total")).toHaveText("Rp 35.000");
     await expect(w.getByText(/QR berlaku 0[45]:/)).toBeVisible();
@@ -220,12 +229,13 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     await w.waitForTimeout(1000); // tombol mulai aktif setelah START_GUARD_MS
     await w.getByRole("button", { name: /sentuh untuk mulai/i }).click();
     await w.getByTestId("layout-card").first().click();
-    await w.getByRole("button", { name: /Lanjut ke Pembayaran/ }).click();
+    await w.getByRole("button", { name: /Pilih frame ini/ }).click();
+    await w.getByRole("button", { name: /Ya, lanjut bayar/ }).click();
     await expect(
       w.getByRole("heading", { name: "Pembayaran belum bisa diproses, hubungi crew" }),
     ).toBeVisible();
     await w.getByRole("button", { name: "Batalkan" }).click();
-    await expect(w.getByRole("heading", { name: "Pilih layout" })).toBeVisible();
+    await expect(w.getByRole("heading", { name: "Pilih frame" })).toBeVisible();
   } finally {
     await app.close();
     server.close();

@@ -1,32 +1,28 @@
 import type { EventDesign } from "@tetra/shared";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { copy } from "../copy";
-import { rupiahShort } from "../format";
 import { V4Button } from "../v4";
 
 /** Tamu pergi tanpa memilih → kembali ke attract. */
 export const LAYOUT_IDLE_MS = 60_000;
 const t = copy.photobox;
 
-/** Stepper photobox (A2), v4: label + segmen tipis. */
+/** Garis progres photobox (stepper B, Rama 1 Des): "Langkah n dari 4" + garis tipis; selesai sage, sekarang sage-deep. */
 export function PhotoboxSteps({ current }: { current: number }) {
   return (
-    <ol className="flex items-center gap-6 text-[24px] font-medium">
-      {t.steps.map((label, i) => (
-        <li
-          key={label}
-          className={`flex items-center gap-3 ${i === current ? "text-graphite" : "text-graphite-2"}`}
-        >
-          <span
-            className={`grid size-10 place-items-center rounded-full text-[20px] ${i < current ? "bg-sage-deep text-white" : i === current ? "bg-graphite text-white" : "bg-press"}`}
-          >
-            {i < current ? <Check size={20} strokeWidth={2.5} /> : i + 1}
-          </span>
-          {label}
-        </li>
-      ))}
-    </ol>
+    <div className="flex items-center gap-5" data-testid="photobox-steps">
+      <span className="text-[24px] text-graphite-2">{t.stepOf(current + 1, t.steps)}</span>
+      <span aria-hidden className="flex gap-2">
+        {Array.from({ length: t.steps }, (_, i) => (
+          <i
+            // biome-ignore lint/suspicious/noArrayIndexKey: urutan langkah tetap
+            key={i}
+            className={`h-2 w-14 rounded-full ${i < current ? "bg-sage-2" : i === current ? "bg-sage-deep" : "bg-hairline"}`}
+          />
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -65,52 +61,39 @@ export function LayoutSelect({
   onChoose,
   onBack,
   preview,
-  design = false,
 }: {
-  layouts: (EventDesign & { price?: number })[];
+  layouts: EventDesign[];
   onChoose: (id: string) => void;
   onBack: () => void;
-  /** Object URL pratinjau asli per id layout/desain (#99/#108); belum ada = miniatur slot. */
+  /** Object URL pratinjau asli per id desain (#99/#108); belum ada = miniatur slot. */
   preview?: Record<string, string>;
-  /** Mode event: judul "Pilih desain", tanpa stepper & harga, tombol "Mulai Foto". */
-  design?: boolean;
 }) {
-  const [picked, setPicked] = useState(layouts.length === 1 ? (layouts[0]?.id ?? null) : null);
   const back = useRef(onBack);
   back.current = onBack;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: tiap pilihan tamu me-reset timer diam
   useEffect(() => {
     const id = setTimeout(() => back.current(), LAYOUT_IDLE_MS);
     return () => clearTimeout(id);
-  }, [picked]);
-  const chosen = layouts.find((l) => l.id === picked);
+  }, []);
   const many = layouts.length > 2;
-  // Mode event (mockup v4 02): sentuh kartu = langsung mulai. Photobox tetap pilih dulu lalu bayar.
-  const tap = (id: string) => (design ? onChoose(id) : setPicked(id));
+  // Mockup v4 02: sentuh kartu = langsung mulai.
   return (
-    <main
-      className={`relative flex h-full w-full flex-col bg-canvas pt-14 text-graphite ${design ? "pb-10" : "pb-[200px]"}`}
-    >
+    <main className="relative flex h-full w-full flex-col bg-canvas pt-14 pb-10 text-graphite">
       <div className="flex h-[72px] shrink-0 items-center justify-between px-[88px] portrait:px-12">
         <V4Button kind="secondary" small onClick={onBack}>
           <ArrowLeft size={26} strokeWidth={2} />
           {t.back}
         </V4Button>
-        {!design && <PhotoboxSteps current={0} />}
       </div>
       <div className="mt-12 px-[88px] portrait:px-12">
         <h1 className="text-[84px] leading-[1.02] font-semibold tracking-[-0.035em]">
-          {design ? copy.design.chooseTitle : t.chooseTitle}
+          {copy.design.chooseTitle}
         </h1>
-        <p className="mt-4 text-[32px] text-graphite-2">
-          {design ? copy.design.tapHint : picked ? t.pickedHint : t.pickHint}
-        </p>
+        <p className="mt-4 text-[32px] text-graphite-2">{copy.design.tapHint}</p>
       </div>
       <div
         className={`mt-10 flex min-h-0 flex-1 gap-10 px-10 ${many ? "snap-x overflow-x-auto" : ""} portrait:flex-col portrait:overflow-y-auto`}
       >
         {layouts.map((l, i) => {
-          const on = picked === l.id && !design;
           const double = l.layout.paper === "2x6x2" || l.layout.paper === "3x4x2";
           const src = preview?.[l.id];
           return (
@@ -118,9 +101,8 @@ export function LayoutSelect({
               key={l.id}
               type="button"
               data-testid="layout-card"
-              aria-pressed={on}
-              onClick={() => tap(l.id)}
-              className={`relative flex min-h-0 shrink-0 snap-center flex-col rounded-[40px] p-4 text-left transition-transform duration-150 active:scale-[0.985] ${many ? "w-[840px]" : "flex-1"} ${on ? "bg-sage shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
+              onClick={() => onChoose(l.id)}
+              className={`relative flex min-h-0 shrink-0 snap-center flex-col rounded-[40px] p-4 text-left transition-transform duration-150 active:scale-[0.985] ${many ? "w-[840px]" : "flex-1"} bg-surface shadow-soft`}
             >
               <div
                 className={`flex min-h-0 flex-1 items-center justify-center gap-6 rounded-[32px] p-12 ${i % 2 ? "bg-blush-soft" : "bg-sage"}`}
@@ -147,38 +129,14 @@ export function LayoutSelect({
                     {copy.design.gets(l.layout.slots.length, l.layout.paper)}
                   </div>
                 </div>
-                {l.price !== undefined ? (
-                  <span className="inline-flex h-16 shrink-0 items-center rounded-full bg-cream px-7 text-[32px] font-semibold">
-                    {rupiahShort(l.price)}
-                  </span>
-                ) : (
-                  <span className="grid size-[84px] shrink-0 place-items-center rounded-full bg-graphite text-[#f6f7f3]">
-                    <ArrowRight size={36} strokeWidth={2} />
-                  </span>
-                )}
-              </div>
-              {on && (
-                <span className="absolute top-8 right-8 grid size-14 place-items-center rounded-full bg-sage-deep text-white">
-                  <Check size={30} strokeWidth={2.5} />
+                <span className="grid size-[84px] shrink-0 place-items-center rounded-full bg-graphite text-[#f6f7f3]">
+                  <ArrowRight size={36} strokeWidth={2} />
                 </span>
-              )}
+              </div>
             </button>
           );
         })}
       </div>
-      {!design && (
-        <div className="absolute right-10 bottom-[72px]">
-          <V4Button disabled={!chosen} onClick={() => chosen && onChoose(chosen.id)}>
-            <span className="max-w-[640px] truncate">
-              {t.toPayment}
-              {chosen && layouts.length > 1 && (
-                <span className="font-normal"> · {chosen.name}</span>
-              )}
-            </span>
-            <ArrowRight size={36} strokeWidth={2} className="shrink-0" />
-          </V4Button>
-        </div>
-      )}
     </main>
   );
 }

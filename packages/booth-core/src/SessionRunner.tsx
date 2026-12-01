@@ -35,6 +35,7 @@ import { LiveView, slotAspect } from "./screens/LiveView";
 import { CameraError, Message } from "./screens/Message";
 import { Mirror, PauseControl } from "./screens/Mirror";
 import { Paid, Payment } from "./screens/Payment";
+import { PhotoboxSelect } from "./screens/PhotoboxSelect";
 import { PhotoPreview } from "./screens/PhotoPreview";
 import { PrintSelect } from "./screens/PrintSelect";
 import { Qr } from "./screens/Qr";
@@ -650,7 +651,7 @@ export function SessionRunner({
         );
       case "layout_select":
         return event.photobox ? (
-          <LayoutSelect
+          <PhotoboxSelect
             layouts={event.photobox.layouts}
             preview={previews}
             onChoose={(layoutId) => dispatch({ type: "LAYOUT_CHOSEN", layoutId })}
@@ -660,7 +661,6 @@ export function SessionRunner({
           <LayoutSelect
             layouts={event.designs}
             preview={previews}
-            design
             onChoose={(id) => {
               const d = event.designs?.find((x) => x.id === id);
               if (d) dispatch(startEvent(event, d));

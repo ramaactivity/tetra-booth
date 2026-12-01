@@ -272,6 +272,9 @@ export async function applySettings(
     layouts.some((l) => !Number.isInteger(l.price) || l.price < MIN_PRICE || l.price > 10_000_000)
   )
     return { ok: false, message: `Harga layout minimal Rp ${MIN_PRICE.toLocaleString("id-ID")}` };
+  // Booth menerima hingga 90 frame (30 per ukuran × 3 ukuran, DECISIONS #352).
+  if (layouts.length > 90)
+    return { ok: false, message: "Photobox maksimal 90 frame (30 per ukuran)" };
   if (f.mode === "photobox" && !layouts.length)
     return { ok: false, message: "Mode photobox: centang minimal satu layout yang dijual" };
   const photobox: PhotoboxSettings = { layouts, extraPrintPrice: f.extraPrintPrice };

@@ -119,7 +119,8 @@ export type PhotoboxLayout = z.infer<typeof PhotoboxLayoutSchema>;
 
 /** Mode photobox (FSD §1.5, DECISIONS #70): tamu memilih layout & bayar QRIS; lembar tambahan dibayar setelah foto. */
 export const PhotoboxSchema = z.object({
-  layouts: z.array(PhotoboxLayoutSchema).min(1).max(8),
+  /** Hingga 30 frame per ukuran × 3 ukuran (2R, 4R, polaroid), DECISIONS #352. */
+  layouts: z.array(PhotoboxLayoutSchema).min(1).max(90),
   extraPrintPrice: z.number().int().min(0).max(1_000_000),
 });
 export type Photobox = z.infer<typeof PhotoboxSchema>;
