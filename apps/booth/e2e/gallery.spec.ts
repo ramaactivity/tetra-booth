@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { _electron as electron, expect, type Page, test } from "@playwright/test";
 
 /**
- * Galeri tamu dari layar awal (DECISIONS #145): 2 sesi → "Lihat foto 2 foto" → grid → detail → Scan QR (/s/<id>)
- * → Cetak lagi lewat jalur cetak yang sama (job `<id>-g…`) → batas cetak ulang galeri mode event (reprintMax) tercapai.
+ * Galeri seragam dari layar awal (DECISIONS #145, #355): 2 sesi → "Lihat foto 2 foto" → grid foto asli (judul = nama
+ * acara) → detail = layar hasil versi galeri (QR /s/<id>, geser foto) → Cetak lagi lewat jalur cetak yang sama (job
+ * `<id>-g…`), dua kali: cetak ulang tidak dibatasi.
  * Tanpa Camera Service (--no-spawn): job tetap queued, layar "Sedang mencetak…", log `[gallery] cetak lagi`.
  */
 
@@ -25,7 +26,7 @@ const session = async (w: Page) => {
   await w.getByRole("button", { name: "Giliran berikutnya" }).click({ timeout: 60_000 });
 };
 
-test("galeri tamu: lihat foto, scan QR, cetak lagi sampai batas", async () => {
+test("galeri: foto asli, QR sesi, cetak lagi tanpa batas", async () => {
   const data = mkdtempSync(join(tmpdir(), "tb-gal-"));
   const dir = join(data, "events", "rina-dimas", "bundle");
   mkdirSync(dir, { recursive: true });
@@ -56,7 +57,7 @@ test("galeri tamu: lihat foto, scan QR, cetak lagi sampai batas", async () => {
           },
         ],
       },
-      settings: { countdownSec: 1, shotDelaySec: 0.2, maxPrints: 2, reprintMax: 1 },
+      settings: { countdownSec: 1, shotDelaySec: 0.2, maxPrints: 2 },
       info: { slug: "rina-dimas-2026-10-12", publicGallery: true },
     }),
   );
@@ -95,77 +96,58 @@ test("galeri tamu: lihat foto, scan QR, cetak lagi sampai batas", async () => {
     await open.click();
     const cards = w.getByTestId("gallery-card");
     await expect(cards).toHaveCount(2);
-    await expect(w.getByRole("heading", { name: "Foto Rina & Dimas" })).toBeVisible();
+    await expect(w.getByRole("heading", { name: "Rina & Dimas" })).toBeVisible();
     await expect(cards.first().locator("img")).toBeVisible({ timeout: 15_000 });
     await expect(cards.nth(1).locator("img")).toBeVisible({ timeout: 15_000 });
+    // Thumbnail = foto asli sesi (3 jepretan), bukan cetakan.
+    await expect(cards.first()).toContainText("3 foto");
     await w.waitForTimeout(600); // animasi masuk selesai
     await w.screenshot({ path: "test-results/gallery-grid.png" });
     // Galeri online (#240): QR galeri publik acara untuk tamu.
-    await w.getByRole("button", { name: "Galeri online" }).click();
+    await w.getByRole("button", { name: "Semua foto acara" }).click();
     await expect(w.getByTestId("gallery-qr-url")).toHaveText(/\/l\/rina-dimas-2026-10-12$/);
-    await w.screenshot({ path: "test-results/gallery-online-qr.png" });
     await w.getByTestId("gallery-qr").getByRole("button", { name: "Tutup" }).click();
     await expect(w.getByTestId("gallery-qr")).toBeHidden();
-    const cardBox = await cards.first().boundingBox();
-    if (cardBox)
-      await w.screenshot({
-        path: "test-results/gallery-grid-zoom.png",
-        clip: cardBox,
-        scale: "device",
-      });
 
-    // Detail: gambar penuh, Scan QR = link tamu sesi itu.
+    // Detail = layar hasil versi galeri: foto asli + geser, QR sesi itu langsung tampil.
     await cards.first().click();
-    await expect(w.getByTestId("gallery-full")).toBeVisible();
-    await w.waitForTimeout(400);
-    await w.screenshot({ path: "test-results/gallery-detail.png" });
-    const fullBox = await w.getByTestId("gallery-full").boundingBox();
-    if (fullBox)
-      await w.screenshot({
-        path: "test-results/gallery-detail-zoom.png",
-        clip: { ...fullBox, height: Math.min(fullBox.height, 400) },
-        scale: "device",
-      });
-    await w.getByRole("button", { name: /Scan QR/ }).click();
+    const box = w.getByTestId("hasil-box");
+    await expect(box.locator("img")).toBeVisible();
+    await expect(w.getByTestId("photo-n")).toHaveText("Foto 1");
+    await w.getByRole("button", { name: "Foto berikutnya" }).click();
+    await expect(w.getByTestId("photo-n")).toHaveText("Foto 2");
     const qr = w.getByRole("img", { name: /\/s\/[A-Za-z0-9]+$/ });
     await expect(qr).toBeVisible();
     const id = /\/s\/([A-Za-z0-9]+)$/.exec((await qr.getAttribute("aria-label")) ?? "")?.[1];
     expect(id).toBeTruthy();
     await w.waitForTimeout(400);
-    await w.screenshot({ path: "test-results/gallery-qr.png" });
-    await w.getByRole("button", { name: "Kembali", exact: true }).click();
+    await w.screenshot({ path: "test-results/gallery-detail.png" });
+    await w.getByRole("button", { name: "Cetakan" }).click();
+    await expect(w.getByTestId("hasil-print")).toBeVisible();
 
-    // Cetak lagi 1 lembar → job galeri lewat jalur cetak yang sama.
+    // Cetak lagi 1 lembar, dua kali → dua job galeri lewat jalur cetak yang sama (tanpa batas).
     const reprint = async (shot?: string) => {
-      await w.getByRole("button", { name: /Cetak lagi/ }).click();
-      await w.getByRole("button", { name: "Cetak 1 lembar" }).click();
+      await expect(w.getByTestId("print-count")).toHaveText("1");
+      await w.getByRole("button", { name: "Cetak lagi" }).click();
       await expect(w.getByText("Sedang mencetak…")).toBeVisible();
       await w.waitForTimeout(400);
       if (shot) await w.screenshot({ path: shot });
-      await w.getByRole("button", { name: "Kembali", exact: true }).click();
+      await w.getByRole("button", { name: "Cetak lagi" }).click();
     };
     await reprint("test-results/gallery-printing.png");
     await expect(w.getByText("Sudah dicetak 2 lembar")).toBeVisible();
+    await reprint();
+    await expect(w.getByText("Sudah dicetak 3 lembar")).toBeVisible();
 
-    // Mode event: reprintMax = 1 lembar cetak ulang galeri per sesi → batas tercapai (cetak di sesi tidak dihitung).
-    await expect(w.getByText(/Batas cetak ulang tercapai/)).toBeVisible();
-    await w.getByRole("button", { name: /Cetak lagi/ }).click();
-    await expect(w.getByRole("status")).toContainText("Batas cetak ulang tercapai");
-    await w.waitForTimeout(400);
-    await w.screenshot({ path: "test-results/gallery-limit.png" });
-
-    // Geser ke sesi lain: masih bisa dicetak.
-    await w.getByRole("button", { name: "Kembali", exact: true }).click();
-    await w.getByRole("button", { name: "Foto berikutnya" }).click();
-    await expect(w.getByText("Masih bisa 1 lembar")).toBeVisible();
-
-    // Kembali ke awal, lalu kartu di kolom layar awal membuka galeri di sesi itu.
-    await w.getByRole("complementary").getByRole("button", { name: "Kembali ke awal" }).click();
+    // Kembali ke grid, lalu ke awal; kartu di layar awal membuka galeri di sesi itu.
+    await w.getByRole("button", { name: "Semua foto", exact: true }).click();
+    await expect(cards).toHaveCount(2);
+    await w.getByRole("button", { name: "Kembali ke awal" }).click();
     await expect(start).toBeVisible();
     await w.waitForTimeout(1000);
     await w.getByRole("button", { name: "Buka foto ini" }).first().click({ force: true });
-    await expect(w.getByTestId("gallery-full")).toBeVisible();
-    await w.getByRole("button", { name: "Semua foto" }).click();
+    await expect(w.getByTestId("hasil-box").locator("img")).toBeVisible();
+    await w.getByRole("button", { name: "Semua foto", exact: true }).click();
     await expect(cards).toHaveCount(2);
     await w.getByRole("button", { name: "Kembali ke awal" }).click();
     await expect(start).toBeVisible();
@@ -174,7 +156,7 @@ test("galeri tamu: lihat foto, scan QR, cetak lagi sampai batas", async () => {
       .map((f) => readFileSync(join(data, "logs", f), "utf8"))
       .join("\n");
     const jobs = log.match(new RegExp(`\\[gallery\\] cetak lagi ${id}-g\\w+: 1 lembar`, "g"));
-    expect(jobs).toHaveLength(1);
+    expect(jobs).toHaveLength(2);
     expect(log).toMatch(new RegExp(`\\[print\\] tertunda ${id}-g`));
   } finally {
     await app.close();

@@ -4,9 +4,6 @@ import type { SessionPiece } from "./platform";
 export const GALLERY_PAGE = 24;
 export const GALLERY_IDLE_MS = 60_000;
 
-/** Sisa lembar yang boleh dicetak lagi dari galeri untuk satu sesi (batas = maxPrints event). */
-export const reprintLeft = (max: number, reprinted: number) => Math.max(0, max - reprinted);
-
 /** Kursor halaman berikut (completedAt kartu terakhir); null = sudah habis. */
 export const nextCursor = (page: SessionPiece[], limit: number): string | null =>
   page.length < limit ? null : (page.at(-1)?.completedAt ?? null);
@@ -26,18 +23,6 @@ export const clock = (iso: string) => {
 };
 /** Label chip/judul jam lokal: "14.00". */
 export const hourLabel = (hour: string) => clock(`${hour}:00:00Z`);
-
-/** Kelompokkan kartu (terbaru dulu) per jam, urutan tetap. */
-export function byHour(pieces: SessionPiece[]): { hour: string; pieces: SessionPiece[] }[] {
-  const out: { hour: string; pieces: SessionPiece[] }[] = [];
-  for (const p of pieces) {
-    const h = hourOf(p.completedAt);
-    const last = out.at(-1);
-    if (last?.hour === h) last.pieces.push(p);
-    else out.push({ hour: h, pieces: [p] });
-  }
-  return out;
-}
 
 /**
  * Lebar decode (px gambar) untuk kartu yang tampil `cssW` px di kanvas booth: × skala Stage × devicePixelRatio

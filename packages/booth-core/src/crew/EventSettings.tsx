@@ -29,8 +29,6 @@ const FIELDS: {
   { key: "countdownSec", min: 1, max: 10, step: 1 },
   { key: "retakeMax", min: 0, max: 5, step: 1 },
   { key: "maxPrints", min: 1, max: 10, step: 1 },
-  // 0 = tidak dibatasi (bawaan mode event: crew standby yang melayani cetak ulang).
-  { key: "reprintMax", min: 0, max: 20, step: 1, event: true },
   { key: "reviewTimeoutSec", min: 5, max: 120, step: 5 },
   { key: "qrScreenSec", min: 10, max: 300, step: 5 },
   { key: "sessionSec", min: 60, max: 900, step: 30, photobox: true },
@@ -51,9 +49,6 @@ const KEYS: Key[] = [
   "promptsBefore",
   "promptsAfter",
 ];
-
-/** Batas cetak ulang 0 = tidak dibatasi. */
-const shown = (key: Key, v: number) => (key === "reprintMax" && v === 0 ? copy.crew.unlimited : v);
 
 const stepBtn =
   "pressable size-16 shrink-0 rounded-[14px] border-[2.5px] border-ink bg-white text-3xl font-bold disabled:opacity-30";
@@ -132,7 +127,7 @@ export function EventSettings({
                   key={key}
                   testId={`setting-${key}`}
                   label={c.setting[key]}
-                  hint={hint(key, shown(key, info.cloud[key]))}
+                  hint={hint(key, info.cloud[key])}
                 >
                   {/* Dibungkus: Row memberi tombol langsung min-w 240 px; stepper tetap kotak kecil. */}
                   <div className="flex items-center gap-3">
@@ -145,9 +140,7 @@ export function EventSettings({
                     >
                       −
                     </button>
-                    <span className="w-24 text-center font-mono text-3xl font-bold">
-                      {shown(key, v)}
-                    </span>
+                    <span className="w-24 text-center font-mono text-3xl font-bold">{v}</span>
                     <button
                       type="button"
                       aria-label={`${c.setting[key]} +`}

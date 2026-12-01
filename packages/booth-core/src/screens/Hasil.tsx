@@ -40,6 +40,102 @@ type Done = {
   print: "pending" | "done" | "failed";
   onDone: () => void;
 };
+/** Galeri (1 Des): sesi yang sudah lewat dibuka lagi, cetak ulang tanpa batas. */
+type Again = {
+  kind: "gallery";
+  /** "Sesi jam 20.41" di ujung kanan baris bawah. */
+  label: string;
+  /** Lembar yang sudah dicetak untuk sesi ini (sesi + galeri). */
+  printed: number;
+  /** Lembar maks. sekali tekan (batas `copies` IPC), bukan batas per sesi. */
+  maxPrints: number;
+  /** Cetak ulang terakhir; null = belum/selesai dilihat (tampil stepper). */
+  print: { copies: number; state: "pending" | "done" | "failed" } | null;
+  sending: boolean;
+  onPrint: (copies: number) => void;
+  /** Kembali ke stepper sesudah status cetak. */
+  onAgain: () => void;
+  onBack: () => void;
+};
+
+/** − n + (jumlah lembar), dipakai review & galeri. */
+function Stepper({
+  value,
+  max,
+  onChange,
+}: {
+  value: number;
+  max: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="mt-5 flex items-center gap-7">
+      <button
+        type="button"
+        aria-label={copy.print.less}
+        disabled={value <= 1}
+        onClick={() => onChange(value - 1)}
+        className="grid size-24 place-items-center rounded-full bg-press transition-transform duration-150 active:scale-[0.97] disabled:opacity-35"
+      >
+        <Minus size={36} strokeWidth={2} />
+      </button>
+      <span
+        data-testid="print-count"
+        className="w-20 text-[84px] leading-none font-semibold tracking-[-0.035em] tabular-nums"
+      >
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label={copy.print.more}
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+        className="grid size-24 place-items-center rounded-full bg-press transition-transform duration-150 active:scale-[0.97] disabled:opacity-35"
+      >
+        <Plus size={36} strokeWidth={2} />
+      </button>
+    </div>
+  );
+}
+
+/** Kartu status cetak (layar selesai & galeri). */
+function PrintCard({ sheets, state }: { sheets: number; state: "pending" | "done" | "failed" }) {
+  const failed = sheets > 0 && state === "failed";
+  return (
+    <div
+      role="status"
+      className={`flex w-full items-center gap-5 rounded-[32px] p-8 text-left ${failed ? "bg-blush-soft" : "bg-sage"}`}
+    >
+      <span className="grid size-[72px] shrink-0 place-items-center rounded-full bg-surface">
+        {sheets > 0 && state === "done" ? (
+          <Check size={30} strokeWidth={2.25} className="text-sage-deep" />
+        ) : (
+          <Printer size={30} strokeWidth={2} className={failed ? "text-blush-deep" : ""} />
+        )}
+      </span>
+      <div className="min-w-0">
+        <p className={`text-[32px] font-medium ${failed ? "text-blush-deep" : ""}`}>
+          {sheets === 0
+            ? copy.print.skipped
+            : failed
+              ? copy.print.delayed
+              : state === "done"
+                ? copy.print.done
+                : copy.print.busy}
+        </p>
+        <p className="text-[24px] text-graphite-2">
+          {sheets === 0
+            ? copy.print.skippedBody
+            : failed
+              ? copy.print.delayedBody
+              : state === "done"
+                ? copy.print.take(sheets)
+                : copy.print.eta(sheets, sheets * PRINT_SEC_PER_SHEET)}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Layar hasil padu (#354, pola Mingle M13 / DECISIONS #353 butir 5, mockup docs/design/booth-v4/hasil): kotak berisi
@@ -58,7 +154,7 @@ export function Hasil({
   counting,
   onActivity,
   ...mode
-}: (Review | Done) & {
+}: (Review | Done | Again) & {
   photos: (Photo | null)[];
   blurry?: boolean[];
   /** Tata letak potongan: ketuk foto di cetakan → buka foto itu. */
@@ -110,6 +206,7 @@ export function Hasil({
   };
 
   const review = mode.kind === "review" ? mode : null;
+  const gallery = mode.kind === "gallery" ? mode : null;
   const used = review ? (review.retakesUsed[i] ?? 0) : 0;
   const sisa = review ? review.retakeMax - used : 0;
   const pb = review?.extraPrice !== undefined;
@@ -239,6 +336,11 @@ export function Hasil({
                   </span>
                 </span>
               ))}
+            {gallery && (
+              <span className="ml-auto text-[24px] text-graphite-2 tabular-nums">
+                {gallery.label}
+              </span>
+            )}
           </>
         ) : review && review.filters.length > 0 ? (
           <div className="flex gap-3">
@@ -273,9 +375,17 @@ export function Hasil({
         )}
       </div>
 
-      <aside className="absolute top-10 right-10 bottom-10 left-[1370px] flex flex-col items-center rounded-[40px] bg-surface px-10 pt-12 pb-10 text-center shadow-soft">
+      <aside
+        className={`absolute top-10 right-10 bottom-10 left-[1370px] flex flex-col items-center rounded-[40px] bg-surface px-10 pb-10 text-center shadow-soft ${gallery ? "pt-10" : "pt-12"}`}
+      >
+        {gallery && (
+          <V4Button kind="secondary" small className="mb-8 self-start" onClick={gallery.onBack}>
+            <ArrowLeft size={26} strokeWidth={2} />
+            {copy.gallery.back}
+          </V4Button>
+        )}
         <h2 className="text-[40px] leading-[1.15] font-semibold tracking-[-0.015em] text-balance">
-          {t.qr}
+          {gallery ? t.qrSession : t.qr}
         </h2>
         <div className="mt-6">
           <QrCode url={qrUrl} size={260} />
@@ -284,32 +394,7 @@ export function Hasil({
         {review ? (
           <>
             <p className="text-[32px] font-medium">{t.howMany}</p>
-            <div className="mt-5 flex items-center gap-7">
-              <button
-                type="button"
-                aria-label={copy.print.less}
-                disabled={prints <= 1}
-                onClick={() => setPrints((x) => x - 1)}
-                className="grid size-24 place-items-center rounded-full bg-press transition-transform duration-150 active:scale-[0.97] disabled:opacity-35"
-              >
-                <Minus size={36} strokeWidth={2} />
-              </button>
-              <span
-                data-testid="print-count"
-                className="w-20 text-[84px] leading-none font-semibold tracking-[-0.035em] tabular-nums"
-              >
-                {prints}
-              </span>
-              <button
-                type="button"
-                aria-label={copy.print.more}
-                disabled={prints >= review.maxPrints}
-                onClick={() => setPrints((x) => x + 1)}
-                className="grid size-24 place-items-center rounded-full bg-press transition-transform duration-150 active:scale-[0.97] disabled:opacity-35"
-              >
-                <Plus size={36} strokeWidth={2} />
-              </button>
-            </div>
+            <Stepper value={prints} max={review.maxPrints} onChange={setPrints} />
             {/* Photobox self-service: harga tertulis di layar (event: batas & gratis disampaikan crew). */}
             {pb && (
               <p data-testid="extra-total" className="mt-3 text-[24px] text-graphite-2">
@@ -348,34 +433,46 @@ export function Hasil({
               )}
             </div>
           </>
+        ) : gallery ? (
+          gallery.print ? (
+            <>
+              <PrintCard sheets={gallery.print.copies} state={gallery.print.state} />
+              <V4Button
+                className="mt-auto h-[104px]! w-full text-[32px]!"
+                onClick={gallery.onAgain}
+              >
+                <Printer size={32} strokeWidth={2} />
+                {t.again}
+              </V4Button>
+            </>
+          ) : (
+            <>
+              <p className="text-[32px] font-medium">{t.howManyAgain}</p>
+              <Stepper value={prints} max={gallery.maxPrints} onChange={setPrints} />
+              <p className="mt-3 text-[24px] text-graphite-2">
+                {copy.gallery.printed(gallery.printed)}
+              </p>
+              <V4Button
+                className="mt-auto h-[104px]! w-full text-[32px]!"
+                disabled={gallery.sending}
+                onClick={() => {
+                  gallery.onPrint(prints);
+                  setPrints(1);
+                }}
+              >
+                <Printer size={32} strokeWidth={2} />
+                {t.again}
+              </V4Button>
+            </>
+          )
         ) : (
           mode.kind === "done" && (
             <>
-              <div className="flex w-full items-center gap-5 rounded-[32px] bg-sage p-8 text-left">
-                <span className="grid size-[72px] shrink-0 place-items-center rounded-full bg-surface">
-                  {mode.sheets > 0 && mode.print === "done" ? (
-                    <Check size={30} strokeWidth={2.25} className="text-sage-deep" />
-                  ) : (
-                    <Printer size={30} strokeWidth={2} />
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[32px] font-medium">
-                    {mode.sheets === 0
-                      ? copy.print.skipped
-                      : mode.print === "done"
-                        ? copy.print.done
-                        : copy.print.busy}
-                  </p>
-                  <p className="text-[24px] text-graphite-2">
-                    {mode.sheets === 0
-                      ? copy.print.skippedBody
-                      : mode.print === "done"
-                        ? copy.print.take(mode.sheets)
-                        : copy.print.eta(mode.sheets, mode.sheets * PRINT_SEC_PER_SHEET)}
-                  </p>
-                </div>
-              </div>
+              {/* Layar selesai: cetak gagal tetap "sedang mencetak" (tertunda diurus layar Qr A11). */}
+              <PrintCard
+                sheets={mode.sheets}
+                state={mode.print === "failed" ? "pending" : mode.print}
+              />
               <V4Button
                 className="mt-auto h-[104px]! w-full justify-between! pl-10! text-[32px]!"
                 knob={<Knob left={left} total={seconds} />}

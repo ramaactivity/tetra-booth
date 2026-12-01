@@ -239,7 +239,6 @@ export type EventOverride = Partial<
     | "qrScreenSec"
     | "sessionSec"
     | "mirrorSec"
-    | "reprintMax"
     | "reviewTimeoutSec"
     | "countdownSound"
     | "countdownVideo"
@@ -386,6 +385,8 @@ export type SessionPiece = {
   sessionId: string;
   path: string;
   full: string;
+  /** Foto asli sesi (original_N.jpg) berurutan; kosong = sesi lama tanpa file asli. */
+  photos: string[];
   completedAt: string;
   /** layout.id desain yang dipakai sesi ini (kertas cetak ulang). */
   layoutId: string;

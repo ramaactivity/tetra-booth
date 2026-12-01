@@ -13,8 +13,6 @@ export const OVERRIDE_KEYS = [
   "sessionSec",
   // Layar "Ngaca dulu" (#254): crew bisa menyingkat/mematikannya di lokasi (0 = mati).
   "mirrorSec",
-  // Batas cetak ulang galeri mode event (0 = tidak dibatasi).
-  "reprintMax",
   // Backstage tahap 1 (#291): setelan yang hanya berlaku di booth ini, dulu cuma dari admin.
   "reviewTimeoutSec",
   "countdownSound",
@@ -34,7 +32,6 @@ export const EventOverride = z.object({
   qrScreenSec: shape.qrScreenSec.unwrap().optional(),
   sessionSec: shape.sessionSec.unwrap().optional(),
   mirrorSec: shape.mirrorSec.unwrap().optional(),
-  reprintMax: shape.reprintMax.unwrap().optional(),
   reviewTimeoutSec: shape.reviewTimeoutSec.unwrap().optional(),
   countdownSound: shape.countdownSound.unwrap().optional(),
   countdownVideo: shape.countdownVideo.unwrap().optional(),

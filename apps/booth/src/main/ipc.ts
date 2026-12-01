@@ -935,7 +935,14 @@ export function registerIpc(
         const path = pick(sessionId, ["thumb_strip.jpg", "piece@2x.jpg", "piece.jpg", "strip.jpg"]);
         // Galeri (#145): sumber paling tajam; strip.jpg (lembar cetak) hanya kalau potongan tidak ada.
         const full = pick(sessionId, ["piece@2x.jpg", "piece.jpg", "strip.jpg", "thumb_strip.jpg"]);
-        return path && full ? [{ ...s, sessionId, path, full }] : [];
+        // Galeri seragam (1 Des): foto asli sesi (original_N.jpg) untuk thumbnail & detail.
+        const photos: string[] = [];
+        for (let i = 1; ; i++) {
+          const o = pick(sessionId, [`original_${i}.jpg`]);
+          if (!o) break;
+          photos.push(o);
+        }
+        return path && full ? [{ ...s, sessionId, path, full, photos }] : [];
       });
     return { total: hours.reduce((a, h) => a + h.n, 0), hours, pieces };
   });
