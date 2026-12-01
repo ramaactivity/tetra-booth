@@ -63,6 +63,9 @@ export const Overrides = z.object({
   retakeMax: z.number().int().min(0).max(5).optional(),
   print: z.boolean().optional(),
   autoPrint: z.boolean().optional(),
+  mirrorSec: z.number().int().min(0).max(30).optional(),
+  countdownSec: z.number().int().min(1).max(10).optional(),
+  countdownSound: z.boolean().optional(),
 });
 export type Overrides = z.infer<typeof Overrides>;
 

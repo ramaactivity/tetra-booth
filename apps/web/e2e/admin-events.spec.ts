@@ -171,7 +171,14 @@ test("buat event, atur template + overlay, tugaskan booth, booth menarik bundle"
     });
     expect(m.config.stageLayout).toMatchObject({ paper: "4R", canvas: { width: 1800 } });
     expect(m.config.mingleLayout).toMatchObject({ paper: "4R", canvas: { width: 1800 } });
-    expect(m.config.settings.mingle).toEqual({ resultSec: 10, autoPrint: true, print: true });
+    expect(m.config.settings.mingle).toEqual({
+      resultSec: 10,
+      autoPrint: true,
+      print: true,
+      mirrorSec: 5,
+      countdownSec: 3,
+      countdownSound: false,
+    });
     expect(m.config.layout.slots).toHaveLength(4);
     expect(m.config.sounds).toEqual({ "3": "off", jepret: "snd-jepret" });
     expect(m.config.assets["snd-jepret"]).toBe("snd-jepret.wav");

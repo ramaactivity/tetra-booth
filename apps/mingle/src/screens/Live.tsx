@@ -76,6 +76,8 @@ export function Live({
   onGallery,
   test,
   onEndTest,
+  flow,
+  filled,
 }: {
   camera: MingleCamera;
   info: CameraInfo;
@@ -98,9 +100,61 @@ export function Live({
   /** Mode tes (Backstage → Tes dulu, #357): pita TES menggantikan "Lihat ke kamera". */
   test: boolean;
   onEndTest: () => void;
+  /** Memotret dari tablet (#351, B2): Ngaca dulu (0 = mati) → hitung mundur → jepret; suara bawaan mati. */
+  flow: { mirrorSec: number; countdownSec: number; sound: boolean };
+  /** Foto sesi yang sudah diambil (object URL), untuk peta kecil frame. */
+  filled: string[];
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const battery = useBattery();
+
+  // Alur tablet: tombol di layar → Ngaca dulu (foto pertama sesi saja) → hitung mundur → jepret. Rana kamera tidak
+  // lewat sini (langsung jepret, diatur App). Frame > 1 slot: hitung mundur berikutnya jalan sendiri (mockup M08j).
+  const [phase, setPhase] = useState<{ kind: "mirror" | "count"; left: number } | null>(null);
+  const auto = useRef(false);
+  const slotKey = shot ? ("retake" in shot ? `r${shot.retake}` : `n${shot.n}`) : "none";
+  const startFlow = () => {
+    if (phase || composing) return;
+    auto.current = true;
+    setPhase(
+      !shot && flow.mirrorSec > 0
+        ? { kind: "mirror", left: flow.mirrorSec }
+        : { kind: "count", left: flow.countdownSec },
+    );
+  };
+  useEffect(() => {
+    if (!phase) return;
+    if (phase.left <= 0) {
+      if (phase.kind === "mirror") setPhase({ kind: "count", left: flow.countdownSec });
+      else {
+        setPhase(null);
+        onShoot();
+      }
+      return;
+    }
+    if (phase.kind === "count" && flow.sound) beep();
+    const id = setTimeout(() => setPhase((p) => p && { ...p, left: p.left - 1 }), 1000);
+    return () => clearTimeout(id);
+  }, [phase, flow.countdownSec, flow.sound, onShoot]);
+  // Foto masuk (dari tablet atau rana kamera yang mengambil alih): hitung mundur berjalan dihentikan, lalu slot
+  // berikutnya dimulai lagi otomatis kalau tamu memulai dari tablet.
+  // Hanya bergantung pada slotKey: objek `shot` baru tiap render akan membatalkan jeda 1,5 dtk (uji emulator 1 Des).
+  const lastKey = useRef(slotKey);
+  const countRef = useRef(flow.countdownSec);
+  countRef.current = flow.countdownSec;
+  useEffect(() => {
+    if (lastKey.current === slotKey) return;
+    lastKey.current = slotKey;
+    setPhase(null);
+    if (!auto.current || !slotKey.startsWith("n")) return;
+    const id = setTimeout(() => setPhase({ kind: "count", left: countRef.current }), 1500);
+    return () => clearTimeout(id);
+  }, [slotKey]);
+  const cancelFlow = () => {
+    auto.current = false;
+    setPhase(null);
+  };
+  const slotIdx = shot ? ("retake" in shot ? shot.retake - 1 : shot.n - 1) : 0;
 
   useEffect(() => {
     const c = ref.current;
@@ -125,6 +179,8 @@ export function Live({
       data-screen="live"
     >
       <canvas ref={ref} width={1280} height={800} className="absolute inset-0 size-full" />
+      {/* Di bawah semua kontrol: gelapnya hanya menutup gambar kamera, bukan tombol. */}
+      <CropBox layout={event.layout} idx={slotIdx} />
       <span
         className={`${corner} top-[18px] left-10 rounded-tl-xl border-t-[3px] border-l-[3px]`}
       />
@@ -161,7 +217,7 @@ export function Live({
       )}
       <div
         data-testid="live-pill"
-        hidden={test && !shot}
+        hidden={(test && !shot) || !!phase}
         className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-surface pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-graphite shadow-over"
       >
         <span className="grid size-11 place-items-center rounded-full bg-sage">
@@ -226,10 +282,13 @@ export function Live({
         </span>
       )}
 
-      {shot && (
+      {(shot || phase) && (
         <button
           type="button"
-          onClick={onCancel}
+          onClick={() => {
+            cancelFlow();
+            if (shot) onCancel();
+          }}
           className="absolute bottom-[54px] left-10 z-10 flex h-[60px] items-center gap-2.5 rounded-full bg-surface pr-[22px] pl-4 text-lg font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
         >
           <X size={22} />
@@ -239,7 +298,7 @@ export function Live({
 
       {/* Kecil di pojok (masukan Rama 30 Nov di Pad 6): stiker besar menutupi wajah tamu di live view. */}
       <div
-        hidden={!!shot || test}
+        hidden={!!shot || test || !!phase}
         className="absolute bottom-10 left-[72px] rounded-[26px] bg-surface pt-3.5 pr-[22px] pb-4 pl-5 text-graphite shadow-over"
       >
         {event.tagline && (
@@ -283,6 +342,34 @@ export function Live({
         </button>
       )}
 
+      {event.layout.slots.length > 1 && (
+        <MiniMap layout={event.layout} idx={slotIdx} filled={filled} />
+      )}
+
+      {phase?.kind === "mirror" && (
+        <>
+          <div className="absolute top-[18px] left-1/2 z-10 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-surface pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-graphite shadow-over">
+            <Ring frac={phase.left / flow.mirrorSec} size={44} label={String(phase.left)} small />
+            {t.mirror}
+          </div>
+          <button
+            type="button"
+            onClick={() => setPhase({ kind: "count", left: flow.countdownSec })}
+            className="absolute bottom-9 left-1/2 z-10 flex h-24 -translate-x-1/2 items-center gap-6 rounded-full bg-graphite pr-3 pl-11 text-[30px] font-semibold text-[#f6f7f3] shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+          >
+            {t.mirrorGo}
+            <span className="grid size-[72px] place-items-center rounded-full bg-sage text-graphite">
+              <CameraIcon size={28} />
+            </span>
+          </button>
+        </>
+      )}
+      {phase?.kind === "count" && (
+        <div className="absolute top-[22px] left-1/2 z-10 -translate-x-1/2" data-testid="countdown">
+          <Ring frac={phase.left / flow.countdownSec} size={120} label={String(phase.left)} />
+        </div>
+      )}
+
       {composing && (
         <span className="absolute top-1/2 left-1/2 flex h-[60px] -translate-1/2 items-center rounded-full bg-surface px-7 text-[21px] font-semibold tracking-[-0.02em] text-graphite shadow-over">
           {t.composing}
@@ -292,12 +379,142 @@ export function Live({
       <button
         type="button"
         aria-label={t.shoot}
-        onClick={onShoot}
-        disabled={composing}
+        onClick={startFlow}
+        disabled={composing || !!phase}
         className="absolute top-1/2 right-[30px] grid size-[92px] -translate-y-1/2 place-items-center rounded-full bg-surface shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-60"
       >
         <span className="size-[66px] rounded-full bg-graphite shadow-[inset_0_0_0_4px_var(--graphite),inset_0_0_0_7px_var(--surface)]" />
       </button>
     </section>
+  );
+}
+
+/** Bunyi tik pendek hitung mundur (WebAudio, tanpa file). */
+let audio: AudioContext | null = null;
+function beep() {
+  try {
+    audio ??= new AudioContext();
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.15, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.12);
+    o.connect(g).connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + 0.13);
+  } catch {
+    // Tanpa suara: hitung mundur tetap jalan.
+  }
+}
+
+/** Cincin hitung mundur (mockup M08c: 120 px, angka 64). */
+function Ring({
+  frac,
+  size,
+  label,
+  small,
+}: {
+  frac: number;
+  size: number;
+  label: string;
+  small?: boolean;
+}) {
+  const r = 16.5;
+  const len = 2 * Math.PI * r;
+  return (
+    <span
+      className={`relative grid place-items-center rounded-full font-semibold tabular-nums ${small ? "bg-sage text-xl" : "bg-surface text-[64px] shadow-over"}`}
+      style={{ width: size, height: size }}
+    >
+      <svg
+        viewBox="0 0 36 36"
+        className={`absolute -rotate-90 ${small ? "inset-1" : "inset-2"}`}
+        aria-hidden
+      >
+        <circle cx="18" cy="18" r={r} fill="none" stroke="#C3DACB" strokeWidth="1.6" />
+        <circle
+          cx="18"
+          cy="18"
+          r={r}
+          fill="none"
+          stroke="var(--sage-deep)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeDasharray={len}
+          strokeDashoffset={len * (1 - frac)}
+          className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+        />
+      </svg>
+      {label}
+    </span>
+  );
+}
+
+/**
+ * Kotak potong slot (mockup M09a/b): kamera memotret 3:2, slot yang bentuknya jauh berbeda (tegak / kotak)
+ * memotong sebagian foto. Bagian di luar kotak terang tidak tercetak. Live view 1280×800 = foto 3:2 di-cover.
+ */
+function CropBox({ layout, idx }: { layout: MingleEvent["layout"]; idx: number }) {
+  const s = layout.slots[Math.min(idx, layout.slots.length - 1)];
+  if (!s) return null;
+  const r = s.w / s.h;
+  if (Math.abs(r - 1.5) / 1.5 < 0.08) return null;
+  // Foto 3:2 selebar layar 1280 → tinggi 853 (atas-bawah sedikit terpotong di layar 800).
+  const imgH = 1280 / 1.5;
+  const w = r < 1.5 ? imgH * r : 1280;
+  const h = r < 1.5 ? imgH : 1280 / r;
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute rounded-2xl shadow-[0_0_0_3px_rgb(252_252_250/0.92),0_0_0_1600px_rgb(35_39_43/0.55)]"
+      style={{ width: w, height: h, left: (1280 - w) / 2, top: (800 - h) / 2 }}
+    >
+      <span
+        className="absolute left-1/2 flex h-10 -translate-x-1/2 items-center rounded-full bg-surface/90 px-4 text-[15px] font-semibold whitespace-nowrap text-graphite"
+        // Kotak lebih tinggi dari layar (slot tegak): label naik ke bagian yang terlihat.
+        style={{ bottom: Math.max(0, (h - 800) / 2) + 14 }}
+      >
+        {t.cropNote}
+      </span>
+    </div>
+  );
+}
+
+/** Peta kecil frame (mockup M09a/b): posisi foto ini di frame, slot terisi bergambar, slot sekarang disorot. */
+function MiniMap({
+  layout,
+  idx,
+  filled,
+}: {
+  layout: MingleEvent["layout"];
+  idx: number;
+  filled: string[];
+}) {
+  const H = 200;
+  const W = Math.round((H * layout.canvas.width) / layout.canvas.height);
+  return (
+    // Tanpa kartu pembungkus, rata tengah di kiri (masukan Rama 1 Des, seperti penanda slot booth desktop).
+    <div className="absolute top-1/2 left-10 z-10 -translate-y-1/2">
+      <div className="relative rounded-[4px] bg-print shadow-over" style={{ width: W, height: H }}>
+        {layout.slots.map((s, i) => {
+          const url = i === idx ? undefined : filled[i];
+          return (
+            <span
+              key={s.id}
+              className={`absolute grid place-items-center overflow-hidden rounded-[3px] bg-canvas bg-cover bg-center text-xs font-semibold text-graphite-2 ${i === idx ? "bg-sage! text-sage-deep outline-[3px] outline-sage-deep" : ""}`}
+              style={{
+                left: `${(s.x / layout.canvas.width) * 100}%`,
+                top: `${(s.y / layout.canvas.height) * 100}%`,
+                width: `${(s.w / layout.canvas.width) * 100}%`,
+                height: `${(s.h / layout.canvas.height) * 100}%`,
+                ...(url && { backgroundImage: `url(${url})` }),
+              }}
+            >
+              {!url && i + 1}
+            </span>
+          );
+        })}
+      </div>
+    </div>
   );
 }

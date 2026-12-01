@@ -114,6 +114,9 @@ export function App() {
     retakeMax: ov.retakeMax ?? e.retakeMax,
     print: ov.print ?? e.settings.print,
     autoPrint: ov.autoPrint ?? e.settings.autoPrint,
+    mirrorSec: ov.mirrorSec ?? e.settings.mirrorSec,
+    countdownSec: ov.countdownSec ?? e.settings.countdownSec,
+    countdownSound: ov.countdownSound ?? e.settings.countdownSound,
   });
   const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
   const uploader = useRef<ReturnType<typeof startUploader> | null>(null);
@@ -256,6 +259,8 @@ export function App() {
     [process],
   );
   useEffect(() => (shooting ? camera.onShutter(shoot) : undefined), [camera, shooting, shoot]);
+  /** Jepret dari tablet (akhir hitung mundur): satu fungsi stabil supaya timer hitung mundur tidak diulang. */
+  const capture = useCallback(() => void camera.capture().then(shoot), [camera, shoot]);
 
   /** Selesai (tombol / waktu habis): sesi dilepas ke unggah & cetak, kembali ke live view. */
   const done = useCallback(() => {
@@ -348,9 +353,15 @@ export function App() {
               setScreen({ ...screen, draft: [] });
             }
           }}
-          onShoot={() => void camera.capture().then(shoot)}
+          onShoot={capture}
           onCrew={() => setScreen({ ...screen, name: "crew" })}
           onGallery={() => setScreen({ ...screen, name: "gallery" })}
+          flow={{
+            mirrorSec: eff(screen.event).mirrorSec,
+            countdownSec: eff(screen.event).countdownSec,
+            sound: eff(screen.event).countdownSound,
+          }}
+          filled={(screen.retake?.shots ?? screen.draft ?? []).map((s) => s.url)}
           test={test}
           onEndTest={() => {
             // Foto tes dibuang dari tablet, lalu crew memilih lagi: Mulai acara atau tes lagi.

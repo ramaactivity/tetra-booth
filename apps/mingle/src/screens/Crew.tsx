@@ -22,9 +22,11 @@ import {
   Printer,
   QrCode as QrIcon,
   RotateCcw,
+  ScanFace,
   SlidersHorizontal,
   Tablet,
   Timer,
+  Volume2,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
@@ -263,7 +265,15 @@ export function Crew({
   onRun: (r: Run) => void;
   overrides: Overrides;
   /** Setelan efektif (ubahan tablet, kalau tidak ada ikut dashboard). */
-  settings: { resultSec: number; retakeMax: number; print: boolean; autoPrint: boolean };
+  settings: {
+    resultSec: number;
+    retakeMax: number;
+    print: boolean;
+    autoPrint: boolean;
+    mirrorSec: number;
+    countdownSec: number;
+    countdownSound: boolean;
+  };
   onOverrides: (o: Overrides) => void;
   unlocked: boolean;
   onUnlock: () => void;
@@ -424,80 +434,143 @@ export function Crew({
           sub={b.acaraSub}
           right={n > 0 ? <Act onClick={() => set({})}>{b.reset(n)}</Act> : undefined}
         >
-          <Group title={b.groups.result}>
-            <Item
-              icon={<Clock size={22} />}
-              title={b.set.resultSec}
-              sub={b.set.resultSecSub}
-              action={
-                <span className="flex items-center">
-                  {dot("resultSec")}
-                  <span className="ml-3">
-                    <Stepper
-                      value={settings.resultSec}
-                      label={`${settings.resultSec} detik`}
-                      min={10}
-                      max={120}
-                      step={10}
-                      onChange={(v) => set({ ...overrides, resultSec: v })}
-                    />
-                  </span>
-                </span>
-              }
-            />
-            <Item
-              icon={<RotateCcw size={22} />}
-              title={b.set.retake}
-              sub={b.set.retakeSub}
-              action={
-                <span className="flex items-center">
-                  {dot("retakeMax")}
-                  <span className="ml-3">
-                    <Stepper
-                      value={settings.retakeMax}
-                      label={`${settings.retakeMax}×`}
-                      min={0}
-                      max={5}
-                      step={1}
-                      onChange={(v) => set({ ...overrides, retakeMax: v })}
-                    />
-                  </span>
-                </span>
-              }
-            />
-          </Group>
-          <Group title={b.groups.print}>
-            <Item
-              icon={<Printer size={22} />}
-              title={t.printPkg.title}
-              sub={settings.print ? t.printPkg.on : t.printPkg.off}
-              action={
-                <span className="flex items-center gap-3">
-                  {dot("print")}
-                  <Toggle
-                    on={settings.print}
-                    label={t.printPkg.title}
-                    onChange={(v) => set({ ...overrides, print: v })}
-                  />
-                </span>
-              }
-            />
-            <Item
-              icon={<Printer size={22} />}
-              title={b.set.autoPrint}
-              sub={b.set.autoPrintSub}
-              action={
-                <span className="flex items-center gap-3">
-                  {dot("autoPrint")}
-                  <Toggle
-                    on={settings.autoPrint}
-                    label={b.set.autoPrint}
-                    onChange={(v) => set({ ...overrides, autoPrint: v })}
-                  />
-                </span>
-              }
-            />
-          </Group>
+          <div className="grid min-h-0 grid-cols-2 content-start gap-4">
+            <div className="grid content-start gap-4">
+              <Group title={b.groups.shoot}>
+                <Item
+                  icon={<ScanFace size={22} />}
+                  title={b.set.mirror}
+                  sub={b.set.mirrorSub}
+                  action={
+                    <span className="flex items-center">
+                      {dot("mirrorSec")}
+                      <span className="ml-3">
+                        <Stepper
+                          value={settings.mirrorSec}
+                          label={settings.mirrorSec ? `${settings.mirrorSec} detik` : b.set.off}
+                          min={0}
+                          max={30}
+                          step={5}
+                          onChange={(v) => set({ ...overrides, mirrorSec: v })}
+                        />
+                      </span>
+                    </span>
+                  }
+                />
+                <Item
+                  icon={<Timer size={22} />}
+                  title={b.set.countdown}
+                  sub={b.set.countdownSub}
+                  action={
+                    <span className="flex items-center">
+                      {dot("countdownSec")}
+                      <span className="ml-3">
+                        <Stepper
+                          value={settings.countdownSec}
+                          label={`${settings.countdownSec} detik`}
+                          min={1}
+                          max={10}
+                          step={1}
+                          onChange={(v) => set({ ...overrides, countdownSec: v })}
+                        />
+                      </span>
+                    </span>
+                  }
+                />
+                <Item
+                  icon={<Volume2 size={22} />}
+                  title={b.set.sound}
+                  sub={b.set.soundSub}
+                  action={
+                    <span className="flex items-center gap-3">
+                      {dot("countdownSound")}
+                      <Toggle
+                        on={settings.countdownSound}
+                        label={b.set.sound}
+                        onChange={(v) => set({ ...overrides, countdownSound: v })}
+                      />
+                    </span>
+                  }
+                />
+              </Group>
+            </div>
+            <div className="grid content-start gap-4">
+              <Group title={b.groups.result}>
+                <Item
+                  icon={<Clock size={22} />}
+                  title={b.set.resultSec}
+                  sub={b.set.resultSecSub}
+                  action={
+                    <span className="flex items-center">
+                      {dot("resultSec")}
+                      <span className="ml-3">
+                        <Stepper
+                          value={settings.resultSec}
+                          label={`${settings.resultSec} detik`}
+                          min={10}
+                          max={120}
+                          step={10}
+                          onChange={(v) => set({ ...overrides, resultSec: v })}
+                        />
+                      </span>
+                    </span>
+                  }
+                />
+                <Item
+                  icon={<RotateCcw size={22} />}
+                  title={b.set.retake}
+                  sub={b.set.retakeSub}
+                  action={
+                    <span className="flex items-center">
+                      {dot("retakeMax")}
+                      <span className="ml-3">
+                        <Stepper
+                          value={settings.retakeMax}
+                          label={`${settings.retakeMax}×`}
+                          min={0}
+                          max={5}
+                          step={1}
+                          onChange={(v) => set({ ...overrides, retakeMax: v })}
+                        />
+                      </span>
+                    </span>
+                  }
+                />
+              </Group>
+              <Group title={b.groups.print}>
+                <Item
+                  icon={<Printer size={22} />}
+                  title={t.printPkg.title}
+                  sub={settings.print ? t.printPkg.on : t.printPkg.off}
+                  action={
+                    <span className="flex items-center gap-3">
+                      {dot("print")}
+                      <Toggle
+                        on={settings.print}
+                        label={t.printPkg.title}
+                        onChange={(v) => set({ ...overrides, print: v })}
+                      />
+                    </span>
+                  }
+                />
+                <Item
+                  icon={<Printer size={22} />}
+                  title={b.set.autoPrint}
+                  sub={b.set.autoPrintSub}
+                  action={
+                    <span className="flex items-center gap-3">
+                      {dot("autoPrint")}
+                      <Toggle
+                        on={settings.autoPrint}
+                        label={b.set.autoPrint}
+                        onChange={(v) => set({ ...overrides, autoPrint: v })}
+                      />
+                    </span>
+                  }
+                />
+              </Group>
+            </div>
+          </div>
         </Page>
       );
     }

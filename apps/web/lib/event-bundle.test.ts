@@ -98,12 +98,26 @@ describe("buildBundle designs (DECISIONS #99)", () => {
     expect(b.config.mingleLayout.overlay.assetId).toBe("mg-ov");
     expect(b.config.stageLayout.overlay.assetId).toBe("st-ov");
     expect(Object.keys(b.config.assets)).toEqual(["st-ov", "st-f1", "mg-ov", "mg-f1"]);
-    expect(b.config.settings.mingle).toEqual({ resultSec: 10, autoPrint: true, print: true });
+    expect(b.config.settings.mingle).toEqual({
+      resultSec: 10,
+      autoPrint: true,
+      print: true,
+      mirrorSec: 5,
+      countdownSec: 3,
+      countdownSound: false,
+    });
     const none = buildBundle(base) as {
       config: { mingleLayout?: unknown; settings: { mingle: object } };
     };
     expect(none.config.mingleLayout).toBeUndefined();
-    expect(none.config.settings.mingle).toEqual({ resultSec: 60, autoPrint: false, print: true });
+    expect(none.config.settings.mingle).toEqual({
+      resultSec: 60,
+      autoPrint: false,
+      print: true,
+      mirrorSec: 5,
+      countdownSec: 3,
+      countdownSound: false,
+    });
   });
 
   it("suara per cue (#104): mati = off, pengganti = file snd-<cue>, bawaan = tidak ada", () => {

@@ -14,6 +14,12 @@ export const MingleSettingsSchema = z.object({
    * Crew bisa mengubahnya di tablet (mode crew). Nanti dibaca dari paket di Tetra Ops (#353).
    */
   print: z.boolean().default(true),
+  /** Tamu memotret dari tablet (#351, B2): Ngaca dulu sebelum hitung mundur; 0 = langsung hitung mundur. */
+  mirrorSec: z.number().int().min(0).max(30).default(5),
+  /** Hitung mundur saat tamu menekan Foto di tablet (rana kamera tidak memakai hitung mundur). */
+  countdownSec: z.number().int().min(1).max(10).default(3),
+  /** Bunyi tik tiap detik hitung mundur; bawaan mati (Rama 1 Des). */
+  countdownSound: z.boolean().default(false),
 });
 export type MingleSettings = z.infer<typeof MingleSettingsSchema>;
 
