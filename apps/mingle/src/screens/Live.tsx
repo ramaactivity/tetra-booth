@@ -480,7 +480,10 @@ function CropBox({ layout, idx }: { layout: MingleEvent["layout"]; idx: number }
   );
 }
 
-/** Peta kecil frame (mockup M09a/b): posisi foto ini di frame, slot terisi bergambar, slot sekarang disorot. */
+/**
+ * Penanda slot (mockup M09a/b, masukan Rama 1 Des): semua slot berjajar satu kolom ke bawah, apa pun susunan frame-nya.
+ * Tanpa kartu, rata tengah di kiri. Slot terisi = foto tadi, slot sekarang disorot, slot berikut bernomor.
+ */
 function MiniMap({
   layout,
   idx,
@@ -490,31 +493,29 @@ function MiniMap({
   idx: number;
   filled: string[];
 }) {
-  const H = 200;
-  const W = Math.round((H * layout.canvas.width) / layout.canvas.height);
+  const W = 84;
   return (
-    // Tanpa kartu pembungkus, rata tengah di kiri (masukan Rama 1 Des, seperti penanda slot booth desktop).
-    <div className="absolute top-1/2 left-10 z-10 -translate-y-1/2">
-      <div className="relative rounded-[4px] bg-print shadow-over" style={{ width: W, height: H }}>
-        {layout.slots.map((s, i) => {
-          const url = i === idx ? undefined : filled[i];
-          return (
-            <span
-              key={s.id}
-              className={`absolute grid place-items-center overflow-hidden rounded-[3px] bg-canvas bg-cover bg-center text-xs font-semibold text-graphite-2 ${i === idx ? "bg-sage! text-sage-deep outline-[3px] outline-sage-deep" : ""}`}
-              style={{
-                left: `${(s.x / layout.canvas.width) * 100}%`,
-                top: `${(s.y / layout.canvas.height) * 100}%`,
-                width: `${(s.w / layout.canvas.width) * 100}%`,
-                height: `${(s.h / layout.canvas.height) * 100}%`,
-                ...(url && { backgroundImage: `url(${url})` }),
-              }}
-            >
-              {!url && i + 1}
-            </span>
-          );
-        })}
-      </div>
+    <div className="absolute top-1/2 left-10 z-10 grid -translate-y-1/2 gap-2.5">
+      {layout.slots.map((s, i) => {
+        const url = i === idx ? undefined : filled[i];
+        // Bentuk tiap kotak ikut bentuk slot (tegak / mendatar), tingginya dibatasi supaya 4 slot tetap muat.
+        const h = Math.round(Math.min(112, Math.max(48, W / (s.w / s.h))));
+        return (
+          <span
+            key={s.id}
+            className={`grid place-items-center rounded-[10px] bg-cover bg-center text-base font-semibold shadow-over ${
+              i === idx
+                ? "bg-sage text-sage-deep outline-[3px] outline-sage-deep"
+                : url
+                  ? "outline-2 outline-surface"
+                  : "bg-surface/80 text-graphite-2"
+            }`}
+            style={{ width: W, height: h, ...(url && { backgroundImage: `url(${url})` }) }}
+          >
+            {!url && i + 1}
+          </span>
+        );
+      })}
     </div>
   );
 }
