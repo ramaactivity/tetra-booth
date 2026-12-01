@@ -185,7 +185,11 @@ Rama minta tampilan tetap enak di semua ukuran frame. Dasarnya data asli: 52 lay
 **Putaran 2 layar hasil (1 Des):** M08/M09 dinilai Rama 6/10: "ketuk untuk lihat besar" tidak efektif. Foto besar
 tidak boleh tersembunyi di balik ketukan. Dua arah di `m10-hasil-putaran2.html`: **A** penampil besar yang berganti
 sendiri tiap 4 detik + deretan foto kecil di bawah (tombol ulang menempel di foto yang tampil, tanpa dialog);
-**B** semua foto besar sekaligus dalam kisi, tiap foto punya tombol Ulang. Menunggu pilihan Rama.
+**B** semua foto besar sekaligus dalam kisi, tiap foto punya tombol Ulang. Rama menolak keduanya ("gak ada yang
+efektif") dan memutuskan: **slot di dalam cetakan langsung bisa diklik**. Putaran 3 = `m11-ketuk-di-frame.html`:
+cetakan setinggi layar, tiap slot bernomor + garis tipis = tombol; ketuk → foto utuh terbuka besar dengan
+"Ulang foto ini", panah/geser ke foto lain, cetakan kecil penanda posisi, "Kembali ke cetakan". Frame 1 slot:
+tombol Ulang langsung di bawah cetakan.
 
 ### Aturan tampilan (dipakai kode tahap B)
 - Bentuk cetakan ditentukan dari kanvas layout: landscape → cetakan selebar panggung; portrait/strip → cetakan setinggi
