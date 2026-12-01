@@ -458,10 +458,10 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .lbl { font-size: 15px; font-weight: 600; color: var(--ink-2); padding: 0 4px; }
 
 .fs { position: absolute; inset: 0; background: center 30% / cover; }
-.fs .slots { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); display: grid; gap: 10px; }
+.fs .slots { position: absolute; left: 24px; top: 24px; display: grid; gap: 10px; }
 .fs .slots i { width: 84px; height: 112px; border-radius: 10px; outline: 2px solid rgb(252 252 250 / .7); background: rgb(252 252 250 / .1); display: grid; place-items: center; color: #fcfcfa; font-style: normal; font-weight: 600; font-size: 18px; }
 .fs .slots i.now { outline-width: 3px; outline-color: #fcfcfa; background: rgb(252 252 250 / .25); }
-.fs .bs { position: absolute; left: 24px; top: 24px; width: 64px; height: 64px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: grid; place-items: center; font-size: 24px; }
+.fs .bs { position: absolute; right: 24px; top: 24px; width: 64px; height: 64px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: grid; place-items: center; font-size: 24px; }
 .fs .look2 { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); height: 60px; padding: 0 26px 0 8px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: flex; align-items: center; gap: 14px; font-size: 21px; font-weight: 600; white-space: nowrap; }
 .fs .look2 span { width: 44px; height: 44px; border-radius: 999px; background: var(--mint); display: grid; place-items: center; }
 .fs .dk2 { position: absolute; right: 24px; top: 34px; height: 44px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: var(--on-ink); display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
@@ -579,47 +579,33 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
     <div class="bar"><span class="sp"></span><button class="pbtn">Kembali ke kamera <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button></div>
   </div>
 </section>
-<p class="caption"><b>M17e Pratinjau layar penuh · Undangan 100%, kiri bawah, 4 slot.</b> Teks dan kolom slot tidak bertabrakan (jarak ±16 px).</p>
+<p class="caption"><b>M17e Ukuran bawaan baru (100% = 1,4× sebelumnya).</b> Antrean cetak dihapus, Backstage kanan atas, slot pojok kiri atas, jadi teks acara bisa lebih besar.</p>
 <section class="board" id="m17e">
   <div class="fs" style="background-image:url('../foto/pengantin-marun.jpg')"><span class="scrim-l"></span>
   <span class="bs"><svg class="i"><use href="#i-usercog"/></svg></span>
   <span class="look2"><span><svg class="i"><use href="#i-up"/></svg></span>Lihat ke kamera, ya</span>
-  <span class="dk2"><svg class="i"><use href="#i-print"/></svg>2 antre cetak</span>
   <div class="slots" style=""><i class="now">1</i><i class="">2</i><i class="">3</i><i class="">4</i></div>
-  <span class="evt" style="left:24px;bottom:24px"><span class="tg" style="font-family:'F-jost-400-normal';font-size:14.0px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:64.0px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:14.0px;text-transform:uppercase;letter-spacing:0.2em;margin-top:6px">Sabtu, 28 November 2026</span></span>
+  <span class="evt" style="left:24px;bottom:24px"><span class="tg" style="font-family:'F-jost-400-normal';font-size:19.6px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:89.6px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:19.6px;text-transform:uppercase;letter-spacing:0.2em;margin-top:8px">Sabtu, 28 November 2026</span></span>
   <span class="sh"><i></i></span>
   <span class="gal"><span style="background-image:url('../foto/rombongan.jpg')"></span></span></div>
 </section>
-<p class="caption"><b>M17f Ukuran 150%, kiri bawah, 4 slot: BERTABRAKAN.</b> Tagline menimpa slot 4 (garis merah). Perlu aturan: kolom slot menyesuaikan ruang di atas teks.</p>
+<p class="caption"><b>M17f Ukuran maksimal 200%, kiri bawah.</b> Masih aman dari kolom slot (4 slot) dan tombol galeri.</p>
 <section class="board" id="m17f">
   <div class="fs" style="background-image:url('../foto/pengantin-marun.jpg')"><span class="scrim-l"></span>
   <span class="bs"><svg class="i"><use href="#i-usercog"/></svg></span>
   <span class="look2"><span><svg class="i"><use href="#i-up"/></svg></span>Lihat ke kamera, ya</span>
-  <span class="dk2"><svg class="i"><use href="#i-print"/></svg>2 antre cetak</span>
   <div class="slots" style=""><i class="now">1</i><i class="">2</i><i class="">3</i><i class="">4</i></div>
-  <span class="evt" style="left:24px;bottom:24px"><span class="tg" style="font-family:'F-jost-400-normal';font-size:21.0px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:96.0px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:21.0px;text-transform:uppercase;letter-spacing:0.2em;margin-top:9px">Sabtu, 28 November 2026</span></span>
-  <span class="sh"><i></i></span>
-  <span class="gal"><span style="background-image:url('../foto/rombongan.jpg')"></span></span><span class="warnbox" style="left:16px;top:540px;width:520px;height:110px"></span></div>
-</section>
-<p class="caption"><b>M17h Perbaikan: kolom slot mengisi ruang di atas teks.</b> Ukuran 150% kiri bawah: kolom slot naik (atas = di bawah tombol Backstage, bawah = 16 px di atas teks), kotak mengecil bila perlu.</p>
-<section class="board" id="m17h">
-  <div class="fs" style="background-image:url('../foto/pengantin-marun.jpg')"><span class="scrim-l"></span>
-  <span class="bs"><svg class="i"><use href="#i-usercog"/></svg></span>
-  <span class="look2"><span><svg class="i"><use href="#i-up"/></svg></span>Lihat ke kamera, ya</span>
-  <span class="dk2"><svg class="i"><use href="#i-print"/></svg>2 antre cetak</span>
-  <div class="slots" style="top:104px;transform:none;gap:8px"><i style="height:104px" class="now">1</i><i style="height:104px" class="">2</i><i style="height:104px" class="">3</i><i style="height:104px" class="">4</i></div>
-  <span class="evt" style="left:24px;bottom:24px"><span class="tg" style="font-family:'F-jost-400-normal';font-size:21.0px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:96.0px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:21.0px;text-transform:uppercase;letter-spacing:0.2em;margin-top:9px">Sabtu, 28 November 2026</span></span>
+  <span class="evt" style="left:24px;bottom:24px"><span class="tg" style="font-family:'F-jost-400-normal';font-size:28.0px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:128.0px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:28.0px;text-transform:uppercase;letter-spacing:0.2em;margin-top:12px">Sabtu, 28 November 2026</span></span>
   <span class="sh"><i></i></span>
   <span class="gal"><span style="background-image:url('../foto/rombongan.jpg')"></span></span></div>
 </section>
-<p class="caption"><b>M17g Ukuran 150%, tengah bawah.</b> Aman dari kolom slot dan tombol galeri.</p>
+<p class="caption"><b>M17g Ukuran bawaan, tengah bawah.</b></p>
 <section class="board" id="m17g">
   <div class="fs" style="background-image:url('../foto/pengantin-marun.jpg')"><span class="scrim-c"></span>
   <span class="bs"><svg class="i"><use href="#i-usercog"/></svg></span>
   <span class="look2"><span><svg class="i"><use href="#i-up"/></svg></span>Lihat ke kamera, ya</span>
-  <span class="dk2"><svg class="i"><use href="#i-print"/></svg>2 antre cetak</span>
   <div class="slots" style=""><i class="now">1</i><i class="">2</i><i class="">3</i><i class="">4</i></div>
-  <span class="evt" style="left:50%;bottom:24px;transform:translateX(-50%);text-align:center"><span class="tg" style="font-family:'F-jost-400-normal';font-size:21.0px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:96.0px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:21.0px;text-transform:uppercase;letter-spacing:0.2em;margin-top:9px">Sabtu, 28 November 2026</span></span>
+  <span class="evt" style="left:50%;bottom:24px;transform:translateX(-50%);text-align:center"><span class="tg" style="font-family:'F-jost-400-normal';font-size:19.6px;text-transform:uppercase;letter-spacing:0.2em">The Wedding of</span><span class="nm" style="font-family:'F-pinyon-script-400-normal';font-size:89.6px;letter-spacing:0em">Arif &amp; Anne</span><span class="dt" style="font-family:'F-jost-400-normal';font-size:19.6px;text-transform:uppercase;letter-spacing:0.2em;margin-top:8px">Sabtu, 28 November 2026</span></span>
   <span class="sh"><i></i></span>
   <span class="gal"><span style="background-image:url('../foto/rombongan.jpg')"></span></span></div>
 </section>
