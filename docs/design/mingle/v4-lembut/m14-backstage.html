@@ -403,6 +403,26 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .qrf svg { display: block; width: 200px; height: 200px; }
 .lnk { font-size: 15px; font-weight: 600; background: var(--canvas); border-radius: 999px; padding: 8px 16px; }
 .warnline { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; color: #A8483F; }
+
+.runrow { display: flex; gap: 8px; }
+.gbtn, .act, .pbtn, .endtest { font-family: inherit; }
+.tl { display: grid; grid-template-columns: 120px 1fr; row-gap: 10px; font-size: 18px; font-weight: 500; color: var(--ink-2); padding: 4px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.tl b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pkg { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--butter); font-size: 15px; font-weight: 600; color: #6B5A1E; margin-left: 10px; vertical-align: middle; }
+.minor { font-size: 15px; font-weight: 500; color: var(--ink-2); padding-top: 10px; line-height: 1.5; }
+.scrim2 { position: absolute; inset: 0; background: rgb(35 39 43 / .5); }
+.dlg2 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 720px; border-radius: 36px; background: var(--surface); box-shadow: var(--shadow-float); padding: 32px; display: grid; gap: 18px; }
+.dlg2 > b { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }
+.dlg2 > p { font-size: 18px; font-weight: 500; color: var(--ink-2); margin-top: -10px; }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.choice div { border-radius: 26px; padding: 22px; display: grid; gap: 8px; background: var(--canvas); }
+.choice div.prim { background: var(--ink); color: var(--on-ink); }
+.choice div b { font-size: 23px; font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+.choice div small { font-size: 16px; font-weight: 500; line-height: 1.4; color: var(--ink-2); }
+.choice div.prim small { color: rgb(246 247 243 / .72); }
+.testpill { z-index: 2; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); height: 60px; padding: 0 24px 0 10px; border-radius: 999px; background: var(--butter); box-shadow: var(--shadow-over); display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 600; color: #4A3E14; white-space: nowrap; }
+.testpill i { font-style: normal; height: 40px; padding: 0 14px; border-radius: 999px; background: #4A3E14; color: var(--butter); display: grid; place-items: center; font-size: 16px; letter-spacing: .06em; }
+.endtest { z-index: 2; position: absolute; left: 40px; bottom: 40px; height: 64px; padding: 0 24px 0 18px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-over); display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; border: 0; }
 </style>
 </head>
 <body>
@@ -449,7 +469,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
 </svg>
 
-<p class="caption"><b>M14a Backstage · Ringkasan (diperbaiki).</b> Kerangka M14 tetap; isi Ringkasan memakai daftar berkelompok (arah B pilihan Rama): Perlu tindakan, Perangkat, Tamu &amp; cetak, Acara. Strip alur kerja 3 langkah tetap di atas. Huruf & tombol sedikit lebih besar untuk tablet.</p>
+<p class="caption"><b>M14a Backstage · Ringkasan (diperbaiki).</b> Kerangka M14 tetap; isi Ringkasan memakai daftar berkelompok (arah B pilihan Rama): Perlu tindakan, Perangkat, Tamu &amp; cetak, Acara. Strip alur kerja 3 langkah tetap di atas. Grup Acara: timer acara (Jeda / Hentikan, seperti booth) + Rekap acara. Huruf & tombol sedikit lebih besar untuk tablet.</p>
 <section class="board" id="m14a">
   <div class="rail"><div class="bt"><b>Backstage</b><small>Wedding Arif &amp; Anne<br>Sabtu, 28 November</small></div><span class="nav on"><svg class="i"><use href="#i-home"/></svg>Ringkasan</span><span class="nav"><svg class="i"><use href="#i-cam"/></svg>Kamera</span><span class="nav"><svg class="i"><use href="#i-print"/></svg>Meja cetak<i class=dot></i></span><span class="nav"><svg class="i"><use href="#i-sliders"/></svg>Acara</span><span class="nav"><svg class="i"><use href="#i-tablet"/></svg>Tablet</span><div class="dev"><svg class="i"><use href="#i-tablet"/></svg>Mingle M05 · Pad 6</div></div>
   <div class="main">
@@ -462,7 +482,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
       </div>
       <div style="display:grid;gap:14px;align-content:start">
         <div class="grp"><h3>Tamu &amp; cetak</h3><div class="card"><div class="row"><span class="ic"><svg class="i"><use href="#i-sliders"/></svg></span><span><b>Setelan tamu</b><small class="">Hitung mundur 3 dtk · Ngaca dulu 5 dtk</small></span><svg class="i chev"><use href="#i-chev"/></svg></div><div class="row"><span class="ic"><svg class="i"><use href="#i-print"/></svg></span><span><b>Cetak di layar hasil</b><small class="">Nyala · paket cetak</small></span><span class="tog"></span></div><div class="row"><span class="ic"><svg class="i"><use href="#i-img"/></svg></span><span><b>Galeri foto</b><small class="">54 sesi · cari foto, QR, cetak lagi</small></span><svg class="i chev"><use href="#i-chev"/></svg></div></div></div>
-        <div class="grp"><h3>Acara</h3><div class="card"><div class="row"><span class="ic"><svg class="i"><use href="#i-flag"/></svg></span><span><b>Selesai acara</b><small class="">Rekap & QR galeri klien</small></span><svg class="i chev"><use href="#i-chev"/></svg></div></div></div>
+        <div class="grp"><h3>Acara</h3><div class="card"><div class="row"><span class="ic"><svg class="i"><use href="#i-timer"/></svg></span><span><b>Acara berjalan</b><small class="">Mulai 17.04 · 2 jam 14 menit</small></span><span class="runrow"><button class="act">Jeda</button><button class="act dark">Hentikan</button></span></div><div class="row"><span class="ic"><svg class="i"><use href="#i-flag"/></svg></span><span><b>Rekap acara</b><small class="">Muncul sendiri setelah Hentikan</small></span><svg class="i chev"><use href="#i-chev"/></svg></div></div></div>
       </div>
     </div>
     <div class="bar"><span class="sp"></span><button class="pbtn">Kembali ke kamera <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button></div>
@@ -516,21 +536,40 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
     <div class="bar"><span class="sp"></span><button class="pbtn">Kembali ke kamera <span class="knob"><svg class="i"><use href="#i-cam"/></svg></span></button></div>
   </div>
 </section>
-<p class="caption"><b>M14d Selesai acara (dirapikan).</b> Satu kartu dua kolom bergaris bagi: rekap rata kanan (angka tabular), QR galeri klien di tengah berbingkai + keterangan + link pendek. Yang belum beres di baris bawah, sejajar tombol.</p>
+<p class="caption"><b>M14d Rekap acara (untuk crew).</b> Muncul sendiri setelah Hentikan acara, bisa dibuka lagi dari Ringkasan. Sama dengan rekap booth: jadwal vs nyata, durasi dibanding paket, sesi tamu, foto, lembar dicetak, sesi tes yang tidak dihitung; kanan QR galeri klien + Bagikan link. Yang belum beres di baris bawah.</p>
 <section class="board" id="m14d">
   <div class="rail"><div class="bt"><b>Backstage</b><small>Wedding Arif &amp; Anne<br>Sabtu, 28 November</small></div><span class="nav on"><svg class="i"><use href="#i-home"/></svg>Ringkasan</span><span class="nav"><svg class="i"><use href="#i-cam"/></svg>Kamera</span><span class="nav"><svg class="i"><use href="#i-print"/></svg>Meja cetak</span><span class="nav"><svg class="i"><use href="#i-sliders"/></svg>Acara</span><span class="nav"><svg class="i"><use href="#i-tablet"/></svg>Tablet</span><div class="dev"><svg class="i"><use href="#i-tablet"/></svg>Mingle M05 · Pad 6</div></div>
   <div class="main">
-    <div class="mh"><h1>Selesai acara</h1><small>Wedding Arif &amp; Anne · 17.00–21.02</small></div>
+    <div class="mh"><h1>Rekap acara</h1><small>Wedding Arif &amp; Anne · Sabtu, 28 November</small></div>
     <div class="fin">
-      <div class="l"><h2>Rekap acara</h2>
-        <div class="bstat">Sesi foto<b>54</b></div>
+      <div class="l"><h2>Waktu</h2>
+        <div class="tl"><span>Jadwal</span><b>17.00 – 21.00 · paket 4 jam</b><span>Nyata</span><span><b>17.04 – 21.16 · 4 jam 12 menit</b><span class="pkg">Lebih 12 menit dari paket</span></span></div>
+        <div class="bstat">Sesi tamu<b>54</b></div>
         <div class="bstat">Foto<b>148</b></div>
-        <div class="bstat">Cetakan<b>61</b></div>
-        <div class="bstat">Cetakan gagal<b>0</b></div>
+        <div class="bstat">Lembar dicetak<b>61</b></div>
+        <p class="minor">3 sesi tes tidak dihitung · 0 cetakan gagal<br>Dihitung dari tablet ini. Rekap lengkap ada di dashboard admin.</p>
       </div>
-      <div class="r"><b>Galeri klien</b><div class="qrf"><svg role="img" aria-label="Kode QR"><use href="#qr"/></svg></div><p>Klien scan untuk membuka semua foto acara.</p><span class="lnk">booth.tetraphoto.com/g/arif-anne</span></div>
+      <div class="r"><b>Galeri klien</b><div class="qrf"><svg role="img" aria-label="Kode QR"><use href="#qr"/></svg></div><p>Klien scan untuk membuka semua foto acara.</p><button class="act dark">Bagikan link</button></div>
     </div>
-    <div class="bar"><button class="gbtn">Batal</button><span class="warnline"><svg class="i"><use href="#i-cloud"/></svg>3 sesi belum terunggah</span><span class="sp"></span><button class="pbtn">Tutup acara <span class="knob"><svg class="i"><use href="#i-flag"/></svg></span></button></div>
+    <div class="bar"><span class="warnline"><svg class="i"><use href="#i-cloud"/></svg>3 sesi belum terunggah · biarkan tablet tersambung internet</span><span class="sp"></span><button class="pbtn">Tutup <span class="knob"><svg class="i"><use href="#i-check"/></svg></span></button></div>
   </div>
+</section>
+<p class="caption"><b>M14e Kembali ke kamera saat acara belum dimulai.</b> Sama dengan booth: pilih Mulai acara (timer mulai sendiri saat tamu pertama berfoto) atau Tes dulu (foto tes tidak dihitung, tidak masuk galeri, tidak diunggah).</p>
+<section class="board" id="m14e">
+  <div class="rail"><div class="bt"><b>Backstage</b><small>Wedding Arif &amp; Anne<br>Sabtu, 28 November</small></div><span class="nav on"><svg class="i"><use href="#i-home"/></svg>Ringkasan</span><span class="nav"><svg class="i"><use href="#i-cam"/></svg>Kamera</span><span class="nav"><svg class="i"><use href="#i-print"/></svg>Meja cetak</span><span class="nav"><svg class="i"><use href="#i-sliders"/></svg>Acara</span><span class="nav"><svg class="i"><use href="#i-tablet"/></svg>Tablet</span><div class="dev"><svg class="i"><use href="#i-tablet"/></svg>Mingle M05 · Pad 6</div></div>
+  <div class="main"><div class="mh"><h1>Ringkasan</h1></div></div>
+  <div class="scrim2"></div>
+  <div class="dlg2"><b>Acara sudah mulai?</b><p>Pilih Mulai acara kalau tamu sudah boleh berfoto. Belum? Tes dulu.</p>
+    <div class="choice"><div class="prim"><b><svg class="i"><use href="#i-cam"/></svg>Mulai acara</b><small>Timer mulai sendiri saat tamu pertama berfoto.</small></div><div><b><svg class="i"><use href="#i-sparkle"/></svg>Tes dulu</b><small>Foto tes tidak dihitung dan tidak masuk galeri.</small></div></div>
+    <button class="gbtn" style="justify-self:start">Kembali ke Backstage</button>
+  </div>
+</section>
+<p class="caption"><b>M14f Live view dalam mode tes.</b> Pita kuning "TES · foto tidak dihitung" menggantikan "Lihat ke kamera" supaya tidak tertukar dengan acara sungguhan; Selesai tes kembali ke dialog M14e. Foto tes tetap tampil di layar hasil untuk mengecek frame & cetak.</p>
+<section class="board fb" id="m14f">
+  <img class="live" src="../foto/rombongan.jpg" alt="Live view kamera">
+  <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
+  <div class="testpill"><i>TES</i>Foto tidak dihitung</div>
+  <button class="endtest"><svg class="i"><use href="#i-x"/></svg>Selesai tes</button>
+  <button class="shoot" aria-label="Jepret"><i></i></button>
 </section>
 </body></html>
