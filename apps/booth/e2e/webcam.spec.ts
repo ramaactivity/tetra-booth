@@ -21,6 +21,16 @@ const start = async (w: Page) => {
   await w.waitForTimeout(1000); // START_GUARD_MS
   await b.click();
 };
+/**
+ * Tutup layar PIN crew dengan Escape. Pendengar tombol DigitPad dipasang lewat useEffect sesudah layar tergambar; di
+ * runner CI yang sibuk Escape bisa jatuh sebelum itu (gagal 1 Des ×2, layar awal tidak pernah kembali) → ulangi.
+ */
+const closePin = async (w: Page) => {
+  await expect(async () => {
+    await w.keyboard.press("Escape");
+    await expect(w.getByText(/PIN crew/)).toBeHidden({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+};
 const session = async (w: Page) => {
   await start(w);
   // Hitung mundur bawaan 5 dtk (#241) × 3 foto: di laptop sibuk sesi bisa > 30 dtk.
@@ -96,7 +106,7 @@ test("webcam: track mati dibuka ulang; layar kamera bermasalah tetap bisa masuk 
     await w.screenshot({ path: "test-results/camera-error.png" });
     await w.keyboard.press("Control+Shift+M");
     await expect(w.getByText(/PIN crew/)).toBeVisible();
-    await w.keyboard.press("Escape");
+    await closePin(w);
     // ... atau ketuk pojok kanan atas 5×.
     await start(w);
     await expect(w.getByText("Sebentar ya, kamera sedang disiapkan ulang")).toBeVisible({
@@ -105,7 +115,7 @@ test("webcam: track mati dibuka ulang; layar kamera bermasalah tetap bisa masuk 
     const hot = w.getByTestId("crew-hotspot");
     for (let i = 0; i < 5; i++) await hot.click();
     await expect(w.getByText(/PIN crew/)).toBeVisible();
-    await w.keyboard.press("Escape");
+    await closePin(w);
 
     // Webcam kembali: sambung ulang otomatis berhasil, sesi lanjut dari foto yang gagal.
     await start(w);
