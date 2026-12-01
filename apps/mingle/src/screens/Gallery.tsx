@@ -1,6 +1,6 @@
 import { files } from "@tetra/platform-capacitor";
 import { QrCode } from "@tetra/ui";
-import { ArrowLeft, CircleAlert, Copy, Printer, QrCode as QrIcon, X } from "lucide-react";
+import { ArrowLeft, Copy, Printer, QrCode as QrIcon, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
 import { copy } from "../copy";
@@ -194,7 +194,7 @@ export function Gallery({
                 type="button"
                 data-hour={firstOfHour ? h : undefined}
                 onClick={() => setOpen(s.m.id)}
-                className="relative rounded-[26px] bg-surface p-2.5 text-left shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.98]"
+                className="rounded-[26px] bg-surface p-2.5 text-left shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.98]"
               >
                 <span className="block aspect-[3/2] overflow-hidden rounded-[18px] bg-press">
                   <Pic
@@ -209,12 +209,6 @@ export function Gallery({
                     {t.photos(s.m.shots)}
                   </span>
                 </span>
-                {s.print.kind === "failed" && (
-                  <span className="absolute top-5 right-5 flex h-9 items-center gap-1.5 rounded-full bg-blush-soft pr-3.5 pl-2.5 text-base font-semibold text-blush-deep shadow-over">
-                    <CircleAlert size={18} />
-                    {t.failed}
-                  </span>
-                )}
               </button>
             );
           })}

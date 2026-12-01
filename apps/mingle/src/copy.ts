@@ -260,7 +260,6 @@ export const copy = {
     count: (n: number) => `${n} sesi · ketuk fotomu`,
     allHours: "Semua",
     photos: (n: number) => `${n} foto`,
-    failed: "Gagal cetak",
     empty: "Belum ada foto. Foto pertama muncul di sini setelah tamu selesai.",
     backGrid: "Semua foto",
     scanSession: "Scan untuk simpan foto sesi ini",
