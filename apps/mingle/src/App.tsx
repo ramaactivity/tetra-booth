@@ -6,6 +6,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadMingleEvent, type MingleEvent, renderStrip } from "./bundle";
 import { type CameraInfo, createCamera } from "./camera";
 import { type DeskState, startDesk } from "./desk";
+import {
+  loadOverrides,
+  loadRun,
+  type Overrides,
+  onGuestSession,
+  type Run,
+  resume,
+  saveOverrides,
+  saveRun,
+} from "./run";
 import { Camera } from "./screens/Camera";
 import { Crew } from "./screens/Crew";
 import { Desk } from "./screens/Desk";
@@ -14,7 +24,9 @@ import { Gallery } from "./screens/Gallery";
 import { Live } from "./screens/Live";
 import { Pair } from "./screens/Pair";
 import { Result } from "./screens/Result";
+import { StartDialog } from "./screens/StartDialog";
 import {
+  discardSession,
   listSessions,
   newManifest,
   nextPickupCode,
@@ -77,8 +89,32 @@ export function App() {
   const [recent, setRecent] = useState<string[]>([]);
   const [count, setCount] = useState(0);
   const [composing, setComposing] = useState(false);
-  /** Tombol Cetak di layar hasil: setelan acara (paket dengan cetak), bisa diubah crew di tablet ini (#353). */
-  const [printOn, setPrintOn] = useState(true);
+  /** Timer acara (Backstage, #357) & setelan acara yang diubah crew di tablet ini. */
+  const [run, setRunState] = useState<Run>({ state: "idle", pausedMs: 0, ticks: {} });
+  const [ov, setOv] = useState<Overrides>({});
+  /** Mode tes (Tes dulu): sesi tidak diunggah, tidak masuk galeri & rekap. */
+  const [test, setTest] = useState(false);
+  /** Dialog "Acara sudah mulai?" di atas live view. */
+  const [ask, setAsk] = useState(false);
+  /** PIN Backstage sudah dibuka dan belum ada tamu berfoto sejak itu: kembali dari dialog tanpa PIN lagi. */
+  const [unlocked, setUnlocked] = useState(false);
+  const runRef = useRef(run);
+  runRef.current = run;
+  const testRef = useRef(test);
+  testRef.current = test;
+  const ovRef = useRef(ov);
+  ovRef.current = ov;
+  const setRun = useCallback((eventId: string, r: Run) => {
+    setRunState(r);
+    void saveRun(eventId, r);
+  }, []);
+  /** Setelan efektif = ubahan crew di tablet, kalau tidak ada ikut dashboard. */
+  const eff = (e: MingleEvent) => ({
+    resultSec: ov.resultSec ?? e.settings.resultSec,
+    retakeMax: ov.retakeMax ?? e.retakeMax,
+    print: ov.print ?? e.settings.print,
+    autoPrint: ov.autoPrint ?? e.settings.autoPrint,
+  });
   const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
   const uploader = useRef<ReturnType<typeof startUploader> | null>(null);
   const [desk, setDesk] = useState<DeskState>({ target: null, check: null, pending: 0 });
@@ -180,9 +216,10 @@ export function App() {
         ? { ...r.session, retakes: r.session.retakes + 1 }
         : newManifest(live.event.id, pickupCode, {
             // Cetak otomatis (setelan acara): antre ke meja cetak setelah tamu selesai (`held`).
-            autoPrint: live.event.settings.autoPrint,
+            autoPrint: ovRef.current.autoPrint ?? live.event.settings.autoPrint,
             paper: printPaper(live.event.layout.paper),
             shots: slots,
+            test: testRef.current,
           });
       const url = URL.createObjectURL(piece);
       const { draft: _d, retake: _r, ...base } = live;
@@ -196,12 +233,16 @@ export function App() {
       );
       await saving.current;
       if (r) setRecent((list) => list.map((u) => (u === r.url ? url : u)));
-      else {
+      else if (!session.test) {
         setRecent((list) => [url, ...list].slice(0, 3));
         setCount((n) => n + 1);
+        setUnlocked(false);
+        // Timer acara mulai sendiri saat tamu pertama berfoto (pola booth).
+        const next = onGuestSession(runRef.current, session.createdAt);
+        if (next) setRun(live.event.id, next);
       }
     },
-    [finish],
+    [finish, setRun],
   );
   const shoot = useCallback(
     (photo: Blob) => {
@@ -243,9 +284,11 @@ export function App() {
           onUse={async (e) => {
             await kv.set("activeEvent", e.id);
             const event = await loadMingleEvent(e.id);
-            const crewPrint = await kv.get(`print:${e.id}`);
-            setPrintOn(crewPrint ? crewPrint === "on" : event.settings.print);
-            const done = await listSessions(e.id);
+            setOv(await loadOverrides(e.id));
+            setRunState(await loadRun(e.id));
+            setTest(false);
+            setUnlocked(false);
+            const done = (await listSessions(e.id)).filter((m) => !m.test);
             setCount(done.length);
             setRecent(await Promise.all(done.slice(0, 3).map((s) => stripUrl(s.id))));
             setScreen({ name: "camera", device: screen.device, event });
@@ -308,12 +351,43 @@ export function App() {
           onShoot={() => void camera.capture().then(shoot)}
           onCrew={() => setScreen({ ...screen, name: "crew" })}
           onGallery={() => setScreen({ ...screen, name: "gallery" })}
+          test={test}
+          onEndTest={() => {
+            // Foto tes dibuang dari tablet, lalu crew memilih lagi: Mulai acara atau tes lagi.
+            void listSessions(screen.event.id).then((list) =>
+              Promise.all(list.filter((m) => m.test).map((m) => discardSession(m.id))),
+            );
+            setTest(false);
+            setAsk(true);
+          }}
+        />
+      )}
+      {screen.name === "live" && ask && (
+        <StartDialog
+          state={run.state}
+          onStart={() => {
+            setRun(
+              screen.event.id,
+              run.state === "idle"
+                ? { ...run, state: "waiting" }
+                : resume(run, new Date().toISOString()),
+            );
+            setAsk(false);
+          }}
+          onTest={() => {
+            setTest(true);
+            setAsk(false);
+          }}
+          onBackstage={() => {
+            setAsk(false);
+            setScreen({ ...screen, name: "crew" });
+          }}
         />
       )}
       {screen.name === "gallery" && (
         <Gallery
           event={screen.event}
-          print={printOn}
+          print={eff(screen.event).print}
           publicUrl={screen.event.publicUrl}
           onBack={() => setScreen({ ...screen, name: "live" })}
           onPrinted={() => printer.current?.kick()}
@@ -325,18 +399,29 @@ export function App() {
           deviceToken={screen.device.token}
           event={screen.event}
           info={screen.info}
+          camera={camera}
           upload={upload}
           desk={desk}
-          onBack={() => setScreen({ ...screen, name: "live" })}
+          run={run}
+          onRun={(r) => setRun(screen.event.id, r)}
+          overrides={ov}
+          settings={eff(screen.event)}
+          onOverrides={(o) => {
+            setOv(o);
+            void saveOverrides(screen.event.id, o);
+          }}
+          unlocked={unlocked}
+          onUnlock={() => setUnlocked(true)}
+          onBack={() => {
+            // Acara belum mulai / dijeda / selesai: tanya dulu Mulai acara atau Tes dulu (pola booth).
+            if (run.state !== "waiting" && run.state !== "running") setAsk(true);
+            setScreen({ ...screen, name: "live" });
+          }}
           onEvents={() => setScreen({ name: "events", device: screen.device })}
           onDesk={() => setScreen({ name: "desk", device: screen.device })}
           onReprint={() => printer.current?.kick()}
+          onRetryUpload={() => uploader.current?.kick()}
           onGallery={() => setScreen({ ...screen, name: "gallery" })}
-          print={printOn}
-          onPrint={(on) => {
-            setPrintOn(on);
-            void kv.set(`print:${screen.event.id}`, on ? "on" : "off");
-          }}
         />
       )}
       {screen.name === "result" && (
@@ -347,10 +432,16 @@ export function App() {
           layout={screen.event.layout}
           photos={screen.shots.map((s) => s.url)}
           used={screen.used}
-          retakeMax={screen.event.retakeMax}
+          retakeMax={eff(screen.event).retakeMax}
           start={screen.index}
-          seconds={screen.event.settings.resultSec}
-          print={printOn ? (screen.session.print === "queued" ? "queued" : "ready") : "off"}
+          seconds={eff(screen.event).resultSec}
+          print={
+            eff(screen.event).print
+              ? screen.session.print === "queued"
+                ? "queued"
+                : "ready"
+              : "off"
+          }
           onPrint={() => {
             const session = { ...screen.session, print: "queued" as const };
             // Ditandai di manifest; meja cetak mengirimnya setelah tamu selesai (`held`), jadi Ulang foto tetap ikut.

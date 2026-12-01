@@ -119,7 +119,7 @@ export function startUploader(token: string, onState: (s: UploadState) => void) 
     clearTimeout(timer);
     let next = 15_000;
     try {
-      const todo = (await listAllSessions()).filter((m) => !m.uploaded && !held(m));
+      const todo = (await listAllSessions()).filter((m) => !m.uploaded && !m.test && !held(m));
       // Terlama dulu (FIFO); yang baru ditahan HOLD_MS.
       todo.reverse();
       let error: string | null = null;

@@ -78,6 +78,8 @@ export type MingleEvent = {
   retakeMax: number;
   /** Galeri semua foto acara `/l/{slug}` bila galeri publik aktif (#199); null = belum aktif. */
   publicUrl: string | null;
+  /** Jadwal & paket dari Tetra Ops (rekap: lebih/kurang dari paket). */
+  schedule: { start?: string | undefined; end?: string | undefined; hours?: number | undefined };
   images: Record<string, ImageBitmap>;
   ctx: RenderContext;
 };
@@ -101,6 +103,11 @@ export async function loadMingleEvent(id: string): Promise<MingleEvent> {
     layout: bundle.mingleLayout ?? bundle.stageLayout ?? bundle.layout,
     settings: bundle.settings.mingle,
     retakeMax: bundle.settings.retakeMax,
+    schedule: {
+      start: bundle.info?.scheduledStart,
+      end: bundle.info?.scheduledEnd,
+      hours: bundle.info?.packageHours,
+    },
     publicUrl: ev.slug && ev.publicGallery ? `https://booth.tetraphoto.com/l/${ev.slug}` : null,
     images: ev.render?.images ?? {},
     ctx: { createCanvas: cpuCanvas, fontFamily: (fontId) => fonts[fontId] ?? "Geist Variable" },

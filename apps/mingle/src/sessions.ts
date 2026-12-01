@@ -28,6 +28,8 @@ export const SessionManifest = z.object({
    * tengah jalan tidak menahan sesi selamanya (lihat `held`).
    */
   open: z.boolean().default(false),
+  /** Sesi mode tes (Backstage → Tes dulu, #357): tidak diunggah, tidak masuk galeri & rekap, dihapus saat Selesai tes. */
+  test: z.boolean().default(false),
   /** Aset unggahan (hasil buildOutputs booth-core), dibuat sekali di belakang layar. */
   assets: z
     .array(
@@ -53,7 +55,7 @@ export async function nextPickupCode(eventId: string, shortCode: string) {
 export const newManifest = (
   eventId: string,
   pickupCode: string,
-  o: { autoPrint: boolean; paper: Paper; shots: number },
+  o: { autoPrint: boolean; paper: Paper; shots: number; test: boolean },
 ): SessionManifest => ({
   id: newSessionId(),
   eventId,
@@ -65,6 +67,7 @@ export const newManifest = (
   shots: o.shots,
   retakes: 0,
   open: true,
+  test: o.test,
   uploaded: false,
 });
 

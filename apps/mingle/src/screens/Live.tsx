@@ -74,6 +74,8 @@ export function Live({
   onShoot,
   onCrew,
   onGallery,
+  test,
+  onEndTest,
 }: {
   camera: MingleCamera;
   info: CameraInfo;
@@ -93,6 +95,9 @@ export function Live({
   onCrew: () => void;
   /** Tumpukan foto terakhir = galeri tamu & crew (#355). */
   onGallery: () => void;
+  /** Mode tes (Backstage → Tes dulu, #357): pita TES menggantikan "Lihat ke kamera". */
+  test: boolean;
+  onEndTest: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const battery = useBattery();
@@ -133,8 +138,30 @@ export function Live({
         className={`${corner} right-10 bottom-[18px] rounded-br-xl border-r-[3px] border-b-[3px]`}
       />
 
+      {test && !shot && (
+        <div
+          data-testid="test-pill"
+          className="absolute top-[18px] left-1/2 z-10 flex h-[60px] -translate-x-1/2 items-center gap-3 rounded-full bg-cream pr-6 pl-2.5 text-xl font-semibold whitespace-nowrap text-[#4a3e14] shadow-over"
+        >
+          <i className="grid h-10 place-items-center rounded-full bg-[#4a3e14] px-3.5 text-base font-semibold tracking-[0.06em] text-cream not-italic">
+            {t.testBadge}
+          </i>
+          {t.testHint}
+        </div>
+      )}
+      {test && !shot && (
+        <button
+          type="button"
+          onClick={onEndTest}
+          className="absolute bottom-10 left-10 z-10 flex h-16 items-center gap-2.5 rounded-full bg-surface pr-6 pl-[18px] text-[19px] font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+        >
+          <X size={22} />
+          {t.endTest}
+        </button>
+      )}
       <div
         data-testid="live-pill"
+        hidden={test && !shot}
         className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-surface pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-graphite shadow-over"
       >
         <span className="grid size-11 place-items-center rounded-full bg-sage">
@@ -212,7 +239,7 @@ export function Live({
 
       {/* Kecil di pojok (masukan Rama 30 Nov di Pad 6): stiker besar menutupi wajah tamu di live view. */}
       <div
-        hidden={!!shot}
+        hidden={!!shot || test}
         className="absolute bottom-10 left-[72px] rounded-[26px] bg-surface pt-3.5 pr-[22px] pb-4 pl-5 text-graphite shadow-over"
       >
         {event.tagline && (

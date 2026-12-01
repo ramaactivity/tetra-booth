@@ -76,7 +76,7 @@ export function Gallery({
 
   // Dibaca ulang tiap 5 dtk: sesi baru dan hasil cetak datang dari belakang layar.
   const load = useCallback(async () => {
-    const list = (await listSessions(event.id)).filter((m) => !m.open);
+    const list = (await listSessions(event.id)).filter((m) => !m.open && !m.test);
     setShots(await Promise.all(list.map(async (m) => ({ m, print: await sessionPrint(m) }))));
   }, [event.id]);
   useEffect(() => {

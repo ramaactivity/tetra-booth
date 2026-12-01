@@ -1,25 +1,41 @@
+import { QrCode } from "@tetra/ui";
 import {
   ArrowLeft,
   ArrowLeftRight,
+  BatteryMedium,
   Camera as CameraIcon,
+  Check,
   ChevronRight,
+  CircleAlert,
   CircleCheck,
+  Clock,
   CloudUpload,
   Delete,
   Download,
+  Flag,
+  Images,
   Info,
+  LayoutDashboard,
   Lock,
+  Minus,
+  Plus,
   Printer,
+  QrCode as QrIcon,
+  RotateCcw,
+  SlidersHorizontal,
+  Tablet,
+  Timer,
 } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
-import type { CameraInfo } from "../camera";
+import type { CameraInfo, MingleCamera } from "../camera";
 import { copy } from "../copy";
 import { hasPin, setPin, verifyPin } from "../crew";
 import { type DeskState, type PrintState, sessionPrint } from "../desk";
+import { finish, type Overrides, pause, type Run, resume, runMs } from "../run";
 import {
-  galleryPaths,
   listSessions,
+  printJobs,
   requestPrint,
   requestReprint,
   type SessionManifest,
@@ -33,54 +49,244 @@ import {
   type UpdateCheck,
 } from "../update";
 import type { UploadState } from "../upload";
-import { Pic } from "./Gallery";
 
 const t = copy.crew;
+const b = copy.backstage;
 
-/** Mode crew = PIN → setelan tablet & acara (M07). Riwayat foto pindah ke galeri seragam tamu & crew (#355). */
-type View = { name: "pin" } | { name: "home" };
+type Page = "ring" | "cam" | "desk" | "acara" | "tab" | "rekap";
 type Shot = { m: SessionManifest; print: PrintState };
 
+const WIB = { timeZone: "Asia/Jakarta" } as const;
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", ...WIB });
+/** 252 menit → "4 jam 12 menit". */
+const dur = (ms: number) => {
+  const m = Math.round(ms / 60_000);
+  const h = Math.floor(m / 60);
+  return h ? `${h} jam${m % 60 ? ` ${m % 60} menit` : ""}` : `${m} menit`;
+};
+
+/** Persen baterai tablet (Battery Status API di WebView Android); tidak tersedia = null. */
+function useBattery() {
+  const [pct, setPct] = useState<number | null>(null);
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      getBattery?: () => Promise<{
+        level: number;
+        addEventListener(e: string, f: () => void): void;
+      }>;
+    };
+    void nav.getBattery?.().then((bat) => {
+      const on = () => setPct(Math.round(bat.level * 100));
+      on();
+      bat.addEventListener("levelchange", on);
+    });
+  }, []);
+  return pct;
+}
+
+function Toggle({
+  on,
+  label,
+  onChange,
+}: {
+  on: boolean;
+  label: string;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => onChange(!on)}
+      className={`relative h-9 w-[60px] flex-none rounded-full transition-colors duration-200 ${on ? "bg-sage-deep" : "bg-hairline"}`}
+    >
+      <span
+        className={`absolute top-1 left-1 size-7 rounded-full bg-surface shadow-soft transition-transform duration-200 ease-[var(--ease-soft)] ${on ? "translate-x-6" : ""}`}
+      />
+    </button>
+  );
+}
+
+function Stepper({
+  value,
+  label,
+  min,
+  max,
+  step,
+  onChange,
+}: {
+  value: number;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (v: number) => void;
+}) {
+  const btn =
+    "grid size-10 place-items-center rounded-full bg-surface shadow-soft active:scale-[0.95] disabled:opacity-40";
+  return (
+    <span className="inline-flex h-12 flex-none items-center gap-1 rounded-full bg-canvas px-1">
+      <button
+        type="button"
+        aria-label={b.less}
+        disabled={value <= min}
+        onClick={() => onChange(Math.max(min, value - step))}
+        className={btn}
+      >
+        <Minus size={18} />
+      </button>
+      <b className="min-w-[78px] text-center text-[17px] font-semibold">{label}</b>
+      <button
+        type="button"
+        aria-label={b.more}
+        disabled={value >= max}
+        onClick={() => onChange(Math.min(max, value + step))}
+        className={btn}
+      >
+        <Plus size={18} />
+      </button>
+    </span>
+  );
+}
+
+/** Tombol kecil di ujung baris (Kirim ulang, Cetak lagi, Ubah…). */
+function Act({
+  dark,
+  children,
+  onClick,
+}: {
+  dark?: boolean;
+  children: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex h-12 flex-none items-center gap-2 rounded-full px-5 text-base font-semibold whitespace-nowrap active:scale-[0.97] ${dark ? "bg-graphite text-[#f6f7f3]" : "bg-canvas text-graphite"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+const Group = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="grid content-start gap-2">
+    <h3 className="px-2 text-base font-semibold text-graphite-2">{title}</h3>
+    <div className="grid rounded-[28px] bg-surface px-1.5 py-1 shadow-soft [&>*+*]:border-t [&>*+*]:border-hairline">
+      {children}
+    </div>
+  </div>
+);
+
+/** Baris daftar Backstage: ikon bulat, judul + keterangan, aksi di kanan (ketuk baris = buka halaman). */
+function Item({
+  icon,
+  title,
+  sub,
+  warn,
+  action,
+  onClick,
+}: {
+  icon: ReactNode;
+  title: string;
+  sub: string;
+  warn?: boolean;
+  action?: ReactNode;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span
+        className={`grid size-12 flex-none place-items-center rounded-full ${warn ? "bg-blush-soft text-blush-deep" : "bg-sage text-sage-deep"}`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 text-left">
+        <b className="block text-[19px] font-semibold tracking-[-0.01em]">{title}</b>
+        <small
+          className={`mt-0.5 block text-base leading-snug font-medium ${warn ? "text-blush-deep" : "text-graphite-2"}`}
+        >
+          {sub}
+        </small>
+      </span>
+      {action ?? (onClick && <ChevronRight size={22} className="flex-none text-graphite-2" />)}
+    </>
+  );
+  const cls = "flex min-h-[80px] items-center gap-4 px-3.5 py-2";
+  return onClick && !action ? (
+    <button type="button" onClick={onClick} className={`${cls} w-full active:bg-canvas`}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+/**
+ * Backstage Mingle (DECISIONS #357, mockup `docs/design/mingle/v4-lembut/m14-backstage.html` + `m16-rekap.html`):
+ * PIN → menu Ringkasan / Kamera / Meja cetak / Acara / Tablet, timer acara, Selesai acara → rekap serah terima.
+ */
 export function Crew({
   device,
   deviceToken,
   event,
   info,
+  camera,
   upload,
   desk,
+  run,
+  onRun,
+  overrides,
+  settings,
+  onOverrides,
+  unlocked,
+  onUnlock,
   onBack,
   onEvents,
   onDesk,
   onReprint,
+  onRetryUpload,
   onGallery,
-  print,
-  onPrint,
 }: {
   device: string;
   deviceToken: string;
   event: MingleEvent;
   info: CameraInfo;
+  camera: MingleCamera;
   upload: UploadState;
   desk: DeskState;
+  run: Run;
+  onRun: (r: Run) => void;
+  overrides: Overrides;
+  /** Setelan efektif (ubahan tablet, kalau tidak ada ikut dashboard). */
+  settings: { resultSec: number; retakeMax: number; print: boolean; autoPrint: boolean };
+  onOverrides: (o: Overrides) => void;
+  unlocked: boolean;
+  onUnlock: () => void;
   onBack: () => void;
   onEvents: () => void;
   onDesk: () => void;
   /** Cetak lagi diantrekan: App menyuruh meja cetak mengirim sekarang. */
   onReprint: () => void;
+  onRetryUpload: () => void;
   onGallery: () => void;
-  /** Tombol Cetak di layar hasil (paket dengan cetak, #353); crew boleh mengubah di tablet ini. */
-  print: boolean;
-  onPrint: (on: boolean) => void;
 }) {
-  const [view, setView] = useState<View>({ name: "pin" });
+  const [open, setOpen] = useState(unlocked);
+  const [page, setPage] = useState<Page>(run.state === "finished" ? "rekap" : "ring");
   const [shots, setShots] = useState<Shot[]>([]);
+  const [confirm, setConfirm] = useState(false);
+  const [, tick] = useState(0);
 
-  // Riwayat dibaca ulang tiap 5 dtk selama mode crew terbuka: hasil cetak datang dari meja cetak di belakang layar.
+  // Sesi dibaca ulang tiap 5 dtk selama Backstage terbuka: hasil cetak & unggah datang dari belakang layar.
   const load = useCallback(async () => {
-    const list = await listSessions(event.id);
+    const list = (await listSessions(event.id)).filter((m) => !m.test);
     setShots(await Promise.all(list.map(async (m) => ({ m, print: await sessionPrint(m) }))));
+    tick((n) => n + 1);
   }, [event.id]);
-
   useEffect(() => {
     void load();
     const id = setInterval(() => void load(), 5000);
@@ -95,155 +301,762 @@ export function Crew({
   };
 
   const failed = shots.filter((s) => s.print.kind === "failed");
+  const queued = shots.filter((s) => s.print.kind === "waiting" || s.print.kind === "sent");
+  const notUp = shots.filter((s) => !s.m.uploaded).length;
+  const photos = shots.reduce((n, s) => n + s.m.shots, 0);
+  const sheets = shots.reduce((n, s) => n + printJobs(s.m).length, 0);
   const deskName = desk.target?.name ?? null;
-  const first = failed[0];
-  // Masalah yang menunggu crew tampil juga sebelum PIN (M07a).
-  const problem = first && (
-    <Alert
-      title={t.failedTitle(first.m.pickupCode, failed.length - 1)}
-      sub={t.failedSub(
-        deskName ?? "meja cetak",
-        first.print.kind === "failed" ? first.print.error : null,
-      )}
-      action={
-        view.name === "home" ? (
-          <Btn
-            primary
-            knob={<Printer size={19} />}
-            onClick={() => void reprint(first.m)}
-            className="h-[60px]! pl-6! text-lg!"
-          >
-            {t.reprint}
-          </Btn>
-        ) : undefined
-      }
-    />
-  );
+  const deskBad = !desk.target || !desk.check || desk.check === "badkey";
+  const now = new Date().toISOString();
 
-  if (view.name === "pin")
+  if (!open)
     return (
       <Pin
         device={device}
         deviceToken={deviceToken}
-        problem={problem}
+        problem={null}
         onBack={onBack}
-        onOk={() => setView({ name: "home" })}
+        onOk={() => {
+          setOpen(true);
+          onUnlock();
+        }}
       />
     );
 
-  return (
-    <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="crew">
-      <TopBar device={device} />
-      <aside className="absolute top-[104px] bottom-8 left-10 flex w-[312px] flex-col gap-3">
-        <h1 className="px-1 text-[36px] leading-[1.04] font-semibold tracking-[-0.04em] text-balance">
-          {event.name}
-        </h1>
-        <p className="-mt-0.5 px-1 pb-1.5 text-[15px] font-medium text-graphite-2">
-          {event.date} · {t.count(shots.length)}
-        </p>
-        <Row icon={<CameraIcon size={22} />} title={info.model} sub={t.camera} />
-        <Row
-          icon={<Printer size={22} />}
-          warn={!desk.target || !desk.check || desk.check === "badkey"}
-          title={deskName ?? t.desk.none}
-          sub={
-            !desk.target
-              ? t.desk.noneSub
-              : desk.check === "badkey"
-                ? t.desk.badkey
-                : desk.check
-                  ? t.desk.ok
-                  : t.desk.off
-          }
-          action={
-            <button
-              type="button"
-              onClick={onDesk}
-              className="h-12 rounded-full bg-canvas px-4 text-[15px] font-semibold active:scale-[0.97]"
-            >
-              {t.desk.change}
-            </button>
-          }
-        />
-        <p
-          className={`flex items-center gap-2.5 px-1.5 text-base font-medium ${upload.pending && upload.error ? "text-blush-deep" : "text-graphite-2"}`}
-        >
-          {upload.pending ? (
-            <CloudUpload size={20} />
-          ) : (
-            <CircleCheck size={20} className="text-sage-deep" />
-          )}
-          {!upload.pending
-            ? t.upload.done
-            : upload.error
-              ? t.upload.offline(upload.pending)
-              : t.upload.pending(upload.pending)}
-        </p>
-        <Row
-          icon={<Printer size={22} />}
-          title={t.printPkg.title}
-          sub={print ? t.printPkg.on : t.printPkg.off}
-          action={
-            <button
-              type="button"
-              role="switch"
-              aria-checked={print}
-              aria-label={t.printPkg.title}
-              onClick={() => onPrint(!print)}
-              className={`relative h-9 w-[60px] rounded-full transition-colors duration-200 ${print ? "bg-sage-deep" : "bg-hairline"}`}
-            >
-              <span
-                className={`absolute top-1 left-1 size-7 rounded-full bg-surface shadow-soft transition-transform duration-200 ease-[var(--ease-soft)] ${print ? "translate-x-6" : ""}`}
-              />
-            </button>
-          }
-        />
-        <AppRow token={deviceToken} />
-        <span className="flex-1" />
-        <Btn icon={<ArrowLeftRight size={21} />} onClick={onEvents} className="self-start">
-          {t.switchEvent}
-        </Btn>
-      </aside>
+  const nav: [Page, string, ReactNode, boolean][] = [
+    ["ring", b.nav.ring, <LayoutDashboard key="r" size={21} />, false],
+    ["cam", b.nav.cam, <CameraIcon key="c" size={21} />, false],
+    [
+      "desk",
+      b.nav.desk,
+      <Printer key="d" size={21} />,
+      failed.length > 0 || (!!desk.target && deskBad),
+    ],
+    ["acara", b.nav.acara, <SlidersHorizontal key="a" size={21} />, false],
+    ["tab", b.nav.tab, <Tablet key="t" size={21} />, false],
+  ];
+  const deskSub = !desk.target
+    ? t.desk.noneSub
+    : desk.check === "badkey"
+      ? t.desk.badkey
+      : desk.check
+        ? b.deskOk(desk.pending)
+        : t.desk.off;
+  const uploadSub = !notUp
+    ? t.upload.done
+    : upload.error
+      ? t.upload.offline(notUp)
+      : t.upload.pending(notUp);
 
-      <div className="absolute top-[80px] right-8 bottom-[116px] left-[376px] flex flex-col gap-3">
-        {problem}
-        <button
-          type="button"
-          onClick={onGallery}
-          className="flex flex-1 flex-col items-start justify-end gap-2 rounded-[36px] bg-surface p-7 text-left shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.99]"
+  const runSub =
+    run.state === "idle"
+      ? b.run.idle
+      : run.state === "waiting"
+        ? b.run.waiting
+        : run.state === "paused"
+          ? b.run.paused(dur(runMs(run)))
+          : run.state === "finished"
+            ? b.run.finished(run.endedAt ? clock(run.endedAt) : "", dur(runMs(run)))
+            : b.run.running(run.startedAt ? clock(run.startedAt) : "", dur(runMs(run)));
+
+  const main = (() => {
+    if (page === "rekap")
+      return (
+        <Rekap
+          event={event}
+          run={run}
+          shots={shots}
+          notUp={notUp}
+          failed={failed.length}
+          queued={queued.length}
+          photos={photos}
+          sheets={sheets}
+          onRun={onRun}
+          onRetry={onRetryUpload}
+          onDesk={() => setPage("desk")}
+          onClose={() => setPage("ring")}
+        />
+      );
+    if (page === "cam")
+      return <CamPage camera={camera} info={info} last={shots[0]?.m.createdAt} photos={photos} />;
+    if (page === "desk")
+      return (
+        <Page title={b.nav.desk} sub={deskName ?? t.desk.noneSub}>
+          <Group title={b.groups.desk}>
+            <Item
+              icon={<Printer size={22} />}
+              warn={!!desk.target && deskBad}
+              title={deskName ?? t.desk.none}
+              sub={deskSub}
+              action={<Act onClick={onDesk}>{t.desk.change}</Act>}
+            />
+          </Group>
+          {failed.length > 0 && (
+            <Group title={b.groups.failed}>
+              {failed.slice(0, 4).map((s) => (
+                <Item
+                  key={s.m.id}
+                  icon={<CircleAlert size={22} />}
+                  warn
+                  title={b.failedOne(s.m.pickupCode, clock(s.m.createdAt))}
+                  sub={s.print.kind === "failed" && s.print.error ? s.print.error : b.failedHint}
+                  action={
+                    <Act dark onClick={() => void reprint(s.m)}>
+                      {t.reprint}
+                    </Act>
+                  }
+                />
+              ))}
+            </Group>
+          )}
+        </Page>
+      );
+    if (page === "acara") {
+      const set = (o: Overrides) => onOverrides(o);
+      const n = Object.values(overrides).filter((v) => v !== undefined).length;
+      const dot = (k: keyof Overrides) =>
+        overrides[k] !== undefined && (
+          <i className="ml-2 inline-block size-2 rounded-full bg-[#d6a93f] align-middle" />
+        );
+      return (
+        <Page
+          title={b.nav.acara}
+          sub={b.acaraSub}
+          right={n > 0 ? <Act onClick={() => set({})}>{b.reset(n)}</Act> : undefined}
         >
-          {shots.length > 0 && (
-            <span className="mb-4 grid w-full grid-cols-3 gap-3">
-              {shots.slice(0, 3).map((s) => (
-                <span key={s.m.id} className="aspect-[3/2] overflow-hidden rounded-[18px] bg-press">
-                  <Pic
-                    path={galleryPaths(s.m).thumb}
-                    className="size-full object-cover object-[50%_30%]"
+          <Group title={b.groups.result}>
+            <Item
+              icon={<Clock size={22} />}
+              title={b.set.resultSec}
+              sub={b.set.resultSecSub}
+              action={
+                <span className="flex items-center">
+                  {dot("resultSec")}
+                  <span className="ml-3">
+                    <Stepper
+                      value={settings.resultSec}
+                      label={`${settings.resultSec} detik`}
+                      min={10}
+                      max={120}
+                      step={10}
+                      onChange={(v) => set({ ...overrides, resultSec: v })}
+                    />
+                  </span>
+                </span>
+              }
+            />
+            <Item
+              icon={<RotateCcw size={22} />}
+              title={b.set.retake}
+              sub={b.set.retakeSub}
+              action={
+                <span className="flex items-center">
+                  {dot("retakeMax")}
+                  <span className="ml-3">
+                    <Stepper
+                      value={settings.retakeMax}
+                      label={`${settings.retakeMax}×`}
+                      min={0}
+                      max={5}
+                      step={1}
+                      onChange={(v) => set({ ...overrides, retakeMax: v })}
+                    />
+                  </span>
+                </span>
+              }
+            />
+          </Group>
+          <Group title={b.groups.print}>
+            <Item
+              icon={<Printer size={22} />}
+              title={t.printPkg.title}
+              sub={settings.print ? t.printPkg.on : t.printPkg.off}
+              action={
+                <span className="flex items-center gap-3">
+                  {dot("print")}
+                  <Toggle
+                    on={settings.print}
+                    label={t.printPkg.title}
+                    onChange={(v) => set({ ...overrides, print: v })}
                   />
                 </span>
-              ))}
-            </span>
-          )}
-          <b className="text-[32px] font-semibold tracking-[-0.03em]">{t.gallery.title}</b>
-          <span className="max-w-[560px] text-lg font-medium text-graphite-2">
-            {t.gallery.sub(shots.length)}
-          </span>
-          <span className="mt-4 flex h-14 items-center gap-2.5 rounded-full bg-graphite pr-6 pl-7 text-lg font-semibold text-[#f6f7f3]">
-            {t.gallery.open}
-            <ChevronRight size={21} />
-          </span>
-        </button>
+              }
+            />
+            <Item
+              icon={<Printer size={22} />}
+              title={b.set.autoPrint}
+              sub={b.set.autoPrintSub}
+              action={
+                <span className="flex items-center gap-3">
+                  {dot("autoPrint")}
+                  <Toggle
+                    on={settings.autoPrint}
+                    label={b.set.autoPrint}
+                    onChange={(v) => set({ ...overrides, autoPrint: v })}
+                  />
+                </span>
+              }
+            />
+          </Group>
+        </Page>
+      );
+    }
+    if (page === "tab") return <TabPage device={device} token={deviceToken} onEvents={onEvents} />;
+    return (
+      <Page title={b.nav.ring} sub={b.counts(shots.length, photos, sheets)}>
+        <Flow run={run} />
+        <div className="grid min-h-0 grid-cols-2 content-start gap-4">
+          <div className="grid content-start gap-4">
+            <Group title={b.groups.action}>
+              {failed[0] ? (
+                <Item
+                  icon={<CircleAlert size={22} />}
+                  warn
+                  title={t.failedTitle(failed[0].m.pickupCode, failed.length - 1)}
+                  sub={t.failedSub(
+                    deskName ?? "meja cetak",
+                    failed[0].print.kind === "failed" ? failed[0].print.error : null,
+                  )}
+                  action={
+                    <Act dark onClick={() => failed[0] && void reprint(failed[0].m)}>
+                      {t.reprint}
+                    </Act>
+                  }
+                />
+              ) : (
+                <Item icon={<CircleCheck size={22} />} title={b.allGood} sub={b.allGoodSub} />
+              )}
+            </Group>
+            <Group title={b.groups.devices}>
+              <Item
+                icon={<CameraIcon size={22} />}
+                title={b.nav.cam}
+                sub={`${info.model} · ${t.camera}`}
+                onClick={() => setPage("cam")}
+              />
+              <Item
+                icon={<Printer size={22} />}
+                warn={!!desk.target && deskBad}
+                title={b.nav.desk}
+                sub={deskName ? `${deskName} · ${deskSub}` : deskSub}
+                onClick={() => setPage("desk")}
+              />
+              <Item
+                icon={<CloudUpload size={22} />}
+                warn={notUp > 0 && !!upload.error}
+                title={b.upload}
+                sub={uploadSub}
+                action={notUp > 0 ? <Act onClick={onRetryUpload}>{b.retry}</Act> : undefined}
+              />
+            </Group>
+          </div>
+          <div className="grid content-start gap-4">
+            <Group title={b.groups.guests}>
+              <Item
+                icon={<SlidersHorizontal size={22} />}
+                title={b.setGuests}
+                sub={b.setGuestsSub(settings.resultSec, settings.retakeMax)}
+                onClick={() => setPage("acara")}
+              />
+              <Item
+                icon={<Printer size={22} />}
+                title={t.printPkg.title}
+                sub={settings.print ? t.printPkg.on : t.printPkg.off}
+                action={
+                  <Toggle
+                    on={settings.print}
+                    label={t.printPkg.title}
+                    onChange={(v) => onOverrides({ ...overrides, print: v })}
+                  />
+                }
+              />
+              <Item
+                icon={<Images size={22} />}
+                title={t.gallery.title}
+                sub={b.gallerySub(shots.length)}
+                onClick={onGallery}
+              />
+            </Group>
+            <Group title={b.groups.event}>
+              <Item
+                icon={<Timer size={22} />}
+                title={b.run.title}
+                sub={runSub}
+                action={
+                  run.state === "running" ? (
+                    <Act onClick={() => onRun(pause(run, now))}>{b.run.pause}</Act>
+                  ) : run.state === "paused" ? (
+                    <Act dark onClick={() => onRun(resume(run, now))}>
+                      {b.run.resume}
+                    </Act>
+                  ) : undefined
+                }
+              />
+              <Item
+                icon={<Flag size={22} />}
+                title={b.rekap}
+                sub={run.state === "finished" ? b.rekapReady : b.rekapLater}
+                onClick={() => setPage("rekap")}
+              />
+            </Group>
+          </div>
+        </div>
+      </Page>
+    );
+  })();
+
+  return (
+    <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="crew">
+      <nav className="absolute top-6 bottom-6 left-6 flex w-[232px] flex-col gap-1.5 rounded-[32px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-soft">
+        <div className="px-2.5 pb-3.5">
+          <b className="block text-[26px] font-semibold tracking-[-0.035em]">{b.title}</b>
+          <small className="mt-1 block text-sm leading-snug font-medium text-graphite-2">
+            {event.name}
+            <br />
+            {event.date}
+          </small>
+        </div>
+        {nav.map(([k, label, icon, dot]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setPage(k)}
+            className={`flex h-[60px] items-center gap-3 rounded-full px-4 text-[19px] font-semibold transition-colors duration-150 ${page === k || (k === "ring" && page === "rekap") ? "bg-graphite text-[#f6f7f3]" : "text-graphite-2"}`}
+          >
+            {icon}
+            {label}
+            {dot && <i className="ml-auto size-2.5 rounded-full bg-blush-deep" />}
+          </button>
+        ))}
+        <span className="mt-auto flex items-center gap-2 border-t border-hairline px-2.5 pt-3 text-sm font-medium text-graphite-2">
+          <Tablet size={16} />
+          {device}
+        </span>
+      </nav>
+
+      <div className="absolute top-6 right-6 bottom-[112px] left-[280px] flex flex-col gap-4">
+        {main}
       </div>
 
-      <Btn
-        primary
-        knob={<CameraIcon size={22} />}
-        onClick={onBack}
-        className="absolute right-8 bottom-7 w-[404px]"
-      >
-        {t.back}
-      </Btn>
+      {page !== "rekap" && (
+        <div className="absolute right-6 bottom-6 left-[280px] flex h-[72px] items-center gap-3">
+          {run.state !== "finished" && (
+            <Btn
+              knob={<Flag size={21} />}
+              onClick={() => setConfirm(true)}
+              className="h-[72px]! pr-2.5! pl-7! text-[21px]! shadow-[inset_0_0_0_2px_var(--hairline)]! bg-surface!"
+            >
+              {b.finish}
+            </Btn>
+          )}
+          <span className="flex-1" />
+          <Btn primary knob={<CameraIcon size={22} />} onClick={onBack}>
+            {t.back}
+          </Btn>
+        </div>
+      )}
+
+      {confirm && (
+        <div className="absolute inset-0 z-20 grid place-items-center bg-graphite/50">
+          <div className="grid w-[620px] gap-3.5 rounded-[36px] bg-surface p-8 shadow-float">
+            <b className="text-[30px] font-semibold tracking-[-0.03em]">{b.confirm.title}</b>
+            <p className="text-lg leading-relaxed font-medium text-graphite-2">
+              {b.confirm.body(clock(now))}
+            </p>
+            <div className="mt-1.5 flex items-center gap-3">
+              <Btn
+                onClick={() => setConfirm(false)}
+                className="shadow-[inset_0_0_0_2px_var(--hairline)]! bg-transparent!"
+              >
+                {b.confirm.no}
+              </Btn>
+              <span className="flex-1" />
+              <Btn
+                primary
+                knob={<Flag size={21} />}
+                onClick={() => {
+                  onRun(finish(run, now));
+                  setConfirm(false);
+                  setPage("rekap");
+                }}
+              >
+                {b.confirm.yes}
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
+  );
+}
+
+function Page({
+  title,
+  sub,
+  right,
+  children,
+}: {
+  title: string;
+  sub?: string;
+  right?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <div className="flex items-end gap-4 px-1 pt-1">
+        <h1 className="text-[34px] font-semibold tracking-[-0.035em]">{title}</h1>
+        {sub && <small className="pb-1.5 text-[17px] font-medium text-graphite-2">{sub}</small>}
+        <span className="flex-1" />
+        {right}
+      </div>
+      {children}
+    </>
+  );
+}
+
+/** Strip alur kerja 3 langkah (pola booth): Siapkan → Selama acara → Setelah acara. */
+function Flow({ run }: { run: Run }) {
+  const at = run.state === "finished" ? 2 : run.state === "idle" ? 0 : 1;
+  return (
+    <ol className="grid grid-cols-3 gap-2.5">
+      {b.flow.map((label, i) => {
+        const done = i < at;
+        const now = i === at;
+        return (
+          <li
+            key={label}
+            className={`flex h-16 items-center gap-3 rounded-[22px] px-[18px] text-lg font-semibold ${now ? "bg-sage" : "bg-surface shadow-soft"}`}
+          >
+            <span
+              className={`grid size-8 flex-none place-items-center rounded-full text-[15px] ${done ? "bg-sage text-sage-deep" : now ? "bg-surface" : "bg-canvas text-graphite-2"}`}
+            >
+              {done ? <Check size={17} strokeWidth={2.6} /> : i + 1}
+            </span>
+            {label}
+            <em
+              className={`ml-auto text-sm font-semibold not-italic ${now ? "text-sage-deep" : "text-graphite-2"}`}
+            >
+              {done ? b.flowDone : now ? b.flowNow : b.flowNext}
+            </em>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Halaman Kamera: live view + Tes jepret (foto tes tidak disimpan) + status. */
+function CamPage({
+  camera,
+  info,
+  last,
+  photos,
+}: {
+  camera: MingleCamera;
+  info: CameraInfo;
+  last?: string | undefined;
+  photos: number;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [testUrl, setTestUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const c = ref.current;
+    const g = c?.getContext("2d");
+    if (!c || !g) return;
+    void camera.startLiveView(({ source, width, height }) => {
+      const s = Math.max(c.width / width, c.height / height);
+      g.drawImage(
+        source,
+        (c.width - width * s) / 2,
+        (c.height - height * s) / 2,
+        width * s,
+        height * s,
+      );
+    });
+    return () => void camera.stopLiveView();
+  }, [camera]);
+  useEffect(() => () => void (testUrl && URL.revokeObjectURL(testUrl)), [testUrl]);
+  return (
+    <Page title={b.nav.cam} sub={info.model}>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4">
+        <div className="flex flex-col gap-3.5 self-start rounded-[30px] bg-surface p-5 shadow-soft">
+          <div className="relative overflow-hidden rounded-[24px] bg-graphite">
+            <canvas ref={ref} width={900} height={600} className="block aspect-[3/2] w-full" />
+            {testUrl && (
+              <img src={testUrl} alt="" className="absolute inset-0 size-full object-cover" />
+            )}
+            <span className="absolute top-3.5 left-3.5 flex h-[38px] items-center gap-2 rounded-full bg-surface/90 px-3.5 text-[15px] font-semibold">
+              <i
+                className={`size-2.5 rounded-full ${testUrl ? "bg-sage-deep" : "bg-blush-deep"}`}
+              />
+              {testUrl ? b.cam.testShot : b.cam.live}
+            </span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Act
+              dark
+              onClick={() => {
+                if (busy) return;
+                if (testUrl) return setTestUrl(null);
+                setBusy(true);
+                void camera
+                  .capture()
+                  .then((blob) => setTestUrl(URL.createObjectURL(blob)))
+                  .catch(() => {})
+                  .finally(() => setBusy(false));
+              }}
+            >
+              <CameraIcon size={20} />
+              {busy ? b.cam.shooting : testUrl ? b.cam.backLive : b.cam.test}
+            </Act>
+            <span className="text-[15px] font-medium text-graphite-2">{b.cam.testNote}</span>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Group title={b.groups.status}>
+            <Item icon={<Check size={22} />} title={b.cam.usb} sub={t.camera} />
+            <Item
+              icon={<Clock size={22} />}
+              title={b.cam.last}
+              sub={last ? b.cam.lastSub(clock(last), photos) : b.cam.none}
+            />
+          </Group>
+          <p className="px-2 pt-2 text-[15px] leading-relaxed font-medium text-graphite-2">
+            {b.cam.tip}
+          </p>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function TabPage({
+  device,
+  token,
+  onEvents,
+}: {
+  device: string;
+  token: string;
+  onEvents: () => void;
+}) {
+  const battery = useBattery();
+  return (
+    <Page title={b.nav.tab} sub={device}>
+      <div className="grid grid-cols-2 content-start gap-4">
+        <Group title={b.groups.app}>
+          <AppRow token={token} />
+          {battery !== null && (
+            <Item icon={<BatteryMedium size={22} />} title={b.battery} sub={`${battery}%`} />
+          )}
+        </Group>
+        <Group title={b.groups.event}>
+          <Item
+            icon={<ArrowLeftRight size={22} />}
+            title={t.switchEvent}
+            sub={b.switchSub}
+            action={<Act onClick={onEvents}>{t.switchEvent}</Act>}
+          />
+        </Group>
+      </div>
+    </Page>
+  );
+}
+
+/** Rekap serah terima (mockup M16c): yang harus beres sebelum crew pulang, otomatis dari sistem atau ditandai crew. */
+function Rekap({
+  event,
+  run,
+  shots,
+  notUp,
+  failed,
+  queued,
+  photos,
+  sheets,
+  onRun,
+  onRetry,
+  onDesk,
+  onClose,
+}: {
+  event: MingleEvent;
+  run: Run;
+  shots: Shot[];
+  notUp: number;
+  failed: number;
+  queued: number;
+  photos: number;
+  sheets: number;
+  onRun: (r: Run) => void;
+  onRetry: () => void;
+  onDesk: () => void;
+  onClose: () => void;
+}) {
+  const ms = runMs(run);
+  const hours = event.schedule.hours;
+  const overMin = hours && ms ? Math.round(ms / 60_000 - hours * 60) : null;
+  const tickNow = (k: string) =>
+    onRun({ ...run, ticks: { ...run.ticks, [k]: new Date().toISOString() } });
+  const ticked = (k: string) => run.ticks[k];
+  const items = [
+    { k: "upload", done: notUp === 0 },
+    { k: "print", done: failed === 0 && queued === 0 },
+    { k: "galeri", done: !!ticked("galeri") },
+    { k: "paket", done: overMin === null || overMin <= 0 || !!ticked("paket") },
+  ];
+  const doneN = items.filter((x) => x.done).length;
+  const share = typeof navigator.share === "function" && event.publicUrl;
+  const doneTag = (
+    <span className="inline-flex h-11 flex-none items-center gap-2 rounded-full bg-sage pr-4 pl-3 text-base font-semibold text-sage-deep">
+      <Check size={18} strokeWidth={2.6} />
+      {b.rk.done}
+    </span>
+  );
+  const span = run.startedAt
+    ? `${clock(run.startedAt)}–${run.endedAt ? clock(run.endedAt) : "…"} · ${dur(ms)}`
+    : b.rk.noRun;
+  return (
+    <>
+      <Page
+        title={b.rekap}
+        sub={`${event.name}${run.endedAt ? ` · ${b.rk.ended(clock(run.endedAt))}` : ""}`}
+      >
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-4">
+          <div className="flex flex-col rounded-[30px] bg-surface px-[30px] py-6 shadow-soft">
+            <div className="flex items-center gap-4 border-b border-hairline pb-4">
+              <b className="text-[26px] font-semibold tracking-[-0.025em]">{b.rk.title}</b>
+              <span className="grid flex-1 grid-cols-4 gap-1.5">
+                {items.map((x) => (
+                  <i
+                    key={x.k}
+                    className={`h-2 rounded-full ${x.done ? "bg-sage-deep" : "bg-hairline"}`}
+                  />
+                ))}
+              </span>
+              <small className="text-[17px] font-semibold whitespace-nowrap text-graphite-2">
+                {b.rk.progress(doneN, items.length)}
+              </small>
+            </div>
+            <div className="grid flex-1 [&>*+*]:border-t [&>*+*]:border-hairline">
+              <Item
+                icon={notUp ? <CloudUpload size={22} /> : <Check size={22} />}
+                warn={notUp > 0}
+                title={b.rk.upload}
+                sub={notUp ? b.rk.uploadWait(notUp) : b.rk.uploadOk}
+                action={notUp ? <Act onClick={onRetry}>{b.retry}</Act> : doneTag}
+              />
+              <Item
+                icon={failed || queued ? <Printer size={22} /> : <Check size={22} />}
+                warn={failed > 0}
+                title={b.rk.print}
+                sub={
+                  failed
+                    ? b.rk.printFailed(failed)
+                    : queued
+                      ? b.rk.printQueued(queued)
+                      : b.rk.printOk(sheets)
+                }
+                action={failed || queued ? <Act onClick={onDesk}>{b.rk.openDesk}</Act> : doneTag}
+              />
+              <Item
+                icon={ticked("galeri") ? <Check size={22} /> : <QrIcon size={22} />}
+                title={b.rk.galeri}
+                sub={
+                  ticked("galeri") ? b.rk.tickedAt(clock(ticked("galeri") ?? "")) : b.rk.galeriSub
+                }
+                action={
+                  ticked("galeri") ? (
+                    doneTag
+                  ) : (
+                    <Act dark onClick={() => tickNow("galeri")}>
+                      {b.rk.tick}
+                    </Act>
+                  )
+                }
+              />
+              <Item
+                icon={
+                  overMin && overMin > 0 && !ticked("paket") ? (
+                    <Timer size={22} />
+                  ) : (
+                    <Check size={22} />
+                  )
+                }
+                title={
+                  overMin === null
+                    ? b.rk.noPkg
+                    : overMin > 0
+                      ? b.rk.over(dur(overMin * 60_000))
+                      : b.rk.inPkg
+                }
+                sub={
+                  hours
+                    ? b.rk.pkgSub(hours, event.schedule.start, event.schedule.end)
+                    : b.rk.noPkgSub
+                }
+                action={
+                  overMin && overMin > 0 && !ticked("paket") ? (
+                    <Act dark onClick={() => tickNow("paket")}>
+                      {b.rk.tick}
+                    </Act>
+                  ) : (
+                    doneTag
+                  )
+                }
+              />
+            </div>
+            <div className="flex gap-3 border-t border-hairline pt-3.5 text-[15px] font-medium whitespace-nowrap text-graphite-2">
+              <span>
+                <b className="font-semibold text-graphite">{shots.length}</b> {b.rk.sessions}
+              </span>
+              <span>
+                <b className="font-semibold text-graphite">{photos}</b> {b.rk.photos}
+              </span>
+              <span>
+                <b className="font-semibold text-graphite">{sheets}</b> {b.rk.sheets}
+              </span>
+              <span>{span}</span>
+            </div>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-3.5 rounded-[30px] bg-surface p-6 text-center shadow-soft">
+            <b className="text-[22px] font-semibold tracking-[-0.02em]">{b.rk.client}</b>
+            {event.publicUrl ? (
+              <>
+                <div className="rounded-[22px] p-3.5 shadow-[inset_0_0_0_2px_var(--hairline)]">
+                  <QrCode url={event.publicUrl} size={200} />
+                </div>
+                <p className="text-base leading-snug font-medium text-graphite-2">
+                  {b.rk.clientSub}
+                </p>
+                {share && (
+                  <Act
+                    dark
+                    onClick={() =>
+                      void navigator.share({ url: event.publicUrl ?? "" }).catch(() => {})
+                    }
+                  >
+                    {b.rk.share}
+                  </Act>
+                )}
+              </>
+            ) : (
+              <p className="text-base leading-snug font-medium text-graphite-2">{b.rk.clientOff}</p>
+            )}
+          </div>
+        </div>
+      </Page>
+      <div className="absolute inset-x-0 -bottom-[88px] flex h-[72px] items-center gap-3">
+        {doneN < items.length && (
+          <span className="flex items-center gap-2.5 text-[17px] font-semibold text-blush-deep">
+            <Info size={20} />
+            {b.rk.left(items.length - doneN)}
+          </span>
+        )}
+        <span className="flex-1" />
+        <Btn primary knob={<Check size={22} />} onClick={onClose}>
+          {b.rk.close}
+        </Btn>
+      </div>
+    </>
   );
 }
 
