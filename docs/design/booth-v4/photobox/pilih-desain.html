@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tetra Booth v4 — Photobox: pilih ukuran & desain frame</title>
+<style>
+@font-face {
+  font-family: "Jakarta";
+  src: url("../../mingle/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800;
+  font-display: block;
+}
+/* Sistem C "Lembut" (docs/design/v4/DESIGN.md): skala 24/32/40/56/84, radius 999 tappable / 40 permukaan,
+   jalan keluar kiri atas, tombol utama kanan bawah (tepi bawah y=1008). */
+:root {
+  --canvas: #F2F3EF; --surface: #FCFCFA; --ink: #23272B; --ink-2: #5A6166; --line: #E1E4DE; --press: #EEF0EB;
+  --mint: #D9E8DF; --mint-2: #C3DACB; --mint-deep: #3C705B; --butter: #EFE3BF; --peach: #F1D6C6;
+  --peach-soft: #F7E7DD; --peach-deep: #9A5536; --paper: #FAFAF7;
+  --shadow-soft: 0 1px 2px rgb(35 45 40 / .05), 0 12px 32px -12px rgb(35 45 40 / .14);
+  --shadow-float: 0 2px 6px rgb(35 45 40 / .05), 0 40px 80px -28px rgb(35 55 45 / .30);
+  --shadow-over: 0 2px 6px rgb(20 20 25 / .14), 0 20px 48px -14px rgb(20 20 25 / .40);
+  --kebaya: url('../../mingle/foto/kebaya.jpg');
+  --marun: url('../../mingle/foto/pengantin-marun.jpg');
+  --rombongan: url('../../mingle/foto/rombongan.jpg');
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #D9DCD5; }
+body { font-family: "Jakarta", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; padding: 48px; display: grid; gap: 24px; justify-content: center; }
+.caption { font-size: 18px; font-weight: 500; color: #4B5257; padding-top: 24px; max-width: 1920px; line-height: 1.5; }
+.board { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--canvas); font-variant-numeric: tabular-nums; }
+svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.t84 { font-size: 84px; line-height: 1.02; font-weight: 600; letter-spacing: -0.035em; }
+.t56 { font-size: 56px; line-height: 1.08; font-weight: 600; letter-spacing: -0.025em; }
+.t40 { font-size: 40px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; }
+.b32 { font-size: 32px; line-height: 1.4; color: var(--ink-2); }
+.b24 { font-size: 24px; line-height: 1.45; color: var(--ink-2); }
+.l32 { font-size: 32px; line-height: 1.2; font-weight: 500; }
+.l24 { font-size: 24px; line-height: 1.3; font-weight: 500; }
+
+.btn { display: inline-flex; align-items: center; gap: 20px; border: 0; border-radius: 999px; font: inherit; font-weight: 500; white-space: nowrap; }
+.btn-primary { background: var(--ink); color: #F6F7F3; height: 120px; padding: 0 56px; font-size: 40px; letter-spacing: -0.01em; }
+.btn-primary svg.i { font-size: 36px; }
+.btn-sec { background: var(--surface); color: var(--ink); height: 96px; padding: 0 40px; font-size: 32px; box-shadow: inset 0 0 0 2px var(--line); gap: 14px; }
+.btn-sec svg.i { font-size: 32px; }
+.btn-sec.sm { height: 72px; padding: 0 30px 0 24px; font-size: 24px; }
+.btn-sec.sm svg.i { font-size: 26px; }
+.esc { position: absolute; top: 56px; left: 40px; }
+.primary-slot { position: absolute; right: 40px; bottom: 72px; display: flex; gap: 20px; }
+
+/* stepper photobox */
+.steps { position: absolute; top: 56px; right: 40px; height: 72px; display: flex; align-items: center; gap: 28px; font-size: 24px; font-weight: 500; color: var(--ink-2); }
+.steps span { display: inline-flex; align-items: center; gap: 12px; }
+.steps b { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: var(--press); font-weight: 500; font-size: 20px; }
+.steps .on { color: var(--ink); }
+.steps .on b { background: var(--ink); color: #F6F7F3; }
+
+/* chip ukuran */
+.sizes { position: absolute; left: 40px; right: 40px; top: 272px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.size { height: 136px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); display: flex; align-items: center; gap: 24px; padding: 0 44px 0 28px; }
+.size .ic { width: 80px; height: 80px; border-radius: 999px; background: var(--press); display: grid; place-items: center; flex: none; }
+.size .ic i { display: block; background: var(--surface); border-radius: 3px; box-shadow: 0 0 0 2px var(--ink-2); }
+.size .txt { flex: 1; min-width: 0; }
+.size .price { font-size: 32px; font-weight: 600; letter-spacing: -0.015em; }
+.size .price small { display: block; font-size: 20px; font-weight: 400; color: var(--ink-2); text-align: right; letter-spacing: 0; }
+.size.on { background: var(--ink); color: #F6F7F3; box-shadow: none; }
+.size.on .b24, .size.on .price small { color: #C5CBCF; }
+.size.on .ic { background: #3A3F44; }
+.size.on .ic i { background: #3A3F44; box-shadow: 0 0 0 2px #F6F7F3; }
+
+/* daftar frame */
+.list-head { position: absolute; left: 40px; right: 40px; top: 456px; display: flex; align-items: baseline; gap: 20px; }
+.frames { position: absolute; left: 40px; right: 40px; top: 520px; bottom: 40px; display: flex; gap: 24px; }
+.frame { flex: 1; min-width: 0; border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); padding: 14px; display: flex; flex-direction: column; }
+.frame .panel { flex: 1; border-radius: 30px; display: flex; align-items: center; justify-content: center; gap: 10px; overflow: hidden; }
+.frame .nm { padding: 18px 14px 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.frame.seen { box-shadow: var(--shadow-soft), inset 0 0 0 3px var(--mint-deep); }
+.bg-mint { background: var(--mint); } .bg-peach { background: var(--peach-soft); } .bg-butter { background: #F4ECD6; } .bg-press { background: var(--press); }
+
+/* cetakan */
+.print { background: var(--paper); border-radius: 6px; box-shadow: var(--shadow-float); display: flex; flex-direction: column; }
+.ph { background-repeat: no-repeat; background-size: cover; background-color: #ccc; background-image: var(--src); }
+.strip { width: 600px; height: 1800px; padding: 36px 36px 0; }
+.strip .ph { height: 400px; border-radius: 14px; flex: none; }
+.strip .ph + .ph { margin-top: 22px; }
+.s1 { background-position: 50% 30%; } .s2 { background-size: 150% auto; background-position: 8% 20%; } .s3 { background-size: 150% auto; background-position: 94% 20%; }
+.foot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.foot .nm1 { font-size: 64px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
+.foot .dt { margin-top: 18px; font-size: 30px; font-weight: 500; color: var(--ink-2); }
+.tri { display: flex; gap: 8px; margin-top: 28px; }
+.tri span { height: 6px; border-radius: 999px; }
+.tri span:nth-child(1) { width: 56px; background: var(--mint-2); } .tri span:nth-child(2) { width: 28px; background: var(--butter); } .tri span:nth-child(3) { width: 16px; background: var(--peach); }
+/* varian strip */
+.strip.dark { background: var(--ink); } .strip.dark .nm1 { color: #F6F7F3; } .strip.dark .dt { color: #AEB4B8; }
+.strip.sage { background: var(--mint); }
+.strip.arch .ph { border-radius: 260px 260px 14px 14px; }
+.strip.blush { background: var(--peach-soft); } .strip.blush .nm1 { color: var(--peach-deep); }
+.strip.mini .ph { height: 470px; } .strip.mini .nm1 { font-size: 40px; letter-spacing: 0; font-weight: 500; }
+/* 4R */
+.r4 { width: 1200px; height: 1800px; padding: 56px 56px 0; }
+.r4 .ph { border-radius: 18px; }
+.r4.two .ph { height: 700px; } .r4.two .ph + .ph { margin-top: 32px; }
+.r4.quad .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; } .r4.quad .ph { height: 640px; }
+.r4.hero .ph.big { height: 1080px; } .r4.hero .row { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; } .r4.hero .row .ph { height: 330px; }
+.r4.dark { background: var(--ink); } .r4.dark .nm1 { color: #F6F7F3; } .r4.dark .dt { color: #AEB4B8; }
+.r4 .foot .nm1 { font-size: 96px; } .r4 .foot .dt { font-size: 40px; }
+.q2 { background-position: 12% 25%; background-size: 160% auto; } .q3 { background-position: 88% 25%; background-size: 160% auto; } .q4 { background-position: 55% 18%; background-size: 160% auto; }
+/* polaroid 3x4 */
+.pol { width: 900px; height: 1200px; padding: 56px 56px 0; }
+.pol .ph { height: 788px; border-radius: 4px; }
+.pol .foot .nm1 { font-size: 60px; }
+
+.zoom-s { zoom: .2; } .zoom-r { zoom: .2; } .zoom-p { zoom: .26; }
+
+/* preview besar */
+.stage { position: absolute; left: 40px; top: 40px; bottom: 40px; width: 1080px; border-radius: 40px; background: var(--mint); display: flex; align-items: center; justify-content: center; gap: 28px; }
+.nav { position: absolute; top: 50%; width: 96px; height: 96px; margin-top: -48px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); display: grid; place-items: center; font-size: 44px; }
+.col { position: absolute; left: 1160px; right: 40px; top: 56px; }
+.tag { display: inline-flex; height: 56px; align-items: center; gap: 12px; padding: 0 24px; border-radius: 999px; background: var(--press); font-size: 24px; font-weight: 500; }
+.facts { margin-top: 36px; display: flex; flex-direction: column; gap: 18px; }
+.facts div { display: flex; align-items: center; gap: 16px; font-size: 32px; }
+.facts svg.i { font-size: 32px; color: var(--mint-deep); }
+.thumbs { margin-top: 56px; display: flex; gap: 14px; }
+.thumbs .t { width: 92px; height: 140px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; }
+.thumbs .t.on { box-shadow: inset 0 0 0 3px var(--mint-deep); background: var(--mint); }
+.zoom-t { zoom: .055; }
+
+/* dialog konfirmasi */
+.dim { position: absolute; inset: 0; background: rgb(35 39 43 / .45); }
+.dialog { position: absolute; left: 50%; top: 50%; width: 1160px; transform: translate(-50%, -50%); border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-float); padding: 24px; display: flex; gap: 48px; }
+.dialog .mini { width: 340px; height: 520px; border-radius: 30px; background: var(--mint); display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; }
+.dialog .body { flex: 1; padding: 32px 24px 16px 0; display: flex; flex-direction: column; }
+.dialog .facts { margin-top: 28px; gap: 14px; }
+.dialog .actions { margin-top: auto; display: flex; justify-content: flex-end; gap: 20px; padding-top: 40px; }
+</style>
+</head>
+<body>
+
+<!-- ikon -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="chev-l" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="chev-r" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></symbol>
+  <symbol id="qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+</svg>
+
+<template id="strip-tpl"><div class="print strip"><div class="ph s1"></div><div class="ph s2"></div><div class="ph s3"></div><div class="foot"><div class="nm1">Arif &amp; Anne</div><div class="dt">28 November 2026</div><div class="tri"><span></span><span></span><span></span></div></div></div></template>
+
+<!-- 01: ukuran 2R dipilih -->
+<div class="board" id="b1">
+  <button class="btn btn-sec sm esc"><svg class="i"><use href="#arrow-l"/></svg>Kembali</button>
+  <div class="steps"><span class="on"><b>1</b>Desain</span><span><b>2</b>Bayar</span><span><b>3</b>Foto</span><span><b>4</b>Cetak</span></div>
+  <h1 class="t56" style="position:absolute;left:40px;top:168px">Pilih ukuran cetak</h1>
+  <p class="b32" style="position:absolute;left:40px;top:212px;display:none"></p>
+  <div class="sizes">
+    <div class="size on"><span class="ic"><i style="width:18px;height:52px"></i></span><span class="txt"><div class="l32">2R · Strip</div><div class="b24">3 foto, dapat 2 strip</div></span><span class="price">Rp25rb</span></div>
+    <div class="size"><span class="ic"><i style="width:36px;height:52px"></i></span><span class="txt"><div class="l32">4R</div><div class="b24">2–4 foto, 1 lembar besar</div></span><span class="price">Rp35rb</span></div>
+    <div class="size"><span class="ic"><i style="width:34px;height:44px;border-bottom:8px solid currentColor"></i></span><span class="txt"><div class="l32">Polaroid</div><div class="b24">1 foto, dapat 2 polaroid</div></span><span class="price">Rp30rb</span></div>
+  </div>
+  <div class="list-head"><span class="t40">6 desain 2R</span><span class="b24">Ketuk desain untuk lihat besar</span></div>
+  <div class="frames" data-kind="strip">
+    <div class="frame"><div class="panel bg-mint" data-v=""></div><div class="nm"><span class="l24">Klasik</span></div></div>
+    <div class="frame"><div class="panel bg-peach" data-v="dark"></div><div class="nm"><span class="l24">Malam</span></div></div>
+    <div class="frame"><div class="panel bg-butter" data-v="arch"></div><div class="nm"><span class="l24">Lengkung</span></div></div>
+    <div class="frame"><div class="panel bg-press" data-v="sage"></div><div class="nm"><span class="l24">Sage</span></div></div>
+    <div class="frame"><div class="panel bg-mint" data-v="blush"></div><div class="nm"><span class="l24">Blush</span></div></div>
+    <div class="frame"><div class="panel bg-peach" data-v="mini"></div><div class="nm"><span class="l24">Polos</span></div></div>
+  </div>
+</div>
+<p class="caption">01 · Pilih ukuran. Chip besar per ukuran (siluet kertas, isi, harga). Ukuran yang dipilih = chip gelap; di bawahnya langsung semua desain frame ukuran itu, pratinjau asli dari template (contoh foto di sini). Event dengan satu ukuran saja: baris chip disembunyikan, langsung daftar desain.</p>
+
+<!-- 02: ukuran 4R dipilih -->
+<div class="board" id="b2">
+  <button class="btn btn-sec sm esc"><svg class="i"><use href="#arrow-l"/></svg>Kembali</button>
+  <div class="steps"><span class="on"><b>1</b>Desain</span><span><b>2</b>Bayar</span><span><b>3</b>Foto</span><span><b>4</b>Cetak</span></div>
+  <h1 class="t56" style="position:absolute;left:40px;top:168px">Pilih ukuran cetak</h1>
+  <div class="sizes">
+    <div class="size"><span class="ic"><i style="width:18px;height:52px"></i></span><span class="txt"><div class="l32">2R · Strip</div><div class="b24">3 foto, dapat 2 strip</div></span><span class="price">Rp25rb</span></div>
+    <div class="size on"><span class="ic"><i style="width:36px;height:52px"></i></span><span class="txt"><div class="l32">4R</div><div class="b24">2–4 foto, 1 lembar besar</div></span><span class="price"><small>mulai</small>Rp35rb</span></div>
+    <div class="size"><span class="ic"><i style="width:34px;height:44px;border-bottom:8px solid currentColor"></i></span><span class="txt"><div class="l32">Polaroid</div><div class="b24">1 foto, dapat 2 polaroid</div></span><span class="price">Rp30rb</span></div>
+  </div>
+  <div class="list-head"><span class="t40">4 desain 4R</span><span class="b24">Ketuk desain untuk lihat besar</span></div>
+  <div class="frames" style="right:440px">
+    <div class="frame"><div class="panel bg-mint"><div class="print r4 two zoom-r"><div class="ph s1" style="--src:var(--marun)"></div><div class="ph q2" style="--src:var(--marun)"></div><div class="foot"><div class="nm1">Arif &amp; Anne</div><div class="dt">28 November 2026</div></div></div></div><div class="nm"><span class="l24">Dua Foto</span></div></div>
+    <div class="frame"><div class="panel bg-peach"><div class="print r4 quad zoom-r"><div class="grid"><div class="ph s1" style="--src:var(--kebaya)"></div><div class="ph q2" style="--src:var(--kebaya)"></div><div class="ph q3" style="--src:var(--kebaya)"></div><div class="ph q4" style="--src:var(--kebaya)"></div></div><div class="foot"><div class="nm1">Arif &amp; Anne</div><div class="dt">28 November 2026</div></div></div></div><div class="nm"><span class="l24">Empat Foto</span><span class="b24">Rp40rb</span></div></div>
+    <div class="frame"><div class="panel bg-butter"><div class="print r4 hero zoom-r"><div class="ph big s1" style="--src:var(--rombongan)"></div><div class="row"><div class="ph q2" style="--src:var(--marun)"></div><div class="ph q3" style="--src:var(--kebaya)"></div></div><div class="foot"><div class="nm1">Arif &amp; Anne</div></div></div></div><div class="nm"><span class="l24">Satu Besar</span></div></div>
+    <div class="frame"><div class="panel bg-press"><div class="print r4 two dark zoom-r"><div class="ph s1" style="--src:var(--kebaya)"></div><div class="ph q3" style="--src:var(--kebaya)"></div><div class="foot"><div class="nm1">Arif &amp; Anne</div><div class="dt">28 November 2026</div></div></div></div><div class="nm"><span class="l24">Malam</span></div></div>
+  </div>
+</div>
+<p class="caption">02 · Ganti ukuran = daftar desain berganti di tempat (tanpa pindah layar, posisi gulir tetap). Harga ikut desain: kalau dalam satu ukuran harganya beda, chip menulis "mulai Rp…" dan kartu desain yang lebih mahal menyebut harganya sendiri. Lebih dari 6 desain = baris geser ke samping.</p>
+
+<!-- 03: preview besar -->
+<div class="board" id="b3">
+  <div class="stage" data-big="arch">
+    <span class="nav" style="left:32px"><svg class="i"><use href="#chev-l"/></svg></span>
+    <span class="nav" style="right:32px"><svg class="i"><use href="#chev-r"/></svg></span>
+  </div>
+  <div class="col">
+    <button class="btn btn-sec sm"><svg class="i"><use href="#arrow-l"/></svg>Semua desain 2R</button>
+    <div style="margin-top:48px"><span class="tag">2R · Strip</span></div>
+    <h1 class="t84" style="margin-top:16px">Lengkung</h1>
+    <div class="facts">
+      <div><svg class="i"><use href="#cam"/></svg>3 kali foto</div>
+      <div><svg class="i"><use href="#print"/></svg>Dapat 2 strip (1 lembar cetak)</div>
+      <div><svg class="i"><use href="#qr"/></svg>Versi digital lewat QR</div>
+    </div>
+    <div class="b24" style="margin-top:44px">Desain lain di ukuran ini</div>
+    <div class="thumbs" data-thumbs style="margin-top:16px"></div>
+  </div>
+  <div style="position:absolute;left:1160px;bottom:72px;height:120px;display:flex;flex-direction:column;justify-content:center"><div class="b24">Harga</div><div class="t56">Rp25.000</div></div>
+  <div class="primary-slot"><button class="btn btn-primary">Pilih desain ini<svg class="i"><use href="#arrow-r"/></svg></button></div>
+</div>
+<p class="caption">03 · Ketuk desain = pratinjau besar di panel kiri (cetakan utuh seperti yang dibawa pulang). Geser kiri/kanan atau ketuk deretan kecil untuk desain lain di ukuran yang sama tanpa kembali ke daftar. Rincian jujur: berapa kali foto, dapat apa, harga.</p>
+
+<!-- 04: konfirmasi -->
+<div class="board" id="b4">
+  <div data-copy="b3"></div>
+  <div class="dim"></div>
+  <div class="dialog">
+    <div class="mini" data-mini="arch"></div>
+    <div class="body">
+      <h2 class="t56">Pakai desain ini?</h2>
+      <p class="b32" style="margin-top:12px">Lengkung · 2R Strip</p>
+      <div class="facts">
+        <div><svg class="i"><use href="#cam"/></svg>3 kali foto, dapat 2 strip</div>
+        <div><svg class="i"><use href="#check"/></svg><span>Total <b style="font-weight:600">Rp25.000</b>, bayar pakai QRIS</span></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-sec">Ganti desain</button>
+        <button class="btn btn-primary">Ya, lanjut bayar<svg class="i"><use href="#arrow-r"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="caption">04 · Konfirmasi sebelum bayar: ringkasan desain, isi, total, dan cara bayar. "Ganti desain" menutup dialog dan kembali ke pratinjau. Diam 30 detik = dialog tertutup (tidak lanjut bayar sendiri).</p>
+
+<script>
+const strip = (v, zoom) => {
+  const n = document.getElementById("strip-tpl").content.firstElementChild.cloneNode(true);
+  if (v) n.classList.add(v);
+  n.style.zoom = zoom;
+  n.querySelectorAll(".ph").forEach((p) => p.style.setProperty("--src", v === "dark" || v === "blush" ? "var(--marun)" : "var(--kebaya)"));
+  return n;
+};
+const pair = (el, v, zoom) => { el.append(strip(v, zoom), strip(v, zoom)); };
+document.querySelectorAll('[data-kind="strip"] .panel').forEach((p) => pair(p, p.dataset.v, 0.2));
+document.querySelectorAll("[data-big]").forEach((s) => pair(s, s.dataset.big, 0.5));
+document.querySelectorAll("[data-mini]").forEach((s) => pair(s, s.dataset.mini, 0.24));
+document.querySelectorAll("[data-thumbs]").forEach((t) => {
+  ["", "dark", "arch", "sage", "blush", "mini"].forEach((v) => {
+    const d = document.createElement("div");
+    d.className = "t" + (v === "arch" ? " on" : "");
+    d.append(strip(v, 0.07), strip(v, 0.07));
+    t.append(d);
+  });
+});
+document.querySelectorAll("[data-copy]").forEach((c) => {
+  const src = document.getElementById(c.dataset.copy);
+  for (const ch of src.children) c.append(ch.cloneNode(true));
+});
+</script>
+</body>
+</html>
