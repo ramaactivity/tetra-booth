@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tetra Booth v4 — Photobox pilih frame, putaran 3 (puluhan frame, semua ukuran)</title>
+<style>
+@font-face {
+  font-family: "Jakarta";
+  src: url("../../mingle/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800;
+  font-display: block;
+}
+/* Sistem C "Lembut" (docs/design/v4/DESIGN.md): skala 24/32/40/56/84, radius 999 tappable / 40 permukaan,
+   jalan keluar kiri atas, tombol utama kanan bawah (tepi bawah y=1008). */
+:root {
+  --canvas: #F2F3EF; --surface: #FCFCFA; --ink: #23272B; --ink-2: #5A6166; --line: #E1E4DE; --press: #EEF0EB;
+  --mint: #D9E8DF; --mint-2: #C3DACB; --mint-deep: #3C705B; --butter: #EFE3BF; --peach: #F1D6C6;
+  --peach-soft: #F7E7DD; --peach-deep: #9A5536; --paper: #FAFAF7;
+  --shadow-soft: 0 1px 2px rgb(35 45 40 / .05), 0 12px 32px -12px rgb(35 45 40 / .14);
+  --shadow-float: 0 2px 6px rgb(35 45 40 / .05), 0 40px 80px -28px rgb(35 55 45 / .30);
+  --shadow-over: 0 2px 6px rgb(20 20 25 / .14), 0 20px 48px -14px rgb(20 20 25 / .40);
+  --kebaya: url('../../mingle/foto/kebaya.jpg');
+  --marun: url('../../mingle/foto/pengantin-marun.jpg');
+  --rombongan: url('../../mingle/foto/rombongan.jpg');
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #D9DCD5; }
+body { font-family: "Jakarta", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; padding: 48px; display: grid; gap: 24px; justify-content: center; }
+.caption { font-size: 18px; font-weight: 500; color: #4B5257; padding-top: 24px; max-width: 1920px; line-height: 1.5; }
+.board { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--canvas); font-variant-numeric: tabular-nums; }
+svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.t84 { font-size: 84px; line-height: 1.02; font-weight: 600; letter-spacing: -0.035em; }
+.t56 { font-size: 56px; line-height: 1.08; font-weight: 600; letter-spacing: -0.025em; }
+.t40 { font-size: 40px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; }
+.b32 { font-size: 32px; line-height: 1.4; color: var(--ink-2); }
+.b24 { font-size: 24px; line-height: 1.45; color: var(--ink-2); }
+.l32 { font-size: 32px; line-height: 1.2; font-weight: 500; }
+.l24 { font-size: 24px; line-height: 1.3; font-weight: 500; }
+
+.btn { display: inline-flex; align-items: center; gap: 20px; border: 0; border-radius: 999px; font: inherit; font-weight: 500; white-space: nowrap; }
+.btn-primary { background: var(--ink); color: #F6F7F3; height: 120px; padding: 0 56px; font-size: 40px; letter-spacing: -0.01em; }
+.btn-primary svg.i { font-size: 36px; }
+.btn-sec { background: var(--surface); color: var(--ink); height: 96px; padding: 0 40px; font-size: 32px; box-shadow: inset 0 0 0 2px var(--line); gap: 14px; }
+.btn-sec svg.i { font-size: 32px; }
+.btn-sec.sm { height: 72px; padding: 0 30px 0 24px; font-size: 24px; }
+.btn-sec.sm svg.i { font-size: 26px; }
+.esc { position: absolute; top: 56px; left: 40px; }
+.primary-slot { position: absolute; right: 40px; bottom: 72px; display: flex; gap: 20px; }
+
+/* stepper photobox */
+.steps { position: absolute; top: 56px; right: 40px; height: 72px; display: flex; align-items: center; gap: 28px; font-size: 24px; font-weight: 500; color: var(--ink-2); }
+.steps span { display: inline-flex; align-items: center; gap: 12px; }
+.steps b { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: var(--press); font-weight: 500; font-size: 20px; }
+.steps .on { color: var(--ink); }
+.steps .on b { background: var(--ink); color: #F6F7F3; }
+
+/* chip ukuran */
+.sizes { position: absolute; left: 40px; right: 40px; top: 272px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.size { height: 136px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); display: flex; align-items: center; gap: 24px; padding: 0 44px 0 28px; }
+.size .ic { width: 80px; height: 80px; border-radius: 999px; background: var(--press); display: grid; place-items: center; flex: none; }
+.size .ic i { display: block; background: var(--surface); border-radius: 3px; box-shadow: 0 0 0 2px var(--ink-2); }
+.size .txt { flex: 1; min-width: 0; }
+.size .price { font-size: 32px; font-weight: 600; letter-spacing: -0.015em; }
+.size .price small { display: block; font-size: 20px; font-weight: 400; color: var(--ink-2); text-align: right; letter-spacing: 0; }
+.size.on { background: var(--ink); color: #F6F7F3; box-shadow: none; }
+.size.on .b24, .size.on .price small { color: #C5CBCF; }
+.size.on .ic { background: #3A3F44; }
+.size.on .ic i { background: #3A3F44; box-shadow: 0 0 0 2px #F6F7F3; }
+
+/* daftar frame */
+.list-head { position: absolute; left: 40px; right: 40px; top: 456px; display: flex; align-items: baseline; gap: 20px; }
+.frames { position: absolute; left: 40px; right: 40px; top: 520px; bottom: 40px; display: flex; gap: 24px; }
+.frame { flex: 1; min-width: 0; border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); padding: 14px; display: flex; flex-direction: column; }
+.frame .panel { flex: 1; border-radius: 30px; display: flex; align-items: center; justify-content: center; gap: 10px; overflow: hidden; }
+.frame .nm { padding: 18px 14px 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.frame.seen { box-shadow: var(--shadow-soft), inset 0 0 0 3px var(--mint-deep); }
+.bg-mint { background: var(--mint); } .bg-peach { background: var(--peach-soft); } .bg-butter { background: #F4ECD6; } .bg-press { background: var(--press); }
+
+/* cetakan */
+.print { background: var(--paper); border-radius: 6px; box-shadow: var(--shadow-float); display: flex; flex-direction: column; }
+.ph { background-repeat: no-repeat; background-size: cover; background-color: #ccc; background-image: var(--src); }
+.strip { width: 600px; height: 1800px; padding: 36px 36px 0; }
+.strip .ph { height: 400px; border-radius: 14px; flex: none; }
+.strip .ph + .ph { margin-top: 22px; }
+.s1 { background-position: 50% 30%; } .s2 { background-size: 150% auto; background-position: 8% 20%; } .s3 { background-size: 150% auto; background-position: 94% 20%; }
+.foot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.foot .nm1 { font-size: 64px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
+.foot .dt { margin-top: 18px; font-size: 30px; font-weight: 500; color: var(--ink-2); }
+.tri { display: flex; gap: 8px; margin-top: 28px; }
+.tri span { height: 6px; border-radius: 999px; }
+.tri span:nth-child(1) { width: 56px; background: var(--mint-2); } .tri span:nth-child(2) { width: 28px; background: var(--butter); } .tri span:nth-child(3) { width: 16px; background: var(--peach); }
+/* varian strip */
+.strip.dark { background: var(--ink); } .strip.dark .nm1 { color: #F6F7F3; } .strip.dark .dt { color: #AEB4B8; }
+.strip.sage { background: var(--mint); }
+.strip.arch .ph { border-radius: 260px 260px 14px 14px; }
+.strip.blush { background: var(--peach-soft); } .strip.blush .nm1 { color: var(--peach-deep); }
+.strip.mini .ph { height: 470px; } .strip.mini .nm1 { font-size: 40px; letter-spacing: 0; font-weight: 500; }
+/* 4R */
+.r4 { width: 1200px; height: 1800px; padding: 56px 56px 0; }
+.r4 .ph { border-radius: 18px; }
+.r4.two .ph { height: 700px; } .r4.two .ph + .ph { margin-top: 32px; }
+.r4.quad .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; } .r4.quad .ph { height: 640px; }
+.r4.hero .ph.big { height: 1080px; } .r4.hero .row { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; } .r4.hero .row .ph { height: 330px; }
+.r4.dark { background: var(--ink); } .r4.dark .nm1 { color: #F6F7F3; } .r4.dark .dt { color: #AEB4B8; }
+.r4 .foot .nm1 { font-size: 96px; } .r4 .foot .dt { font-size: 40px; }
+.q2 { background-position: 12% 25%; background-size: 160% auto; } .q3 { background-position: 88% 25%; background-size: 160% auto; } .q4 { background-position: 55% 18%; background-size: 160% auto; }
+/* polaroid 3x4 */
+.pol { width: 900px; height: 1200px; padding: 56px 56px 0; }
+.pol .ph { height: 788px; border-radius: 4px; }
+.pol .foot .nm1 { font-size: 60px; }
+
+.zoom-s { zoom: .2; } .zoom-r { zoom: .2; } .zoom-p { zoom: .26; }
+
+/* preview besar */
+.stage { position: absolute; left: 40px; top: 40px; bottom: 40px; width: 1080px; border-radius: 40px; background: var(--mint); display: flex; align-items: center; justify-content: center; gap: 28px; }
+.nav { position: absolute; top: 50%; width: 96px; height: 96px; margin-top: -48px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-soft); display: grid; place-items: center; font-size: 44px; }
+.col { position: absolute; left: 1160px; right: 40px; top: 56px; }
+.tag { display: inline-flex; height: 56px; align-items: center; gap: 12px; padding: 0 24px; border-radius: 999px; background: var(--press); font-size: 24px; font-weight: 500; }
+.facts { margin-top: 36px; display: flex; flex-direction: column; gap: 18px; }
+.facts div { display: flex; align-items: center; gap: 16px; font-size: 32px; }
+.facts svg.i { font-size: 32px; color: var(--mint-deep); }
+.thumbs { margin-top: 56px; display: flex; gap: 14px; }
+.thumbs .t { width: 92px; height: 140px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; }
+.thumbs .t.on { box-shadow: inset 0 0 0 3px var(--mint-deep); background: var(--mint); }
+.zoom-t { zoom: .055; }
+
+/* dialog konfirmasi */
+.dim { position: absolute; inset: 0; background: rgb(35 39 43 / .45); }
+.dialog { position: absolute; left: 50%; top: 50%; width: 1160px; transform: translate(-50%, -50%); border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-float); padding: 24px; display: flex; gap: 48px; }
+.dialog .mini { width: 340px; height: 520px; border-radius: 30px; background: var(--mint); display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; }
+.dialog .body { flex: 1; padding: 32px 24px 16px 0; display: flex; flex-direction: column; }
+.dialog .facts { margin-top: 28px; gap: 14px; }
+.dialog .actions { margin-top: auto; display: flex; justify-content: flex-end; gap: 20px; padding-top: 40px; }
+
+/* ===== v2: lebih ringan, frame jadi bintang (masukan Rama 1 Des) ===== */
+.title { position: absolute; left: 40px; top: 168px; }
+/* A: tab geser ringan */
+.seg { position: absolute; right: 40px; top: 176px; height: 88px; padding: 8px; border-radius: 999px; background: var(--press); display: flex; gap: 4px; }
+.seg span { height: 72px; padding: 0 36px; border-radius: 999px; display: grid; place-items: center; font-size: 32px; font-weight: 500; color: var(--ink-2); }
+.seg span.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-soft); }
+.shelf { position: absolute; left: 40px; right: 40px; top: 340px; bottom: 40px; display: flex; justify-content: space-between; align-items: flex-end; }
+.item { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.item .meta { display: flex; flex-direction: column; gap: 2px; }
+.item .meta .l32 { font-weight: 500; }
+/* B: tab teks bergaris bawah + rak sage */
+.utabs { position: absolute; left: 40px; top: 176px; display: flex; gap: 56px; align-items: baseline; }
+.utabs span { font-size: 40px; font-weight: 600; letter-spacing: -0.015em; color: #9AA0A4; padding-bottom: 14px; }
+.utabs span.on { color: var(--ink); box-shadow: inset 0 -4px 0 var(--mint-deep); }
+.rack { position: absolute; left: 40px; right: 40px; top: 296px; bottom: 40px; border-radius: 40px; background: var(--mint); padding: 56px 64px 44px; display: flex; justify-content: space-between; align-items: flex-end; }
+/* C: kolom ukuran */
+.rail { position: absolute; left: 40px; top: 312px; width: 440px; display: flex; flex-direction: column; gap: 12px; }
+.rail div { height: 120px; border-radius: 999px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; }
+.rail div.on { background: var(--mint); }
+.rail .t40 { font-weight: 600; }
+.rail div:not(.on) .t40 { color: var(--ink-2); font-weight: 500; }
+.grid-r { position: absolute; left: 560px; right: 0; top: 200px; bottom: 40px; display: flex; gap: 72px; align-items: flex-end; overflow: hidden; padding-right: 40px; }
+/* pratinjau & konfirmasi ramping */
+.stage2 { position: absolute; left: 40px; top: 40px; bottom: 40px; width: 1000px; border-radius: 40px; background: var(--mint); display: grid; place-items: center; }
+.col2 { position: absolute; left: 1120px; right: 40px; top: 56px; }
+.film { margin-top: 64px; display: flex; gap: 20px; align-items: flex-end; }
+.film .t { padding: 10px; border-radius: 24px; }
+.film .t.on { background: var(--mint); box-shadow: inset 0 0 0 3px var(--mint-deep); }
+.dialog2 { position: absolute; left: 50%; top: 50%; width: 1000px; transform: translate(-50%, -50%); border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-float); padding: 24px; display: flex; gap: 48px; }
+.dialog2 .mini { width: 260px; height: 400px; border-radius: 30px; background: var(--mint); display: grid; place-items: center; flex: none; }
+.dialog2 .body { flex: 1; padding: 40px 16px 16px 0; display: flex; flex-direction: column; }
+.dialog2 .actions { margin-top: auto; display: flex; justify-content: flex-end; gap: 20px; }
+.cap-h { font-size: 22px; font-weight: 600; color: #23272B; }
+
+/* ===== putaran 3: puluhan frame per ukuran (masukan Rama 1 Des) ===== */
+.count { position: absolute; left: 40px; top: 236px; }
+.tags { position: absolute; left: 40px; right: 40px; top: 300px; display: flex; gap: 12px; }
+.tags span { height: 64px; padding: 0 28px; border-radius: 999px; display: grid; place-items: center; font-size: 24px; font-weight: 500; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
+.tags span.on { background: var(--ink); color: #F6F7F3; box-shadow: none; }
+.tags b { font-weight: 400; color: var(--ink-2); margin-left: 8px; }
+.tags span.on b { color: #C5CBCF; }
+.wall { position: absolute; left: 40px; right: 64px; bottom: 0; display: grid; column-gap: 40px; row-gap: 36px; align-content: start; justify-items: center; overflow: hidden; }
+.wall .cell { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.wall .cell.seen .print { box-shadow: var(--shadow-float), 0 0 0 4px var(--mint-deep); }
+.scrollbar { position: absolute; right: 22px; width: 8px; border-radius: 99px; background: var(--line); }
+.scrollbar i { position: absolute; left: 0; right: 0; border-radius: 99px; background: var(--ink-2); }
+.film3 { margin-top: 48px; height: 470px; overflow: hidden; display: grid; gap: 16px; align-content: start; justify-items: center; padding-right: 28px; }
+.film3 .t { padding: 8px; border-radius: 20px; display: grid; place-items: center; }
+.film3 .t.on { background: var(--mint); box-shadow: inset 0 0 0 3px var(--mint-deep); }
+.dim-strong { position: absolute; inset: 0; background: rgb(35 39 43 / .92); }
+.r4.quad .ph { background-size: cover; }
+/* polaroid 3x4 (900x1200 px), satu potong */
+.pol { width: 900px; height: 1200px; padding: 60px 60px 0; }
+.pol .ph { height: 830px; border-radius: 6px; background-position: 50% 25%; }
+.pol .foot .nm1 { font-size: 64px; } .pol .foot .dt { font-size: 32px; }
+.pol.dark { background: var(--ink); } .pol.dark .nm1 { color: #F6F7F3; } .pol.dark .dt { color: #AEB4B8; }
+.pol.sage { background: var(--mint); } .pol.blush { background: var(--peach-soft); } .pol.blush .nm1 { color: var(--peach-deep); }
+.pol.round .ph { border-radius: 999px 999px 6px 6px; } .pol.cream { background: #F4ECD6; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="chev-l" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="chev-r" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+</svg>
+<template id="strip-tpl"><div class="print strip"><div class="ph s1"></div><div class="ph s2"></div><div class="ph s3"></div><div class="foot"><div class="nm1">Arif &amp; Anne</div><div class="dt">28 November 2026</div><div class="tri"><span></span><span></span><span></span></div></div></div></template>
+<template id="r4-tpl"><div class="print r4"><div class="ph s1"></div><div class="ph q2"></div><div class="foot"><div class="nm1">Arif &amp; Anne</div><div class="dt">28 November 2026</div></div></div></template>
+<template id="pol-tpl"><div class="print pol"><div class="ph"></div><div class="foot"><div class="nm1">Arif &amp; Anne</div><div class="dt">28 November 2026</div></div></div></template>
+
+<div class="board">
+  <button class="btn btn-sec sm esc"><svg class="i"><use href="#arrow-l"/></svg>Kembali</button>
+  <div class="steps"><span class="on"><b>1</b>Desain</span><span><b>2</b>Bayar</span><span><b>3</b>Foto</span><span><b>4</b>Cetak</span></div>
+  <h1 class="t56 title">Pilih frame</h1>
+  <p class="b32 count">25 frame · Rp25rb · 3 kali foto</p>
+  <div class="seg"><span class="on">2R Strip</span><span>4R</span><span>Polaroid</span></div>
+  
+  <div class="wall" style="top:320px;grid-template-columns:repeat(9,1fr)"><div class="cell"><div data-k="strip" data-v="" data-src="kebaya" data-z="0.17"></div><span class="l24">Klasik</span></div><div class="cell"><div data-k="strip" data-v="dark" data-src="kebaya" data-z="0.17"></div><span class="l24">Malam</span></div><div class="cell"><div data-k="strip" data-v="arch" data-src="kebaya" data-z="0.17"></div><span class="l24">Lengkung</span></div><div class="cell"><div data-k="strip" data-v="sage" data-src="kebaya" data-z="0.17"></div><span class="l24">Sage</span></div><div class="cell"><div data-k="strip" data-v="blush" data-src="kebaya" data-z="0.17"></div><span class="l24">Blush</span></div><div class="cell"><div data-k="strip" data-v="mini" data-src="kebaya" data-z="0.17"></div><span class="l24">Polos</span></div><div class="cell seen"><div data-k="strip" data-v="" data-src="marun" data-z="0.17"></div><span class="l24">Bunga Putih</span></div><div class="cell"><div data-k="strip" data-v="dark" data-src="marun" data-z="0.17"></div><span class="l24">Emas</span></div><div class="cell"><div data-k="strip" data-v="arch" data-src="marun" data-z="0.17"></div><span class="l24">Garis Tipis</span></div><div class="cell"><div data-k="strip" data-v="sage" data-src="marun" data-z="0.17"></div><span class="l24">Kertas Krem</span></div><div class="cell"><div data-k="strip" data-v="blush" data-src="marun" data-z="0.17"></div><span class="l24">Film</span></div><div class="cell"><div data-k="strip" data-v="mini" data-src="marun" data-z="0.17"></div><span class="l24">Senja</span></div><div class="cell"><div data-k="strip" data-v="" data-src="kebaya" data-z="0.17"></div><span class="l24">Pastel</span></div><div class="cell"><div data-k="strip" data-v="dark" data-src="kebaya" data-z="0.17"></div><span class="l24">Hitam Putih</span></div><div class="cell"><div data-k="strip" data-v="arch" data-src="kebaya" data-z="0.17"></div><span class="l24">Daun</span></div><div class="cell"><div data-k="strip" data-v="sage" data-src="kebaya" data-z="0.17"></div><span class="l24">Melati</span></div><div class="cell"><div data-k="strip" data-v="blush" data-src="kebaya" data-z="0.17"></div><span class="l24">Ceria</span></div><div class="cell"><div data-k="strip" data-v="mini" data-src="kebaya" data-z="0.17"></div><span class="l24">Kotak</span></div><div class="cell"><div data-k="strip" data-v="" data-src="marun" data-z="0.17"></div><span class="l24">Bulat</span></div><div class="cell"><div data-k="strip" data-v="dark" data-src="marun" data-z="0.17"></div><span class="l24">Batik Halus</span></div><div class="cell"><div data-k="strip" data-v="arch" data-src="marun" data-z="0.17"></div><span class="l24">Marun</span></div><div class="cell"><div data-k="strip" data-v="sage" data-src="marun" data-z="0.17"></div><span class="l24">Laut</span></div><div class="cell"><div data-k="strip" data-v="blush" data-src="marun" data-z="0.17"></div><span class="l24">Teduh</span></div><div class="cell"><div data-k="strip" data-v="mini" data-src="marun" data-z="0.17"></div><span class="l24">Retro</span></div><div class="cell"><div data-k="strip" data-v="" data-src="kebaya" data-z="0.17"></div><span class="l24">Minimal</span></div></div>
+  <div class="scrollbar" style="top:320px;bottom:40px"><i style="top:0;height:50%"></i></div>
+</div>
+<p class="caption"><span class="cap-h">01 · 2R, 25 frame.</span> Grid beberapa baris, digulir ke bawah (bilah gulir tipis + baris terpotong = masih ada). 18 frame kelihatan sekaligus, cukup besar untuk dikenali; detail di pratinjau. Frame terakhir dilihat bergaris sage.</p>
+
+<div class="board">
+  <button class="btn btn-sec sm esc"><svg class="i"><use href="#arrow-l"/></svg>Kembali</button>
+  <div class="steps"><span class="on"><b>1</b>Desain</span><span><b>2</b>Bayar</span><span><b>3</b>Foto</span><span><b>4</b>Cetak</span></div>
+  <h1 class="t56 title">Pilih frame</h1>
+  <p class="b32 count">25 frame · Rp25rb · 3 kali foto</p>
+  <div class="seg"><span class="on">2R Strip</span><span>4R</span><span>Polaroid</span></div>
+  <div class="tags"><span class="on">Semua<b>25</b></span><span>Klasik<b>7</b></span><span>Bunga<b>6</b></span><span>Gelap<b>4</b></span><span>Ceria<b>8</b></span></div>
+  <div class="wall" style="top:404px;grid-template-columns:repeat(9,1fr)"><div class="cell"><div data-k="strip" data-v="" data-src="kebaya" data-z="0.17"></div><span class="l24">Klasik</span></div><div class="cell"><div data-k="strip" data-v="dark" data-src="kebaya" data-z="0.17"></div><span class="l24">Malam</span></div><div class="cell"><div data-k="strip" data-v="arch" data-src="kebaya" data-z="0.17"></div><span class="l24">Lengkung</span></div><div class="cell"><div data-k="strip" data-v="sage" data-src="kebaya" data-z="0.17"></div><span class="l24">Sage</span></div><div class="cell"><div data-k="strip" data-v="blush" data-src="kebaya" data-z="0.17"></div><span class="l24">Blush</span></div><div class="cell"><div data-k="strip" data-v="mini" data-src="kebaya" data-z="0.17"></div><span class="l24">Polos</span></div><div class="cell seen"><div data-k="strip" data-v="" data-src="marun" data-z="0.17"></div><span class="l24">Bunga Putih</span></div><div class="cell"><div data-k="strip" data-v="dark" data-src="marun" data-z="0.17"></div><span class="l24">Emas</span></div><div class="cell"><div data-k="strip" data-v="arch" data-src="marun" data-z="0.17"></div><span class="l24">Garis Tipis</span></div><div class="cell"><div data-k="strip" data-v="sage" data-src="marun" data-z="0.17"></div><span class="l24">Kertas Krem</span></div><div class="cell"><div data-k="strip" data-v="blush" data-src="marun" data-z="0.17"></div><span class="l24">Film</span></div><div class="cell"><div data-k="strip" data-v="mini" data-src="marun" data-z="0.17"></div><span class="l24">Senja</span></div><div class="cell"><div data-k="strip" data-v="" data-src="kebaya" data-z="0.17"></div><span class="l24">Pastel</span></div><div class="cell"><div data-k="strip" data-v="dark" data-src="kebaya" data-z="0.17"></div><span class="l24">Hitam Putih</span></div><div class="cell"><div data-k="strip" data-v="arch" data-src="kebaya" data-z="0.17"></div><span class="l24">Daun</span></div><div class="cell"><div data-k="strip" data-v="sage" data-src="kebaya" data-z="0.17"></div><span class="l24">Melati</span></div><div class="cell"><div data-k="strip" data-v="blush" data-src="kebaya" data-z="0.17"></div><span class="l24">Ceria</span></div><div class="cell"><div data-k="strip" data-v="mini" data-src="kebaya" data-z="0.17"></div><span class="l24">Kotak</span></div><div class="cell"><div data-k="strip" data-v="" data-src="marun" data-z="0.17"></div><span class="l24">Bulat</span></div><div class="cell"><div data-k="strip" data-v="dark" data-src="marun" data-z="0.17"></div><span class="l24">Batik Halus</span></div><div class="cell"><div data-k="strip" data-v="arch" data-src="marun" data-z="0.17"></div><span class="l24">Marun</span></div><div class="cell"><div data-k="strip" data-v="sage" data-src="marun" data-z="0.17"></div><span class="l24">Laut</span></div><div class="cell"><div data-k="strip" data-v="blush" data-src="marun" data-z="0.17"></div><span class="l24">Teduh</span></div><div class="cell"><div data-k="strip" data-v="mini" data-src="marun" data-z="0.17"></div><span class="l24">Retro</span></div><div class="cell"><div data-k="strip" data-v="" data-src="kebaya" data-z="0.17"></div><span class="l24">Minimal</span></div></div>
+  <div class="scrollbar" style="top:404px;bottom:40px"><i style="top:0;height:46%"></i></div>
+</div>
+<p class="caption"><span class="cap-h">02 · 2R + chip tema (opsional).</span> Chip tema memangkas 25 jadi 4–8 dalam satu ketukan. Butuh admin memberi tema per frame; tanpa tema, baris chip tidak muncul (= 01).</p>
+
+<div class="board">
+  <button class="btn btn-sec sm esc"><svg class="i"><use href="#arrow-l"/></svg>Kembali</button>
+  <div class="steps"><span class="on"><b>1</b>Desain</span><span><b>2</b>Bayar</span><span><b>3</b>Foto</span><span><b>4</b>Cetak</span></div>
+  <h1 class="t56 title">Pilih frame</h1>
+  <p class="b32 count">25 frame · mulai Rp35rb</p>
+  <div class="seg"><span>2R Strip</span><span class="on">4R</span><span>Polaroid</span></div>
+  
+  <div class="wall" style="top:320px;grid-template-columns:repeat(7,1fr)"><div class="cell"><div data-k="r4" data-v="two" data-src="marun" data-z="0.17"></div><span class="l24">Klasik</span></div><div class="cell"><div data-k="r4" data-v="quad" data-src="kebaya" data-z="0.17"></div><span class="l24">Malam</span></div><div class="cell"><div data-k="r4" data-v="hero" data-src="rombongan" data-z="0.17"></div><span class="l24">Lengkung</span></div><div class="cell"><div data-k="r4" data-v="two dark" data-src="marun" data-z="0.17"></div><span class="l24">Sage</span></div><div class="cell seen"><div data-k="r4" data-v="two" data-src="kebaya" data-z="0.17"></div><span class="l24">Blush</span></div><div class="cell"><div data-k="r4" data-v="quad" data-src="rombongan" data-z="0.17"></div><span class="l24">Polos</span></div><div class="cell"><div data-k="r4" data-v="hero" data-src="marun" data-z="0.17"></div><span class="l24">Bunga Putih</span></div><div class="cell"><div data-k="r4" data-v="two dark" data-src="kebaya" data-z="0.17"></div><span class="l24">Emas</span></div><div class="cell"><div data-k="r4" data-v="two" data-src="rombongan" data-z="0.17"></div><span class="l24">Garis Tipis</span></div><div class="cell"><div data-k="r4" data-v="quad" data-src="marun" data-z="0.17"></div><span class="l24">Kertas Krem</span></div><div class="cell"><div data-k="r4" data-v="hero" data-src="kebaya" data-z="0.17"></div><span class="l24">Film</span></div><div class="cell"><div data-k="r4" data-v="two dark" data-src="rombongan" data-z="0.17"></div><span class="l24">Senja</span></div><div class="cell"><div data-k="r4" data-v="two" data-src="marun" data-z="0.17"></div><span class="l24">Pastel</span></div><div class="cell"><div data-k="r4" data-v="quad" data-src="kebaya" data-z="0.17"></div><span class="l24">Hitam Putih</span></div><div class="cell"><div data-k="r4" data-v="hero" data-src="rombongan" data-z="0.17"></div><span class="l24">Daun</span></div><div class="cell"><div data-k="r4" data-v="two dark" data-src="marun" data-z="0.17"></div><span class="l24">Melati</span></div><div class="cell"><div data-k="r4" data-v="two" data-src="kebaya" data-z="0.17"></div><span class="l24">Ceria</span></div><div class="cell"><div data-k="r4" data-v="quad" data-src="rombongan" data-z="0.17"></div><span class="l24">Kotak</span></div><div class="cell"><div data-k="r4" data-v="hero" data-src="marun" data-z="0.17"></div><span class="l24">Bulat</span></div><div class="cell"><div data-k="r4" data-v="two dark" data-src="kebaya" data-z="0.17"></div><span class="l24">Batik Halus</span></div><div class="cell"><div data-k="r4" data-v="two" data-src="rombongan" data-z="0.17"></div><span class="l24">Marun</span></div><div class="cell"><div data-k="r4" data-v="quad" data-src="marun" data-z="0.17"></div><span class="l24">Laut</span></div><div class="cell"><div data-k="r4" data-v="hero" data-src="kebaya" data-z="0.17"></div><span class="l24">Teduh</span></div><div class="cell"><div data-k="r4" data-v="two dark" data-src="rombongan" data-z="0.17"></div><span class="l24">Retro</span></div><div class="cell"><div data-k="r4" data-v="two" data-src="marun" data-z="0.17"></div><span class="l24">Minimal</span></div></div>
+  <div class="scrollbar" style="top:320px;bottom:40px"><i style="top:0;height:38%"></i></div>
+</div>
+<p class="caption"><span class="cap-h">03 · 4R, 25 frame.</span> Kartu 4R lebih lebar: 7 per baris, dua baris penuh terlihat.</p>
+
+<div class="board">
+  <button class="btn btn-sec sm esc"><svg class="i"><use href="#arrow-l"/></svg>Kembali</button>
+  <div class="steps"><span class="on"><b>1</b>Desain</span><span><b>2</b>Bayar</span><span><b>3</b>Foto</span><span><b>4</b>Cetak</span></div>
+  <h1 class="t56 title">Pilih frame</h1>
+  <p class="b32 count">25 frame · Rp30rb · 1 foto, dapat 2 polaroid</p>
+  <div class="seg"><span>2R Strip</span><span>4R</span><span class="on">Polaroid</span></div>
+  
+  <div class="wall" style="top:320px;grid-template-columns:repeat(7,1fr)"><div class="cell"><div data-k="pol" data-v="" data-src="rombongan" data-z="0.22"></div><span class="l24">Klasik</span></div><div class="cell"><div data-k="pol" data-v="dark" data-src="kebaya" data-z="0.22"></div><span class="l24">Malam</span></div><div class="cell seen"><div data-k="pol" data-v="round" data-src="marun" data-z="0.22"></div><span class="l24">Lengkung</span></div><div class="cell"><div data-k="pol" data-v="sage" data-src="rombongan" data-z="0.22"></div><span class="l24">Sage</span></div><div class="cell"><div data-k="pol" data-v="blush" data-src="kebaya" data-z="0.22"></div><span class="l24">Blush</span></div><div class="cell"><div data-k="pol" data-v="cream" data-src="marun" data-z="0.22"></div><span class="l24">Polos</span></div><div class="cell"><div data-k="pol" data-v="" data-src="rombongan" data-z="0.22"></div><span class="l24">Bunga Putih</span></div><div class="cell"><div data-k="pol" data-v="dark" data-src="kebaya" data-z="0.22"></div><span class="l24">Emas</span></div><div class="cell"><div data-k="pol" data-v="round" data-src="marun" data-z="0.22"></div><span class="l24">Garis Tipis</span></div><div class="cell"><div data-k="pol" data-v="sage" data-src="rombongan" data-z="0.22"></div><span class="l24">Kertas Krem</span></div><div class="cell"><div data-k="pol" data-v="blush" data-src="kebaya" data-z="0.22"></div><span class="l24">Film</span></div><div class="cell"><div data-k="pol" data-v="cream" data-src="marun" data-z="0.22"></div><span class="l24">Senja</span></div><div class="cell"><div data-k="pol" data-v="" data-src="rombongan" data-z="0.22"></div><span class="l24">Pastel</span></div><div class="cell"><div data-k="pol" data-v="dark" data-src="kebaya" data-z="0.22"></div><span class="l24">Hitam Putih</span></div><div class="cell"><div data-k="pol" data-v="round" data-src="marun" data-z="0.22"></div><span class="l24">Daun</span></div><div class="cell"><div data-k="pol" data-v="sage" data-src="rombongan" data-z="0.22"></div><span class="l24">Melati</span></div><div class="cell"><div data-k="pol" data-v="blush" data-src="kebaya" data-z="0.22"></div><span class="l24">Ceria</span></div><div class="cell"><div data-k="pol" data-v="cream" data-src="marun" data-z="0.22"></div><span class="l24">Kotak</span></div><div class="cell"><div data-k="pol" data-v="" data-src="rombongan" data-z="0.22"></div><span class="l24">Bulat</span></div><div class="cell"><div data-k="pol" data-v="dark" data-src="kebaya" data-z="0.22"></div><span class="l24">Batik Halus</span></div><div class="cell"><div data-k="pol" data-v="round" data-src="marun" data-z="0.22"></div><span class="l24">Marun</span></div><div class="cell"><div data-k="pol" data-v="sage" data-src="rombongan" data-z="0.22"></div><span class="l24">Laut</span></div><div class="cell"><div data-k="pol" data-v="blush" data-src="kebaya" data-z="0.22"></div><span class="l24">Teduh</span></div><div class="cell"><div data-k="pol" data-v="cream" data-src="marun" data-z="0.22"></div><span class="l24">Retro</span></div><div class="cell"><div data-k="pol" data-v="" data-src="rombongan" data-z="0.22"></div><span class="l24">Minimal</span></div></div>
+  <div class="scrollbar" style="top:320px;bottom:40px"><i style="top:0;height:34%"></i></div>
+</div>
+<p class="caption"><span class="cap-h">04 · Polaroid, 25 frame.</span> Satu potong polaroid per desain (tamu dapat 2 lembar sama), 7 per baris.</p>
+
+<div class="board" id="pv2">
+  <div class="stage2"><div data-k="strip" data-v="arch" data-src="kebaya" data-z="0.52"></div>
+    <span class="nav" style="left:32px"><svg class="i"><use href="#chev-l"/></svg></span>
+    <span class="nav" style="right:32px"><svg class="i"><use href="#chev-r"/></svg></span>
+  </div>
+  <div class="col2">
+    <button class="btn btn-sec sm"><svg class="i"><use href="#arrow-l"/></svg>Semua frame</button>
+    <h1 class="t84" style="margin-top:56px">Lengkung</h1>
+    <p class="b32" style="margin-top:12px">2R Strip · 3 foto · frame 3 dari 25</p>
+    <div class="film3" style="grid-template-columns:repeat(5,1fr)" data-film="strip" data-fz="0.075"></div>
+  </div>
+  <div class="scrollbar" style="top:330px;height:470px;right:40px"><i style="top:0;height:40%"></i></div>
+  <div style="position:absolute;left:1120px;bottom:72px;height:120px;display:flex;align-items:center"><span class="t56">Rp25.000</span></div>
+  <div class="primary-slot"><button class="btn btn-primary">Pilih frame ini<svg class="i"><use href="#arrow-r"/></svg></button></div>
+</div><p class="caption"><span class="cap-h">05 · Pratinjau 2R.</span> Deretan frame jadi grid gulir + penanda "frame 3 dari 25"; panah di panel untuk berikut/sebelumnya.</p>
+<div class="board" id="pv4">
+  <div class="stage2"><div data-k="r4" data-v="quad" data-src="kebaya" data-z="0.5"></div>
+    <span class="nav" style="left:32px"><svg class="i"><use href="#chev-l"/></svg></span>
+    <span class="nav" style="right:32px"><svg class="i"><use href="#chev-r"/></svg></span>
+  </div>
+  <div class="col2">
+    <button class="btn btn-sec sm"><svg class="i"><use href="#arrow-l"/></svg>Semua frame</button>
+    <h1 class="t84" style="margin-top:56px">Empat Foto</h1>
+    <p class="b32" style="margin-top:12px">4R · 4 foto · frame 2 dari 25</p>
+    <div class="film3" style="grid-template-columns:repeat(4,1fr)" data-film="r4" data-fz="0.07"></div>
+  </div>
+  <div class="scrollbar" style="top:330px;height:470px;right:40px"><i style="top:0;height:40%"></i></div>
+  <div style="position:absolute;left:1120px;bottom:72px;height:120px;display:flex;align-items:center"><span class="t56">Rp40.000</span></div>
+  <div class="primary-slot"><button class="btn btn-primary">Pilih frame ini<svg class="i"><use href="#arrow-r"/></svg></button></div>
+</div><p class="caption"><span class="cap-h">06 · Pratinjau 4R.</span> Lembar 4R utuh di panel.</p>
+<div class="board" id="pvp">
+  <div class="stage2"><div data-k="pol" data-v="round" data-src="rombongan" data-z="0.72"></div>
+    <span class="nav" style="left:32px"><svg class="i"><use href="#chev-l"/></svg></span>
+    <span class="nav" style="right:32px"><svg class="i"><use href="#chev-r"/></svg></span>
+  </div>
+  <div class="col2">
+    <button class="btn btn-sec sm"><svg class="i"><use href="#arrow-l"/></svg>Semua frame</button>
+    <h1 class="t84" style="margin-top:56px">Bulat</h1>
+    <p class="b32" style="margin-top:12px">Polaroid · 1 foto, dapat 2 · frame 3 dari 25</p>
+    <div class="film3" style="grid-template-columns:repeat(4,1fr)" data-film="pol" data-fz="0.1"></div>
+  </div>
+  <div class="scrollbar" style="top:330px;height:470px;right:40px"><i style="top:0;height:40%"></i></div>
+  <div style="position:absolute;left:1120px;bottom:72px;height:120px;display:flex;align-items:center"><span class="t56">Rp30.000</span></div>
+  <div class="primary-slot"><button class="btn btn-primary">Pilih frame ini<svg class="i"><use href="#arrow-r"/></svg></button></div>
+</div><p class="caption"><span class="cap-h">07 · Pratinjau polaroid.</span> Satu potong polaroid besar.</p>
+<div class="board">
+  <div data-copy="pv2"></div>
+  <div class="dim-strong"></div>
+  <div class="dialog2">
+    <div class="mini"><div data-k="strip" data-v="arch" data-src="kebaya" data-z="0.22"></div></div>
+    <div class="body">
+      <h2 class="t56">Pakai frame ini?</h2>
+      <p class="b32" style="margin-top:16px">Lengkung · 2R Strip<br>Rp25.000, bayar pakai QRIS</p>
+      <div class="actions">
+        <button class="btn btn-sec">Ganti</button>
+        <button class="btn btn-primary">Ya, lanjut bayar<svg class="i"><use href="#arrow-r"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="caption"><span class="cap-h">08 · Konfirmasi 2R tanpa bocor.</span> Latar ditutup graphite 92% (sebelumnya 45%): isi di belakang tidak terbaca, perhatian hanya ke dialog.</p>
+<div class="board">
+  <div data-copy="pv4"></div>
+  <div class="dim-strong"></div>
+  <div class="dialog2">
+    <div class="mini"><div data-k="r4" data-v="quad" data-src="kebaya" data-z="0.17"></div></div>
+    <div class="body">
+      <h2 class="t56">Pakai frame ini?</h2>
+      <p class="b32" style="margin-top:16px">Empat Foto · 4R<br>Rp40.000, bayar pakai QRIS</p>
+      <div class="actions">
+        <button class="btn btn-sec">Ganti</button>
+        <button class="btn btn-primary">Ya, lanjut bayar<svg class="i"><use href="#arrow-r"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="caption"><span class="cap-h">09 · Konfirmasi 4R.</span></p>
+<script>
+const cls = { strip: "strip-tpl", r4: "r4-tpl", pol: "pol-tpl" };
+const make = (k, v, src, z) => {
+  const n = document.getElementById(cls[k]).content.firstElementChild.cloneNode(true);
+  for (const c of (v || "").split(" ").filter(Boolean)) n.classList.add(c);
+  n.style.zoom = z;
+  if (k === "r4" && v.includes("quad")) {
+    n.querySelectorAll(".ph").forEach((p) => p.remove());
+    const g = document.createElement("div"); g.className = "grid";
+    for (const c of ["s1", "q2", "q3", "q4"]) { const p = document.createElement("div"); p.className = "ph " + c; g.append(p); }
+    n.prepend(g);
+  }
+  if (k === "r4" && v.includes("hero")) {
+    const [a, b] = n.querySelectorAll(".ph"); a.classList.add("big");
+    const row = document.createElement("div"); row.className = "row"; b.replaceWith(row); row.append(b);
+    const c = document.createElement("div"); c.className = "ph q3"; row.append(c);
+  }
+  n.querySelectorAll(".ph").forEach((p) => p.style.setProperty("--src", `var(--${src})`));
+  return n;
+};
+document.querySelectorAll("[data-copy]").forEach((c) => { for (const ch of document.getElementById(c.dataset.copy).children) c.append(ch.cloneNode(true)); });
+document.querySelectorAll("[data-film]").forEach((f) => {
+  const k = f.dataset.film, z = Number(f.dataset.fz);
+  const vs = { strip: ["", "dark", "arch", "sage", "blush", "mini"], r4: ["two", "quad", "hero", "two dark"], pol: ["", "dark", "round", "sage", "blush", "cream"] }[k];
+  const sel = { strip: 2, r4: 1, pol: 2 }[k];
+  for (let i = 0; i < 25; i++) { const d = document.createElement("div"); d.className = "t" + (i === sel ? " on" : ""); d.append(make(k, vs[i % vs.length], ["kebaya", "marun", "rombongan"][i % 3], z)); f.append(d); }
+});
+document.querySelectorAll("[data-k]").forEach((e) => e.replaceWith(make(e.dataset.k, e.dataset.v, e.dataset.src, Number(e.dataset.z))));
+</script>
+</body></html>
