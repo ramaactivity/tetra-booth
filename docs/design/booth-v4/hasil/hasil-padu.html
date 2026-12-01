@@ -218,11 +218,14 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .colors span i { width: 60px; height: 60px; border-radius: 999px; background-size: cover; background-position: 50% 30%; background-image: var(--kebaya); }
 .colors span.on { background: var(--mint); box-shadow: inset 0 0 0 2px var(--mint-deep); }
 .side { position: absolute; left: 1370px; right: 40px; top: 40px; bottom: 40px; border-radius: 40px; background: var(--surface); box-shadow: var(--shadow-soft); padding: 48px 40px 40px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.side .qr { margin-top: 28px; width: 300px; height: 300px; }
-.side .sep { width: 100%; height: 2px; background: var(--line); margin: 36px 0 32px; }
+.side .qr { margin-top: 24px; width: 260px; height: 260px; }
+.side .sep { width: 100%; height: 2px; background: var(--line); margin: 28px 0 28px; }
 .stepper { display: flex; align-items: center; gap: 28px; margin-top: 20px; }
 .stepper b { width: 96px; height: 96px; border-radius: 999px; background: var(--press); display: grid; place-items: center; font-size: 40px; font-weight: 400; }
 .stepper span { font-size: 84px; font-weight: 600; letter-spacing: -0.035em; width: 80px; }
+.side .go2 { margin-top: 16px; width: 100%; height: 88px; padding: 0 12px 0 32px; font-size: 28px; justify-content: space-between; }
+.knob.q { width: 64px; height: 64px; font-size: 24px; background: var(--press); }
+.knob.q .drain circle { stroke: var(--ink-2); }
 .side .go { margin-top: auto; width: 100%; height: 104px; padding-left: 40px; font-size: 32px; }
 .status { width: 100%; border-radius: 32px; background: var(--mint); padding: 32px; text-align: left; display: flex; gap: 20px; align-items: center; }
 .status .ic { width: 72px; height: 72px; border-radius: 999px; background: var(--surface); display: grid; place-items: center; font-size: 32px; flex: none; }
@@ -251,9 +254,9 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <div class="l32">Mau cetak berapa?</div>
   <div class="stepper"><b>−</b><span>1</span><b>+</b></div>
   <div class="b24" style="margin-top:8px">Gratis, maksimal 3 lembar</div>
-  <button class="btn btn-primary k go">Cetak &amp; selesai<span class="knob" style="--off:26"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>48</span></button>
+  <button class="btn btn-primary go" style="justify-content:center">Cetak &amp; selesai</button><button class="btn btn-sec go2">Selesai tanpa cetak<span class="knob q" style="--off:26"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>48</span></button>
 </div></div>
-<p class="caption"><span class="cap-h">B1 · Hasil padu (rekomendasi), tampilan Foto.</span> Pola Mingle M13 untuk booth: kotak berisi foto utuh dari kamera dengan panah/geser; baris bawah chip Foto | Cetakan, "Foto n dari 3" + titik, "Ulang foto ini" (sisa jatah per foto). Panel kanan setinggi layar: QR semua foto di atas, di bawahnya pilih jumlah cetak (khas booth: tamu yang menentukan), lalu "Cetak &amp; selesai" + timer. Menggantikan tiga layar booth sekarang (Udah pas? → Mau cetak berapa? → kartu pulang).</p>
+<p class="caption"><span class="cap-h">B1 · Hasil padu (rekomendasi), tampilan Foto.</span> Pola Mingle M13 untuk booth: kotak berisi foto utuh dari kamera dengan panah/geser; baris bawah chip Foto | Cetakan, "Foto n dari 3" + titik, "Ulang foto ini" (sisa jatah per foto). Panel kanan setinggi layar: QR semua foto di atas, di bawahnya pilih jumlah cetak (khas booth: tamu yang menentukan), lalu "Cetak &amp; selesai", dan di bawahnya "Selesai tanpa cetak" yang membawa timer (diam = tidak cetak, keputusan lama). Menggantikan tiga layar booth sekarang (Udah pas? → Mau cetak berapa? → kartu pulang).</p>
 <div class="board"><div class="box print"><div data-k="strip" data-v="" data-src="kebaya" data-z="0.44"></div></div><div class="row"><div class="chips"><span><svg class="i"><use href="#cam"/></svg>Foto</span><span class="on"><svg class="i"><use href="#print"/></svg>Cetakan</span></div>
 <div class="colors"><span class="on"><i></i>Asli</span><span><i style="filter:grayscale(1)"></i>Hitam putih</span><span><i style="filter:sepia(.35) saturate(1.2)"></i>Hangat</span></div></div><div class="side">
   <div class="t40">Scan untuk simpan<br>semua fotomu</div>
@@ -262,7 +265,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <div class="l32">Mau cetak berapa?</div>
   <div class="stepper"><b>−</b><span>1</span><b>+</b></div>
   <div class="b24" style="margin-top:8px">Gratis, maksimal 3 lembar</div>
-  <button class="btn btn-primary k go">Cetak &amp; selesai<span class="knob" style="--off:26"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>48</span></button>
+  <button class="btn btn-primary go" style="justify-content:center">Cetak &amp; selesai</button><button class="btn btn-sec go2">Selesai tanpa cetak<span class="knob q" style="--off:26"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>48</span></button>
 </div></div>
 <p class="caption"><span class="cap-h">B2 · Tampilan Cetakan.</span> Strip tersusun di kotak yang sama (tidak bergeser). Pilihan warna (#116) pindah ke sini karena warna terlihat di cetakan; ketuk foto di strip = kembali ke tampilan Foto di foto itu.</p>
 <div class="board"><div class="box"><div class="photo" style="background-image:var(--marun)"></div>
@@ -274,7 +277,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
   <div class="l32">Mau cetak berapa?</div>
   <div class="stepper"><b>−</b><span>2</span><b>+</b></div>
   <div class="b24" style="margin-top:8px">Gratis, maksimal 3 lembar</div>
-  <button class="btn btn-primary k go">Cetak &amp; selesai<span class="knob" style="--off:26"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>31</span></button>
+  <button class="btn btn-primary go" style="justify-content:center">Cetak &amp; selesai</button><button class="btn btn-sec go2">Selesai tanpa cetak<span class="knob q" style="--off:26"><svg class="drain" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5"/></svg>31</span></button>
 </div></div>
 <p class="caption"><span class="cap-h">B3 · Jatah ulang habis.</span> Foto ke-2 sudah diulang: tombol pudar "Jatah ulang habis". Tamu menambah cetak jadi 2 lembar.</p>
 <div class="board"><div class="box"><div class="photo" style="background-image:var(--kebaya)"></div>
