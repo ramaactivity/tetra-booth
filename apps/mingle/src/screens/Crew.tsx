@@ -370,6 +370,8 @@ function AppRow({ token }: { token: string }) {
     if (st.kind !== "available") return;
     if (!st.canInstall) {
       await allowInstall();
+      // Kembali dari setelan Android: tombol berikutnya memeriksa ulang izin (uji emulator 1 Des).
+      setSt({ kind: "idle" });
       return;
     }
     try {
