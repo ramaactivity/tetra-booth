@@ -67,6 +67,9 @@ const DEFAULTS: Record<string, string> = {
   guest_days: "30",
   client_days: "90",
   deviceScope: "all",
+  // Tetra Mingle: tombol Cetak nyala seperti default skema (MingleSettingsSchema.print). Tanpa ini wizard
+  // menyimpan print=false dan tablet Mingle kehilangan tombol Cetak. File Only dimatikan di EventWizard.
+  minglePrint: "on",
   ...(DEFAULT_SETTINGS.bumper && { bumper: "on" }),
   // Semua momen suara nyala (seperti event tanpa pengaturan suara); saklar utama tetap mati.
   ...Object.fromEntries(SOUND_CUES.map((c) => [`snd_on_${c}`, "on"])),

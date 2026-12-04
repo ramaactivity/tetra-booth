@@ -311,6 +311,8 @@ export function EventWizard({
     if (opsPicked) fd.set("ops_project_id", opsPicked.project_id);
     if (opsPaper && opsPicked?.frame_size) fd.set("ops_frame_size", opsPicked.frame_size);
     fd.set("mode", mode ?? "event");
+    // Paket Ops "Mingle File Only" tidak punya meja cetak (DR-078 Ops): Cetak & cetak otomatis mati.
+    if (opsPicked?.service_type === "mingle_file") fd.set("minglePrint", "off");
     fd.set("deviceScope", allDevices ? "all" : "pick");
     for (const id of picked) fd.append("devices", id);
     if (mode === "photobox") {
