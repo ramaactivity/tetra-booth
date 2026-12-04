@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     const t = await exchangeCode(url.origin, code);
     // Layar izin Google punya kotak centang: klien bisa login tanpa memberi akses Drive.
     if (!t.scope.split(" ").includes(DRIVE_SCOPE)) return back("izin");
-    await startBackup(ev, t.access_token, t.expires_in);
+    await startBackup(ev, t);
     return back("mulai");
   } catch (e) {
     console.error("drive callback", ev.id, e);

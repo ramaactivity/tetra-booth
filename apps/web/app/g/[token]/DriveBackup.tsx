@@ -32,8 +32,8 @@ function eta(samples: { t: number; done: number }[], v: DriveView) {
 
 /**
  * Simpan ke Google Drive di kaki kartu atas galeri klien (#367): panel status (progres / selesai / gagal) di atas,
- * lalu baris tombol (Simpan atau Buka folder + Bagikan ke tamu = `children`). Halaman ini yang menggerakkan
- * pengiriman (tahap 1), jadi klien diminta membiarkannya terbuka; progres dibaca ulang tiap 3 dtk.
+ * lalu baris tombol (Simpan atau Buka folder + Bagikan ke tamu = `children`). Selama terbuka halaman ikut mengirim
+ * (lebih cepat) dan membaca progres tiap 3 dtk; pengiriman bertanda `background` (#370) lanjut di server walau ditutup.
  */
 export function DriveBackup({
   token,
@@ -108,7 +108,9 @@ export function DriveBackup({
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-[15px] font-semibold">Menyimpan ke Drive</span>
-              <span className="text-[13px] text-graphite-2">Jangan tutup halaman ini</span>
+              <span className="text-[13px] text-graphite-2">
+                {v.background ? "Tetap jalan walau halaman ditutup" : "Jangan tutup halaman ini"}
+              </span>
             </span>
             <span className="text-[20px] font-semibold tracking-[-0.02em] tabular-nums">
               {pct}%

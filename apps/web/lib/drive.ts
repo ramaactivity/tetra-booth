@@ -1,5 +1,12 @@
 import "./server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 import { allRows } from "./all-rows";
 import { clock } from "./guest";
 import { getStream } from "./r2";
@@ -9,9 +16,9 @@ import { clientAssets } from "./zip";
 /**
  * Simpan galeri klien ke Google Drive milik klien (DECISIONS #367, tahap 1). Klien login Google (izin `drive.file`:
  * aplikasi hanya bisa mengisi folder yang dibuatnya sendiri), server membuat folder "Tetra – <acara>" lalu mengirim
- * foto sedikit demi sedikit lewat `driveStep` yang dipanggil halaman galeri selama terbuka.
- * ponytail: tahap 1 memakai token akses ±1 jam tanpa refresh token, jadi pengiriman berhenti kalau halaman ditutup
- * atau token habis (klien sambung lagi = lanjut dari file terakhir). Tahap 2: pengirim di VPS dengan refresh token.
+ * foto sedikit demi sedikit lewat `driveStep`. Tahap 2 (#370): Google memberi refresh token (disimpan terenkripsi), dan
+ * hermes memanggil /api/drive/run tiap menit → `driveRunAll`, jadi pengiriman jalan terus walau halaman ditutup.
+ * Halaman galeri yang terbuka tetap ikut mengirim (lebih cepat); kunci `locked_until` mencegah dobel.
  */
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const STATE_TTL_MS = 15 * 60_000;
@@ -54,15 +61,35 @@ export function readState(state: string, now = Date.now()): string | null {
 
 const redirectUri = (origin: string) => `${origin}/api/drive/callback`;
 
+/** Refresh token disimpan terenkripsi (AES-256-GCM, kunci dari GOOGLE_CLIENT_SECRET) — bocor DB ≠ akses Drive klien. */
+const key = () =>
+  createHash("sha256")
+    .update(`drive-rt:${env("GOOGLE_CLIENT_SECRET")}`)
+    .digest();
+export function seal(plain: string) {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", key(), iv);
+  const body = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), body].map((b) => b.toString("base64url")).join(".");
+}
+export function unseal(sealed: string) {
+  const [iv, tag, body] = sealed.split(".").map((p) => Buffer.from(p, "base64url"));
+  if (!iv || !tag || !body) throw new Error("refresh token rusak");
+  const d = createDecipheriv("aes-256-gcm", key(), iv);
+  d.setAuthTag(tag);
+  return Buffer.concat([d.update(body), d.final()]).toString("utf8");
+}
+
 export function authUrl(origin: string, token: string) {
   const q = new URLSearchParams({
     client_id: env("GOOGLE_CLIENT_ID"),
     redirect_uri: redirectUri(origin),
     response_type: "code",
     scope: DRIVE_SCOPE,
-    access_type: "online",
+    // offline + consent = Google selalu memberi refresh token (pengiriman lanjut walau halaman ditutup).
+    access_type: "offline",
     include_granted_scopes: "true",
-    prompt: "select_account",
+    prompt: "consent select_account",
     state: signState(token),
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
@@ -81,7 +108,24 @@ export async function exchangeCode(origin: string, code: string) {
     }),
   });
   if (!res.ok) throw new DriveError(res.status, await res.text());
-  return (await res.json()) as { access_token: string; expires_in: number; scope: string };
+  return (await res.json()) as GoogleToken & { scope: string };
+}
+type GoogleToken = { access_token: string; expires_in: number; refresh_token?: string };
+
+/** Token akses baru dari refresh token. `invalid_grant` (klien mencabut izin / token kedaluwarsa) → DriveError 400. */
+async function refreshAccess(refresh: string) {
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      refresh_token: refresh,
+      client_id: env("GOOGLE_CLIENT_ID"),
+      client_secret: env("GOOGLE_CLIENT_SECRET"),
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!res.ok) throw new DriveError(res.status, await res.text());
+  return (await res.json()) as GoogleToken;
 }
 
 export class DriveError extends Error {
@@ -218,6 +262,8 @@ export type DriveView = {
   total: number;
   folderUrl: string;
   error: string | null;
+  /** Jalan terus walau halaman ditutup (ada refresh token). */
+  background: boolean;
 };
 type Job = {
   id: string;
@@ -228,6 +274,7 @@ type Job = {
   folders: unknown;
   access_token: string | null;
   token_expires_at: string | null;
+  refresh_token: string | null;
   total: number;
   done: number;
 };
@@ -237,13 +284,14 @@ const view = (j: Job): DriveView => ({
   total: j.total,
   folderUrl: j.folder_url,
   error: j.error,
+  background: !!j.refresh_token,
 });
 
 async function latestJob(eventId: string) {
   const { data, error } = await createServiceClient()
     .from("drive_backups")
     .select(
-      "id, status, error, folder_id, folder_url, folders, access_token, token_expires_at, total, done",
+      "id, status, error, folder_id, folder_url, folders, access_token, token_expires_at, refresh_token, total, done",
     )
     .eq("event_id", eventId)
     .order("created_at", { ascending: false })
@@ -262,9 +310,11 @@ export async function driveStatus(eventId: string): Promise<DriveView | null> {
  * Sesudah klien mengizinkan: lanjutkan pengiriman yang terhenti karena token habis (folder sama), atau buat folder
  * baru. Pengiriman yang sudah selesai tidak diulang kecuali klien menekan tombol lagi (folder baru).
  */
-export async function startBackup(ev: Ev & { name: string }, access: string, expiresIn: number) {
+export async function startBackup(ev: Ev & { name: string }, t: GoogleToken) {
   const db = createServiceClient();
-  const expires = new Date(Date.now() + expiresIn * 1000).toISOString();
+  const access = t.access_token;
+  const expires = new Date(Date.now() + t.expires_in * 1000).toISOString();
+  const refresh_token = t.refresh_token ? seal(t.refresh_token) : null;
   const last = await latestJob(ev.id);
   if (last && (last.status === "running" || last.error === "token_expired")) {
     const { error } = await db
@@ -274,6 +324,7 @@ export async function startBackup(ev: Ev & { name: string }, access: string, exp
         error: null,
         access_token: access,
         token_expires_at: expires,
+        refresh_token,
         locked_until: null,
         updated_at: new Date().toISOString(),
       })
@@ -290,6 +341,7 @@ export async function startBackup(ev: Ev & { name: string }, access: string, exp
     folder_url: folder.webViewLink,
     access_token: access,
     token_expires_at: expires,
+    refresh_token,
     total,
   });
   if (error) throw error;
@@ -333,16 +385,52 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
     if (error) throw error;
   };
   const finish = async (status: "done" | "failed", error: string | null) => {
-    await save({ status, error, access_token: null, token_expires_at: null, locked_until: null });
-    return view({ ...job, status, error });
+    await save({
+      status,
+      error,
+      access_token: null,
+      token_expires_at: null,
+      refresh_token: null,
+      locked_until: null,
+    });
+    // Izin Drive tidak dibutuhkan lagi: cabut di Google (gagal dicabut = tidak apa-apa, token tetap dihapus di sini).
+    const rt = job.refresh_token;
+    if (rt)
+      await Promise.resolve()
+        .then(() =>
+          fetch("https://oauth2.googleapis.com/revoke", {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ token: unseal(rt) }),
+          }),
+        )
+        .catch((e) => console.error("drive revoke", job.id, e));
+    return view({ ...job, status, error, refresh_token: null });
   };
-  const access = job.access_token;
+  let access = job.access_token;
+  // Token akses harus masih berlaku sepanjang langkah ini (+ cadangan); kalau tidak, perbarui pakai refresh token.
   if (
     !access ||
     !job.token_expires_at ||
-    new Date(job.token_expires_at).getTime() - 60_000 < now.getTime()
-  )
-    return finish("failed", "token_expired");
+    new Date(job.token_expires_at).getTime() < now.getTime() + budgetMs + 120_000
+  ) {
+    if (!job.refresh_token) return finish("failed", "token_expired");
+    try {
+      const t = await refreshAccess(unseal(job.refresh_token));
+      access = t.access_token;
+      await save({
+        access_token: access,
+        token_expires_at: new Date(Date.now() + t.expires_in * 1000).toISOString(),
+      });
+    } catch (e) {
+      console.error("drive refresh", job.id, e);
+      if (e instanceof DriveError && e.status >= 400 && e.status < 500)
+        return finish("failed", "token_expired");
+      await save({ locked_until: null });
+      return { ...view(job), error: "retry" };
+    }
+  }
+  const token = access;
 
   const items = await loadDriveItems(ev);
   const folders = { ...(job.folders as Record<string, string>) };
@@ -356,7 +444,7 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
       });
       if (stream)
         await upload(
-          access,
+          token,
           folders[it.folder] as string,
           it.name,
           it.mime,
@@ -368,7 +456,7 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
       const batch = items.slice(done, done + PARALLEL);
       for (const it of batch)
         if (!folders[it.folder]) {
-          folders[it.folder] = (await createFolder(access, it.folder, job.folder_id)).id;
+          folders[it.folder] = (await createFolder(token, it.folder, job.folder_id)).id;
           await save({ folders });
         }
       const res = await Promise.allSettled(batch.map(send));
@@ -383,6 +471,11 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
   } catch (e) {
     const code = fatal(e);
     console.error("drive step", job.id, e);
+    // 401 padahal ada refresh token = token akses ditolak lebih awal; langkah berikutnya memperbaruinya.
+    if (code === "token_expired" && job.refresh_token) {
+      await save({ done, token_expires_at: null, locked_until: null });
+      return { ...view(job), done, total: items.length, error: "retry" };
+    }
     if (code) return finish("failed", code);
     await save({ locked_until: null });
     return { ...view(job), done, total: items.length, error: "retry" };
@@ -391,4 +484,26 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
     return finish("done", null).then((v) => ({ ...v, done, total: items.length }));
   await save({ locked_until: null });
   return { ...view(job), done, total: items.length };
+}
+
+/**
+ * Pengirim latar (#370): dipanggil hermes tiap menit lewat /api/drive/run. Semua pengiriman yang punya refresh token
+ * dan tidak sedang dikunci tab lain dijalankan bersamaan selama `budgetMs`. Satu acara gagal tidak menghentikan lainnya.
+ */
+export async function driveRunAll(budgetMs = 45_000) {
+  const { data, error } = await createServiceClient()
+    .from("drive_backups")
+    .select("event_id, organization_id")
+    .eq("status", "running")
+    .not("refresh_token", "is", null)
+    .or(`locked_until.is.null,locked_until.lt.${new Date().toISOString()}`)
+    .limit(10);
+  if (error) throw error;
+  const res = await Promise.allSettled(
+    (data ?? []).map((j) =>
+      driveStep({ id: j.event_id, organization_id: j.organization_id }, budgetMs),
+    ),
+  );
+  for (const r of res) if (r.status === "rejected") console.error("drive run", r.reason);
+  return res.map((r) => (r.status === "fulfilled" ? r.value : { error: String(r.reason) }));
 }

@@ -32,6 +32,18 @@ describe("state OAuth", () => {
   });
 });
 
+describe("refresh token terenkripsi", () => {
+  it("bisa dibuka lagi, beda tiap kali, dan menolak yang diubah", () => {
+    const a = drive.seal("1//refresh-asli");
+    expect(drive.unseal(a)).toBe("1//refresh-asli");
+    expect(drive.seal("1//refresh-asli")).not.toBe(a);
+    expect(a).not.toContain("refresh-asli");
+    const [iv, tag, body] = a.split(".");
+    const flipped = `${body?.[0] === "A" ? "B" : "A"}${body?.slice(1)}`;
+    expect(() => drive.unseal(`${iv}.${tag}.${flipped}`)).toThrow();
+  });
+});
+
 describe("driveItems", () => {
   const s = (id: string, at: string, source = "booth", group_name: string | null = null) => ({
     id,

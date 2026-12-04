@@ -257,6 +257,7 @@ export type Database = {
           id: string
           locked_until: string | null
           organization_id: string
+          refresh_token: string | null
           status: string
           token_expires_at: string | null
           total: number
@@ -274,6 +275,7 @@ export type Database = {
           id?: string
           locked_until?: string | null
           organization_id: string
+          refresh_token?: string | null
           status?: string
           token_expires_at?: string | null
           total?: number
@@ -291,6 +293,7 @@ export type Database = {
           id?: string
           locked_until?: string | null
           organization_id?: string
+          refresh_token?: string | null
           status?: string
           token_expires_at?: string | null
           total?: number
