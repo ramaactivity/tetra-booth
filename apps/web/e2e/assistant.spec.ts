@@ -95,6 +95,7 @@ test("assistant: acara hari ini, laptop + masalahnya, bisa dibuka crew", async (
     expect(opsEv.booths[0].issues).toContain("Kertas tinggal 20 lembar");
     expect(opsEv.drive_saved_at).toBeTruthy();
     expect(opsEv.drive_folder_url).toBe(folder);
+    expect(opsEv.drive_folder_lengkap_url).toBe(folder);
 
     // Halaman event: banner sesi yang masih di laptop; daftar event: chip "3 sesi belum terkirim".
     await page.goto(`/admin/events/${ev?.slug}`);

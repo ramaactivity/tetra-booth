@@ -162,6 +162,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ projectId: stri
       drive_saved_at: driveOf(e.id, (d) => d.status === "done")?.updated_at ?? null,
       // Hanya folder yang dibagikan lewat link (#371) — folder lama tidak bisa dibuka orang lain.
       drive_folder_url: driveOf(e.id, (d) => !!d.shared_at)?.folder_url ?? null,
+      // Folder yang lengkap DAN dibagikan (permintaan Ops/bot CS 4 Des): aman untuk bilang "semua foto sudah di Drive".
+      drive_folder_lengkap_url:
+        driveOf(e.id, (d) => d.status === "done" && !!d.shared_at)?.folder_url ?? null,
       ...previews[i],
     })),
   });
