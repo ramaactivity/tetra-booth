@@ -101,7 +101,7 @@ export function BoothApp({
       type="button"
       aria-live="polite"
       onClick={() => setToast(null)}
-      className={`absolute top-6 left-1/2 z-50 max-w-[1400px] -translate-x-1/2 rounded-2xl border-[2.5px] border-ink px-7 py-4 text-2xl font-bold ${toast.ok ? "bg-mint" : "bg-coral-strong text-white"}`}
+      className={`absolute top-6 left-1/2 z-50 max-w-[1400px] -translate-x-1/2 rounded-full px-8 py-4 text-2xl font-medium shadow-over ${toast.ok ? "bg-surface text-graphite" : "bg-blush-soft text-blush-deep"}`}
     >
       {toast.text}
     </button>
