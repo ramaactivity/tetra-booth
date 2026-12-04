@@ -465,9 +465,11 @@ export function GalleryView({
           />
         )}
         {!flat && hours.length > 1 && (
+          // min-w 240: kalau toolbar penuh (tab Photo Stage: cari + "Unduh semua Photo Stage"), baris jam turun ke
+          // baris baru, bukan terjepit sampai label "Jam" terpotong (Rama 4 Des).
           <nav
             aria-label="Lompat ke jam"
-            className="-mx-3.5 flex items-center gap-1.5 overflow-x-auto px-3.5 [scrollbar-width:none] md:mx-0 md:min-w-0 md:flex-1 md:pl-2"
+            className="-mx-3.5 flex items-center gap-1.5 overflow-x-auto px-3.5 [scrollbar-width:none] md:mx-0 md:min-w-[240px] md:flex-1 md:pl-2"
           >
             <span className="mr-1 flex-none text-xs font-medium text-graphite-2">Jam</span>
             {hours.map((h) => {
