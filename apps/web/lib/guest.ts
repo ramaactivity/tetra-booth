@@ -152,6 +152,12 @@ export async function loadGuest(sessionId: string, now = new Date()): Promise<Gu
 }
 
 const tz = { timeZone: "Asia/Jakarta" } as const;
+/**
+ * Hari terakhir link bisa dibuka: `*_expires_at` = 00.00 WIB hari berikutnya, jadi tampilkan 1 ms sebelumnya
+ * (expires 15 Jan 00.00 → "14 Januari"). Sama dengan `lastActiveDay` di Tetra Ops, supaya halaman, dashboard,
+ * dan pesan WA/bot menyebut tanggal yang sama (Rama 4 Des).
+ */
+export const lastDay = (ts: string) => new Date(Date.parse(ts) - 1).toISOString();
 /** "12 Oktober 2026" dari tanggal event (YYYY-MM-DD). */
 export const longDate = (d: string) =>
   new Intl.DateTimeFormat("id-ID", {

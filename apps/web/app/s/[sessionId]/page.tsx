@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { GuestPromo } from "@/components/GuestPromo";
 import { copy } from "@/lib/copy";
-import { clock, dayDate, type GuestEvent, loadGuest, shortDate } from "@/lib/guest";
+import { clock, dayDate, type GuestEvent, lastDay, loadGuest, shortDate } from "@/lib/guest";
 import { loadPromoForSession } from "@/lib/promo";
 import { AutoRefresh } from "./AutoRefresh";
 import { GuestReady } from "./GuestReady";
@@ -178,7 +178,7 @@ export default async function GuestPage({ params }: { params: Promise<{ sessionI
           group={g.group}
           time={clock(g.startedAt)}
           assets={g.assets}
-          expiresAt={g.expiresAt ? shortDate(g.expiresAt) : null}
+          expiresAt={g.expiresAt ? shortDate(lastDay(g.expiresAt)) : null}
           galleryHref={g.publicGallery ? `/s/${sessionId}/galeri` : null}
         />
         {promo && <GuestPromo promo={promo} />}
@@ -271,7 +271,7 @@ export default async function GuestPage({ params }: { params: Promise<{ sessionI
           sessionId={sessionId}
           eventName={g.event.name}
           assets={g.assets}
-          expiresAt={g.expiresAt ? shortDate(g.expiresAt) : null}
+          expiresAt={g.expiresAt ? shortDate(lastDay(g.expiresAt)) : null}
         />
         {/* Galeri acara + sembunyikan foto dalam satu kartu (mockup docs/design/tamu-v4 papan 4). */}
         <section className="mx-5 mt-2 mb-4 rounded-[24px] bg-surface shadow-soft">

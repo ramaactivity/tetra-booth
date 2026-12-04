@@ -18,6 +18,7 @@ import { copy } from "@/lib/copy";
 import { driveArchive } from "@/lib/drive-archive";
 import { DEFAULT_TEMPLATE, type EventBranding, type EventTemplate } from "@/lib/event-bundle";
 import { eventKey } from "@/lib/events";
+import { lastDay } from "@/lib/guest";
 import { clientPath, guestPath } from "@/lib/guest-link";
 import type { OpsSync } from "@/lib/ops-sync";
 import { presignDownload, presignGet } from "@/lib/r2";
@@ -337,7 +338,9 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
   const branding = (ev.branding ?? {}) as EventBranding;
   const day = (ts: string | null) =>
     ts
-      ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", ...WIB }).format(new Date(ts))
+      ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", ...WIB }).format(
+          new Date(lastDay(ts)),
+        )
       : "";
   const start = hhmm(ev.scheduled_start);
   const end = hhmm(ev.scheduled_end);

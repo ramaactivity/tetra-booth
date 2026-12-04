@@ -97,7 +97,7 @@ export function GallerySettings({
           </div>
           {deleteOn && (
             <p className="text-center text-[13px] font-medium text-graphite-2">
-              Semua foto akan dihapus pada {deleteOn}
+              Semua foto tersedia sampai {deleteOn}, setelah itu dihapus
             </p>
           )}
         </div>

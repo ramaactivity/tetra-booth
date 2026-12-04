@@ -10,7 +10,7 @@ import { isBot, trackClient } from "@/lib/client-track";
 import { coverPicks } from "@/lib/cover";
 import { driveConfigured, driveStatus } from "@/lib/drive";
 import { loadGallery } from "@/lib/gallery";
-import { dayDate, dayTs, shortDate } from "@/lib/guest";
+import { dayDate, dayTs, lastDay, shortDate } from "@/lib/guest";
 import { loadPromo } from "@/lib/promo";
 import { createUserClient } from "@/lib/supabase/server";
 import { DriveBackup } from "./DriveBackup";
@@ -96,7 +96,7 @@ export default async function GalleryPage({
     <GallerySettings
       token={token}
       enabled={g.publicGallery}
-      deleteOn={g.expiresAt ? shortDate(g.expiresAt) : null}
+      deleteOn={g.expiresAt ? shortDate(lastDay(g.expiresAt)) : null}
     />
   );
   return (
@@ -143,10 +143,10 @@ export default async function GalleryPage({
                     Galeri tersedia sampai
                   </span>
                   <span className="text-[16px] font-semibold tracking-[-0.01em]">
-                    {dayTs(g.expiresAt)}
+                    {dayTs(lastDay(g.expiresAt))}
                   </span>
                   <span className="text-[12px] leading-snug text-graphite-2">
-                    Simpan fotonya sebelum tanggal ini, setelah itu dihapus.
+                    Simpan fotonya sampai tanggal ini, setelah itu dihapus.
                   </span>
                 </div>
               </div>
