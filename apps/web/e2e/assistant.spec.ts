@@ -45,6 +45,18 @@ test("assistant: acara hari ini, laptop + masalahnya, bisa dibuka crew", async (
     })
     .select("id")
     .single();
+  // Simpan ke Drive klien selesai (#372): Ops membaca drive_saved_at untuk menghentikan pengingat galeri.
+  const folder = "https://drive.google.com/drive/folders/e2e-assistant";
+  await db.from("drive_backups").insert({
+    organization_id: u.org,
+    event_id: ev?.id ?? "",
+    status: "done",
+    folder_id: "e2e-assistant",
+    folder_url: folder,
+    shared_at: new Date().toISOString(),
+    done: 3,
+    total: 3,
+  });
   try {
     await login(page, u);
     await page.goto("/admin/assistant");
@@ -81,6 +93,8 @@ test("assistant: acara hari ini, laptop + masalahnya, bisa dibuka crew", async (
       camera: { model: "Canon EOS 60D", connected: true },
     });
     expect(opsEv.booths[0].issues).toContain("Kertas tinggal 20 lembar");
+    expect(opsEv.drive_saved_at).toBeTruthy();
+    expect(opsEv.drive_folder_url).toBe(folder);
 
     // Halaman event: banner sesi yang masih di laptop; daftar event: chip "3 sesi belum terkirim".
     await page.goto(`/admin/events/${ev?.slug}`);

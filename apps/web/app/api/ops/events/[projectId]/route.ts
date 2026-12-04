@@ -115,6 +115,18 @@ export async function GET(req: Request, ctx: { params: Promise<{ projectId: stri
   const origin = new URL(req.url).origin;
   const today = ymdWib(Date.now());
 
+  // Simpan ke Google Drive klien (#372): pengiriman terbaru per event. Selesai = Ops menghentikan pengingat galeri habis.
+  const { data: drives } = ids.length
+    ? await db
+        .from("drive_backups")
+        .select("event_id, status, updated_at, folder_url, shared_at")
+        .eq("organization_id", org)
+        .in("event_id", ids)
+        .order("created_at", { ascending: false })
+    : { data: [] };
+  const driveOf = (id: string, ok: (d: NonNullable<typeof drives>[number]) => boolean) =>
+    (drives ?? []).find((d) => d.event_id === id && ok(d));
+
   const previews = await Promise.all(
     (events ?? []).map((e) => preview(db, org, e.id, !!e.client_token && !e.purged_at)),
   );
@@ -147,6 +159,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ projectId: stri
       booths: boothsOfEvent(e, devices ?? []).map((d) => boothSummary(d)),
       session_count: Number(byId.get(e.id)?.sessions ?? 0),
       photo_count: Number(byId.get(e.id)?.photos ?? 0),
+      drive_saved_at: driveOf(e.id, (d) => d.status === "done")?.updated_at ?? null,
+      // Hanya folder yang dibagikan lewat link (#371) — folder lama tidak bisa dibuka orang lain.
+      drive_folder_url: driveOf(e.id, (d) => !!d.shared_at)?.folder_url ?? null,
       ...previews[i],
     })),
   });

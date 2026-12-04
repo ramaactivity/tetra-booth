@@ -141,6 +141,27 @@ test("link klien, galeri, favorit, cabut", async ({ page, browser }) => {
     await expect(page.getByTestId("link-live")).toContainText(`/live/${ev?.slug}`);
     expect((await guest.request.get(`/api/live/${ev?.slug}`)).status()).toBe(200);
     await guest.close();
+
+    // Klien sudah menyimpan ke Google Drive (#371): owner melihat foldernya di ringkasan event.
+    const folder = "https://drive.google.com/drive/folders/e2e-galeri";
+    await db.from("drive_backups").insert({
+      organization_id: u.org,
+      event_id: eventId,
+      status: "done",
+      folder_id: "e2e-galeri",
+      folder_url: folder,
+      shared_at: new Date().toISOString(),
+      done: 4,
+      total: 4,
+    });
+    await page.goto(`/admin/events/${ev?.slug}`);
+    const drive = page.getByTestId("link-drive");
+    await expect(drive).toContainText("4 file tersimpan");
+    await expect(drive.getByRole("link", { name: "Buka di Drive" })).toHaveAttribute(
+      "href",
+      folder,
+    );
+    await drive.screenshot({ path: "test-results/event-drive.png" });
   } finally {
     await db.from("audit_logs").delete().eq("target", eventId);
     await db.from("events").delete().eq("id", eventId);
