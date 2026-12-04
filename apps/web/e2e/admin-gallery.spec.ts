@@ -95,8 +95,8 @@ test("link klien, galeri, favorit, cabut", async ({ page, browser }) => {
     expect(favZip.headers()["content-type"]).toBe("application/zip");
     const favBytes = await favZip.body();
     expect(favBytes.subarray(0, 2).toString()).toBe("PK");
-    // Tab Foto (#366): penampil sesi dibuka di foto asli pertama, jadi favorit pertama = foto, bukan cetakan.
-    expect(favBytes.toString("latin1").match(/-foto-1\.jpg/g)?.length).toBe(2); // local header + central directory
+    // Tab Foto (Rama 4 Des, #369): penampil sesi dibuka di cetakan berdesain, jadi favorit pertama = cetakan.
+    expect(favBytes.toString("latin1").match(/-strip\.jpg/g)?.length).toBe(2); // local header + central directory
     await guest.getByRole("button", { name: "Original" }).click();
     await expect(guest.getByTestId("gallery-photo")).toHaveCount(2);
     expect(

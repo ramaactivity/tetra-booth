@@ -76,10 +76,10 @@ export function GalleryView({
   // Photo Stage (#180): cari rombongan lewat nama grup.
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<number | null>(null);
-  /** Semua foto satu sesi di penampil (tab Foto): foto asli dulu, lalu cetakan & animasi. */
+  /** Semua foto satu sesi di penampil (tab Foto): cetakan berdesain dulu (Rama 4 Des), lalu foto asli & animasi. */
   const [sess, setSess] = useState<{ items: GalleryPhoto[]; i: number } | null>(null);
   const bySession = useMemo(() => {
-    const rank = { original: 0, strip: 1, animation: 2, audio: 3 } as const;
+    const rank = { strip: 0, original: 1, animation: 2, audio: 3 } as const;
     const m = new Map<string, GalleryPhoto[]>();
     for (const p of photos)
       if (p.source === "booth" && p.kind !== "audio")

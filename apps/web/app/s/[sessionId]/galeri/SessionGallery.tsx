@@ -9,7 +9,7 @@ import { copy } from "@/lib/copy";
 import type { GalleryPhoto } from "@/lib/gallery";
 
 const t = copy.publicGallery;
-const RANK = { original: 0, strip: 1, animation: 2, audio: 3 } as const;
+const RANK = { strip: 0, original: 1, animation: 2, audio: 3 } as const;
 
 /**
  * Galeri publik tamu (#355, sama dengan galeri booth & Mingle): satu kartu per sesi = foto asli pertama sesi (bukan
@@ -62,7 +62,7 @@ export function SessionGallery({ photos }: { photos: GalleryPhoto[] }) {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {shown.map((items, s) => {
-          const cover = items[0];
+          const cover = items.find((x) => x.kind === "original") ?? items[0];
           if (!cover) return null;
           const n = items.filter((p) => p.kind === "original").length || items.length;
           return (
