@@ -294,6 +294,65 @@ test("scan dari Instagram: petunjuk buka di Safari (iPhone) / tombol Chrome (And
   }
 });
 
+test("expired + Google Drive klien (#371): scan QR & link klien diarahkan ke Drive", async ({
+  page,
+}) => {
+  const token = `drv${suffix}-uji-drive-arsip`;
+  const ev =
+    (
+      await db
+        .from("events")
+        .insert({
+          organization_id: org,
+          name: "Andi & Sari",
+          mode: "event",
+          event_date: "2026-10-12",
+          guest_expires_at: "2026-09-01T10:00:00Z",
+          client_expires_at: "2026-09-01T10:00:00Z",
+          client_token: token,
+        })
+        .select("id")
+        .single()
+    ).data?.id ?? "";
+  events.push(ev);
+  const sid = `drv${suffix}a`;
+  await db.from("sessions").insert({
+    id: sid,
+    organization_id: org,
+    event_id: ev,
+    device_id: device,
+    started_at: "2026-10-12T14:42:00Z",
+    asset_count: 1,
+    upload_status: "complete",
+  });
+  const folder = "https://drive.google.com/drive/folders/uji-folder";
+  const { error } = await db.from("drive_backups").insert({
+    organization_id: org,
+    event_id: ev,
+    status: "done",
+    folder_id: "uji-folder",
+    folder_url: folder,
+    files: { [sid]: "uji-file" },
+    shared_at: new Date().toISOString(),
+    done: 3,
+    total: 3,
+  });
+  expect(error).toBeNull();
+  await page.goto(`/s/${sid}`);
+  await expect(
+    page.getByRole("heading", { name: "Fotomu sekarang ada di Google Drive" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("drive-mine")).toHaveAttribute(
+    "href",
+    "https://drive.google.com/file/d/uji-file/view",
+  );
+  await expect(page.getByTestId("drive-all")).toHaveAttribute("href", folder);
+  await page.screenshot({ path: "test-results/guest-expired-drive.png" });
+  await page.goto(`/g/${token}`);
+  await expect(page.getByTestId("drive-folder")).toHaveAttribute("href", folder);
+  await page.screenshot({ path: "test-results/gallery-expired-drive.png" });
+});
+
 test("removed & expired: foto tidak tersedia + ajakan kontak", async ({ page }) => {
   await page.goto(`/s/${ids.removed}`);
   await expect(page.getByText("Foto ini sudah dihapus oleh penyelenggara acara")).toBeVisible();

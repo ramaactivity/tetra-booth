@@ -15,6 +15,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { allRows } from "@/lib/all-rows";
 import { copy } from "@/lib/copy";
+import { driveArchive } from "@/lib/drive-archive";
 import { DEFAULT_TEMPLATE, type EventBranding, type EventTemplate } from "@/lib/event-bundle";
 import { eventKey } from "@/lib/events";
 import { clientPath, guestPath } from "@/lib/guest-link";
@@ -563,6 +564,7 @@ export default async function EventDashboard({ params }: { params: Promise<{ id:
             liveOn={!!ev.live_token}
             waText={waText}
             clientSeen={clientSeen}
+            drive={await driveArchive(ev.id)}
           />
           {cam.enabled && (
             <GuestLinkPanel

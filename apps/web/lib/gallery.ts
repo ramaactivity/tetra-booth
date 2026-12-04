@@ -4,6 +4,7 @@ import { guestPhotosVisible } from "@/lib/events";
 import { presignDownload, presignGet } from "@/lib/r2";
 import { createServiceClient } from "@/lib/supabase/service";
 import { allRows } from "./all-rows";
+import { type DriveArchive, driveArchive } from "./drive-archive";
 import { CLIENT_CODE, clientPath, LEGACY_SLUG_BEFORE } from "./guest-link";
 
 /**
@@ -31,7 +32,7 @@ export type GalleryPhoto = {
   favorite: boolean;
 };
 export type Gallery =
-  | { state: "gone" }
+  | { state: "gone"; drive?: DriveArchive | null }
   | {
       state: "ok";
       eventId: string;
@@ -73,9 +74,9 @@ export const byLink = (col: "client_token" | "live_token", v: string) =>
 
 /**
  * Event dari link klien: token lengkap, `<slug>-<kode>` (clientPath), atau slug saja hanya untuk acara sebelum
- * LEGACY_SLUG_BEFORE. Kedaluwarsa/purge/link dicabut → gone.
+ * LEGACY_SLUG_BEFORE. Link dicabut → null; kedaluwarsa/purge tetap ditemukan (lihat `eventByClientToken`).
  */
-export async function eventByClientToken(token: string) {
+async function findClientEvent(token: string) {
   if (!LINK.test(token)) return null;
   // Kode selalu CLIENT_CODE huruf (boleh berisi "-"), jadi slug = token tanpa "-kode" di ujung.
   const slug = token.slice(0, -(CLIENT_CODE + 1));
@@ -97,13 +98,16 @@ export async function eventByClientToken(token: string) {
         (e.client_token && clientPath({ slug: e.slug, client_token: e.client_token }) === token) ||
         (e.slug === token && e.event_date < LEGACY_SLUG_BEFORE),
     ) ?? null;
-  if (
-    !data ||
-    data.purged_at ||
-    (data.client_expires_at && new Date(data.client_expires_at) <= new Date())
-  )
-    return null;
   return data;
+}
+type ClientEvent = NonNullable<Awaited<ReturnType<typeof findClientEvent>>>;
+const live = (e: ClientEvent) =>
+  !e.purged_at && !(e.client_expires_at && new Date(e.client_expires_at) <= new Date());
+
+/** Event dari link klien yang masih bisa dibuka. Kedaluwarsa/purge/link dicabut → null. */
+export async function eventByClientToken(token: string) {
+  const e = await findClientEvent(token);
+  return e && live(e) ? e : null;
 }
 
 type GalleryEvent = Omit<
@@ -112,8 +116,10 @@ type GalleryEvent = Omit<
 >;
 
 export async function loadGallery(token: string): Promise<Gallery> {
-  const ev = await eventByClientToken(token);
-  return ev ? galleryOf(ev, true) : { state: "gone" };
+  const ev = await findClientEvent(token);
+  if (ev && live(ev)) return galleryOf(ev, true);
+  // Galeri berakhir tapi klien sudah menyimpannya ke Google Drive (#371): tampilkan jalan ke sana.
+  return { state: "gone", drive: ev ? await driveArchive(ev.id) : null };
 }
 
 /** Galeri publik dari halaman tamu: hanya kalau klien mengaktifkannya dan halaman tamu masih berlaku. */

@@ -1,6 +1,7 @@
 "use client";
 import { MessageCircle } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
+import type { DriveArchive } from "@/lib/drive-archive";
 import { setLink } from "./links";
 
 /**
@@ -17,6 +18,7 @@ export function LinksPanel({
   liveOn,
   waText,
   clientSeen,
+  drive,
 }: {
   eventId: string;
   origin: string;
@@ -27,6 +29,8 @@ export function LinksPanel({
   liveOn?: boolean;
   waText?: string;
   clientSeen?: string;
+  /** Folder Google Drive klien (#371): owner tetap bisa membukanya setelah galeri berakhir (WO/tamu bertanya). */
+  drive?: DriveArchive | null;
 }) {
   const [pending, start] = useTransition();
   const [copied, setCopied] = useState<string | null>(null);
@@ -123,6 +127,41 @@ export function LinksPanel({
   return (
     <div className="flex flex-col gap-4">
       {row("client", "Galeri klien", "g", !!clientOn)}
+      {drive && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-bold">Google Drive klien</span>
+          <div
+            className="flex h-[42px] min-w-0 items-center justify-between gap-2 rounded-[11px] border-[1.5px] border-ink bg-white px-3 text-[13px]"
+            data-testid="link-drive"
+          >
+            <span className="min-w-0 flex-1 truncate text-text-2">
+              {drive.status === "done"
+                ? `${drive.total} file tersimpan`
+                : drive.status === "running"
+                  ? `Menyimpan… ${drive.done} dari ${drive.total} file`
+                  : `Terhenti di ${drive.done} dari ${drive.total} file`}
+            </span>
+            <a
+              href={drive.folderUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-bold whitespace-nowrap underline"
+            >
+              Buka di Drive
+            </a>
+            <button
+              type="button"
+              className="text-xs font-bold underline"
+              onClick={async () => {
+                await navigator.clipboard.writeText(drive.folderUrl).catch(() => {});
+                setCopied("drive");
+              }}
+            >
+              {copied === "drive" ? "Tersalin" : "Salin"}
+            </button>
+          </div>
+        </div>
+      )}
       {row("live", "Live slideshow", "live", !!liveOn)}
       {liveOn && (
         <p

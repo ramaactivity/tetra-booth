@@ -522,6 +522,11 @@ export const copy = {
     stepHereBody: "Otomatis",
     keepLink: "Simpan link ini, bisa dibuka lagi nanti",
     goneTitle: "Mohon maaf, foto ini sudah tidak tersedia",
+    driveTitle: "Fotomu sekarang ada di Google Drive",
+    driveBody:
+      "Galeri di Tetra sudah berakhir, tapi semua foto acara ini sudah disimpan penyelenggara ke Google Drive.",
+    driveMine: "Lihat foto kamu",
+    driveAll: "Semua foto acara",
     expiredBody: (d: string) =>
       `Masa simpan foto sesi ini sudah berakhir pada ${d}. Kalau masih butuh fotonya, chat kami, nanti kami bantu cek.`,
     removedBody:

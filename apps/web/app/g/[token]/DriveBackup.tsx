@@ -1,5 +1,13 @@
 "use client";
-import { CircleAlert, CircleCheck, CloudUpload, ExternalLink, Info, RotateCw } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  CloudUpload,
+  ExternalLink,
+  Info,
+  Link2,
+  RotateCw,
+} from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { DriveView } from "@/lib/drive";
 
@@ -206,6 +214,14 @@ export function DriveBackup({
         )}
         {children}
       </div>
+      {!running && v?.status !== "done" && (
+        // Folder dibagikan lewat link (#371) — klien perlu tahu sebelum menekan tombol.
+        <p className="flex items-start gap-2 text-[13px] leading-snug text-pretty text-graphite-2">
+          <Link2 size={15} strokeWidth={2} aria-hidden className="mt-px flex-none" />
+          Folder Drive bisa dibuka siapa pun yang punya link-nya, supaya QR di cetakan tetap bisa
+          dipakai tamu setelah galeri ini berakhir.
+        </p>
+      )}
     </div>
   );
 }

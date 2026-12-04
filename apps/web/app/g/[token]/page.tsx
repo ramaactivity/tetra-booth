@@ -1,4 +1,4 @@
-import { CalendarDays, Hourglass, Images, MapPin } from "lucide-react";
+import { CalendarDays, FolderOpen, Hourglass, Images, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { after } from "next/server";
@@ -47,13 +47,36 @@ export default async function GalleryPage({
           </span>
           <span className="text-lg font-semibold tracking-[-0.02em]">tetra</span>
         </span>
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-balance">
-          Mohon maaf, galeri ini sudah tidak tersedia
-        </h1>
-        <p className="max-w-sm text-sm leading-[1.55] text-pretty text-graphite-2">
-          Link-nya sudah dicabut, atau masa simpan galeri sudah berakhir. Kalau masih butuh fotonya,
-          chat kami, nanti kami bantu cek.
-        </p>
+        {g.drive ? (
+          // Klien sudah menyimpan galeri ke Google Drive-nya (#371): link lama tetap berguna.
+          <>
+            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-balance">
+              Galeri ini sekarang ada di Google Drive
+            </h1>
+            <p className="max-w-sm text-sm leading-[1.55] text-pretty text-graphite-2">
+              Masa simpan di Tetra sudah berakhir, tapi semua fotonya sudah disimpan ke Google
+              Drive.
+            </p>
+            <a
+              href={g.drive.folderUrl}
+              data-testid="drive-folder"
+              className="pressable flex h-12 w-full max-w-xs items-center justify-center gap-2.5 rounded-full bg-graphite px-5 text-[15px] font-semibold whitespace-nowrap text-[#f6f7f3] no-underline"
+            >
+              <FolderOpen size={18} strokeWidth={2} aria-hidden />
+              Buka di Google Drive
+            </a>
+          </>
+        ) : (
+          <>
+            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-balance">
+              Mohon maaf, galeri ini sudah tidak tersedia
+            </h1>
+            <p className="max-w-sm text-sm leading-[1.55] text-pretty text-graphite-2">
+              Link-nya sudah dicabut, atau masa simpan galeri sudah berakhir. Kalau masih butuh
+              fotonya, chat kami, nanti kami bantu cek.
+            </p>
+          </>
+        )}
         <HelpLink className="w-full max-w-xs" />
       </main>
     );

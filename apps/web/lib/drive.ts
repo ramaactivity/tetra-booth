@@ -163,6 +163,18 @@ export async function createFolder(access: string, name: string, parent?: string
   return (await res.json()) as { id: string; webViewLink: string };
 }
 
+/**
+ * Folder "siapa pun dengan link bisa melihat" (#371): QR di cetakan & tombol owner tetap bisa membuka foto setelah
+ * galeri berakhir. Subfolder & file mewarisi izin ini. Klien diberi tahu di tombol Simpan ke Drive.
+ */
+async function share(access: string, folderId: string) {
+  await drive(access, `https://www.googleapis.com/drive/v3/files/${folderId}/permissions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ role: "reader", type: "anyone" }),
+  });
+}
+
 /** Unggah resumable (aman untuk file > 5 MB): minta alamat unggah, lalu kirim isi file sekali jalan. */
 async function upload(
   access: string,
@@ -182,11 +194,22 @@ async function upload(
   );
   const at = init.headers.get("location");
   if (!at) throw new DriveError(500, "no upload location");
-  await drive(access, at, { method: "PUT", headers: { "content-type": mime }, body: bytes });
+  const res = await drive(access, at, {
+    method: "PUT",
+    headers: { "content-type": mime },
+    body: bytes,
+  });
+  return ((await res.json()) as { id: string }).id;
 }
 
 type Folder = "Foto" | "Cetakan" | "Animasi" | "Photo Stage";
-export type DriveItem = { r2Key: string; folder: Folder; name: string; mime: string };
+export type DriveItem = {
+  r2Key: string;
+  folder: Folder;
+  name: string;
+  mime: string;
+  sessionId: string;
+};
 type AssetRow = {
   kind: string;
   idx: number;
@@ -222,24 +245,39 @@ export function driveItems(rows: AssetRow[]): DriveItem[] {
   return sorted.map((a) => {
     const s = a.sessions;
     const r2Key = a.r2_key.split("#")[0] ?? a.r2_key;
+    const sessionId = s.id;
     if (s.source === "stage")
       return {
         r2Key,
+        sessionId,
         folder: "Photo Stage",
         name: `${no(s)} - ${(s.group_name ?? "Tamu").replace(/[\\/:*?"<>|]+/g, "").slice(0, 60)} - ${a.idx}.jpg`,
         mime: "image/jpeg",
       };
     const head = `${no(s)} - ${clock(s.started_at)}`;
     if (a.kind === "animation")
-      return { r2Key, folder: "Animasi", name: `${head} - animasi.gif`, mime: "image/gif" };
+      return {
+        r2Key,
+        sessionId,
+        folder: "Animasi",
+        name: `${head} - animasi.gif`,
+        mime: "image/gif",
+      };
     if (a.kind === "strip_web")
       return {
         r2Key,
+        sessionId,
         folder: "Cetakan",
         name: `${head} - cetakan${a.idx > 1 ? ` ${a.idx}` : ""}.jpg`,
         mime: "image/jpeg",
       };
-    return { r2Key, folder: "Foto", name: `${head} - foto ${a.idx}.jpg`, mime: "image/jpeg" };
+    return {
+      r2Key,
+      sessionId,
+      folder: "Foto",
+      name: `${head} - foto ${a.idx}.jpg`,
+      mime: "image/jpeg",
+    };
   });
 }
 
@@ -272,6 +310,7 @@ type Job = {
   folder_id: string;
   folder_url: string;
   folders: unknown;
+  files: unknown;
   access_token: string | null;
   token_expires_at: string | null;
   refresh_token: string | null;
@@ -291,7 +330,7 @@ async function latestJob(eventId: string) {
   const { data, error } = await createServiceClient()
     .from("drive_backups")
     .select(
-      "id, status, error, folder_id, folder_url, folders, access_token, token_expires_at, refresh_token, total, done",
+      "id, status, error, folder_id, folder_url, folders, files, access_token, token_expires_at, refresh_token, total, done",
     )
     .eq("event_id", eventId)
     .order("created_at", { ascending: false })
@@ -317,6 +356,7 @@ export async function startBackup(ev: Ev & { name: string }, t: GoogleToken) {
   const refresh_token = t.refresh_token ? seal(t.refresh_token) : null;
   const last = await latestJob(ev.id);
   if (last && (last.status === "running" || last.error === "token_expired")) {
+    await share(access, last.folder_id);
     const { error } = await db
       .from("drive_backups")
       .update({
@@ -325,6 +365,7 @@ export async function startBackup(ev: Ev & { name: string }, t: GoogleToken) {
         access_token: access,
         token_expires_at: expires,
         refresh_token,
+        shared_at: new Date().toISOString(),
         locked_until: null,
         updated_at: new Date().toISOString(),
       })
@@ -333,6 +374,7 @@ export async function startBackup(ev: Ev & { name: string }, t: GoogleToken) {
     return;
   }
   const folder = await createFolder(access, `Tetra – ${ev.name}`.slice(0, 200));
+  await share(access, folder.id);
   const total = (await loadDriveItems(ev)).length;
   const { error } = await db.from("drive_backups").insert({
     organization_id: ev.organization_id,
@@ -342,6 +384,7 @@ export async function startBackup(ev: Ev & { name: string }, t: GoogleToken) {
     access_token: access,
     token_expires_at: expires,
     refresh_token,
+    shared_at: new Date().toISOString(),
     total,
   });
   if (error) throw error;
@@ -434,6 +477,8 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
 
   const items = await loadDriveItems(ev);
   const folders = { ...(job.folders as Record<string, string>) };
+  // Satu file per sesi untuk scan QR setelah galeri berakhir: cetakan, atau foto pertama kalau tanpa cetakan.
+  const files = { ...(job.files as Record<string, string>) };
   let done = job.done;
   const t0 = Date.now();
   try {
@@ -442,14 +487,15 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
         if (e?.name === "NoSuchKey") return null;
         throw e;
       });
-      if (stream)
-        await upload(
-          token,
-          folders[it.folder] as string,
-          it.name,
-          it.mime,
-          await new Response(stream).arrayBuffer(),
-        );
+      if (!stream) return;
+      const id = await upload(
+        token,
+        folders[it.folder] as string,
+        it.name,
+        it.mime,
+        await new Response(stream).arrayBuffer(),
+      );
+      if (it.folder === "Cetakan" || !files[it.sessionId]) files[it.sessionId] = id;
     };
     while (done < items.length && Date.now() - t0 < budgetMs) {
       // 4 file sekaligus (±4 dtk per file kalau berurutan, uji 4 Des). Subfolder dibuat dulu, berurutan.
@@ -464,7 +510,7 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
       // ponytail: file yang sukses sesudah yang gagal bisa terkirim dua kali (jarang; hanya saat galat).
       const ok = res.findIndex((r) => r.status === "rejected");
       done += ok === -1 ? batch.length : ok;
-      await save({ done, total: items.length });
+      await save({ done, total: items.length, files });
       const failed = res.find((r): r is PromiseRejectedResult => r.status === "rejected");
       if (failed) throw failed.reason;
     }

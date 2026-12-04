@@ -251,6 +251,7 @@ export type Database = {
           done: number
           error: string | null
           event_id: string
+          files: NonNullable<Json>
           folder_id: string
           folder_url: string
           folders: NonNullable<Json>
@@ -258,6 +259,7 @@ export type Database = {
           locked_until: string | null
           organization_id: string
           refresh_token: string | null
+          shared_at: string | null
           status: string
           token_expires_at: string | null
           total: number
@@ -269,6 +271,7 @@ export type Database = {
           done?: number
           error?: string | null
           event_id: string
+          files?: NonNullable<Json>
           folder_id: string
           folder_url: string
           folders?: NonNullable<Json>
@@ -276,6 +279,7 @@ export type Database = {
           locked_until?: string | null
           organization_id: string
           refresh_token?: string | null
+          shared_at?: string | null
           status?: string
           token_expires_at?: string | null
           total?: number
@@ -287,6 +291,7 @@ export type Database = {
           done?: number
           error?: string | null
           event_id?: string
+          files?: NonNullable<Json>
           folder_id?: string
           folder_url?: string
           folders?: NonNullable<Json>
@@ -294,6 +299,7 @@ export type Database = {
           locked_until?: string | null
           organization_id?: string
           refresh_token?: string | null
+          shared_at?: string | null
           status?: string
           token_expires_at?: string | null
           total?: number

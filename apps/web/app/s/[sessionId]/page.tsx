@@ -1,4 +1,4 @@
-import { ChevronRight, Images } from "lucide-react";
+import { ChevronRight, FolderOpen, Image as ImageIcon, Images } from "lucide-react";
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { GuestPromo } from "@/components/GuestPromo";
@@ -348,6 +348,49 @@ export default async function GuestPage({ params }: { params: Promise<{ sessionI
           <p className="mt-auto rounded-xl border-[1.5px] border-dashed border-ink bg-sky px-3.5 py-3 text-center text-[13px] font-semibold">
             {t.keepLink}
           </p>
+        </div>
+      </Shell>
+    );
+  }
+
+  // Galeri sudah berakhir, tapi penyelenggara menyimpannya ke Google Drive (#371): scan QR tetap sampai ke foto.
+  if (g.state === "expired" && g.drive) {
+    const pill =
+      "pressable flex h-12 items-center justify-center gap-2.5 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap no-underline";
+    return (
+      <Shell>
+        <Header event={g.event} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 px-7 text-center">
+          <span className="flex size-[72px] items-center justify-center rounded-full bg-sage">
+            <FolderOpen size={30} strokeWidth={1.75} aria-hidden />
+          </span>
+          <h2 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.025em] text-balance">
+            {t.driveTitle}
+          </h2>
+          <p className="max-w-xs text-[15px] leading-[1.55] text-pretty text-graphite-2">
+            {t.driveBody}
+          </p>
+          <div className="flex w-full max-w-xs flex-col gap-3">
+            {g.drive.fileUrl && (
+              <a
+                href={g.drive.fileUrl}
+                data-testid="drive-mine"
+                className={`${pill} bg-graphite text-[#f6f7f3]`}
+              >
+                <ImageIcon size={18} strokeWidth={2} aria-hidden />
+                {t.driveMine}
+              </a>
+            )}
+            <a
+              href={g.drive.folderUrl}
+              data-testid="drive-all"
+              className={`${pill} ${g.drive.fileUrl ? "bg-sage" : "bg-graphite text-[#f6f7f3]"}`}
+            >
+              <FolderOpen size={18} strokeWidth={2} aria-hidden />
+              {t.driveAll}
+            </a>
+          </div>
+          <HelpLink className="w-full max-w-xs" />
         </div>
       </Shell>
     );

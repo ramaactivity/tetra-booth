@@ -1,5 +1,6 @@
 import "server-only";
 import { SESSION_ID_PATTERN } from "@tetra/shared";
+import { type DriveArchive, driveArchive } from "@/lib/drive-archive";
 import type { EventBranding } from "@/lib/event-bundle";
 import { type LeadField, leadCapture } from "@/lib/leads";
 import { presignDownload, presignGet } from "@/lib/r2";
@@ -21,7 +22,13 @@ export type GuestLead = { mode: "gate" | "optional"; fields: LeadField[]; consen
 export type GuestState =
   | { state: "unknown" }
   | { state: "removed"; event: GuestEvent }
-  | { state: "expired"; event: GuestEvent; expiredAt: string }
+  | {
+      state: "expired";
+      event: GuestEvent;
+      expiredAt: string;
+      /** Penyelenggara menyimpan galeri ke Google Drive-nya (#371): tamu diarahkan ke sana. */
+      drive: DriveArchive | null;
+    }
   | {
       state: "pending";
       event: GuestEvent;
@@ -53,7 +60,7 @@ export async function loadGuest(sessionId: string, now = new Date()): Promise<Gu
   const { data: s, error } = await db
     .from("sessions")
     .select(
-      "id, organization_id, started_at, upload_status, asset_count, hidden_at, deleted_at, private_at, source, group_name, events!inner(name, event_date, guest_expires_at, client_expires_at, purged_at, lead_capture, public_gallery, branding)",
+      "id, organization_id, started_at, upload_status, asset_count, hidden_at, deleted_at, private_at, source, group_name, events!inner(id, name, event_date, guest_expires_at, client_expires_at, purged_at, lead_capture, public_gallery, branding)",
     )
     .eq("id", sessionId)
     .maybeSingle();
@@ -73,7 +80,12 @@ export async function loadGuest(sessionId: string, now = new Date()): Promise<Gu
   if (s.hidden_at || s.deleted_at) return { state: "removed", event };
   const expiresAt = e.guest_expires_at ?? e.client_expires_at;
   if (e.purged_at || (expiresAt && new Date(expiresAt) <= now))
-    return { state: "expired", event, expiredAt: e.purged_at ?? expiresAt ?? now.toISOString() };
+    return {
+      state: "expired",
+      event,
+      expiredAt: e.purged_at ?? expiresAt ?? now.toISOString(),
+      drive: await driveArchive(e.id, s.id),
+    };
 
   const cfg = leadCapture(e.lead_capture);
   const { count: leads } = cfg
