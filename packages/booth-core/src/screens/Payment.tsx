@@ -1,12 +1,12 @@
 import type { PaymentCreateResponse } from "@tetra/shared";
-import { Button } from "@tetra/ui";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 import { errText } from "../errors";
 import { mmss, rupiah } from "../format";
 import { usePlatform } from "../PlatformContext";
 import { QrCode } from "../ui";
+import { Knob, Tri, V4Button } from "../v4";
 import { PhotoboxSteps } from "./LayoutSelect";
 
 export const POLL_MS = 2000;
@@ -94,26 +94,20 @@ export function Payment({
   if (st.s === "expired" || st.s === "error") {
     const expired = st.s === "expired";
     return (
-      <main className="flex h-full w-full items-center justify-center bg-paper">
-        <div className="layered flex w-[1100px] flex-col items-center gap-8 rounded-[40px] border-[3px] border-ink bg-white p-[72px] text-center [--lb:3px] [--lx:14px]">
-          <span className="flex size-[120px] items-center justify-center rounded-[32px] border-[3px] border-dashed border-ink bg-peach text-[60px] font-extrabold">
+      <main className="grid h-full w-full place-items-center bg-canvas text-graphite">
+        <div className="flex w-[1040px] flex-col items-center rounded-[40px] bg-surface px-20 py-20 text-center shadow-soft">
+          <span className="grid size-[120px] place-items-center rounded-full bg-blush-soft text-[56px] font-semibold text-blush-deep">
             !
           </span>
-          <h1 className="text-[68px] leading-[1.1] font-extrabold tracking-[-0.035em]">
+          <h1 className="mt-10 text-[56px] leading-[1.08] font-semibold tracking-[-0.025em] text-balance">
             {expired ? t.expired : t.offline}
           </h1>
-          {expired && <p className="text-[30px] text-text-2">{t.expiredBody}</p>}
-          <div className="flex gap-8">
-            <Button
-              variant="secondary"
-              className="h-[100px] rounded-[26px] px-16 text-[32px]"
-              onClick={onCancel}
-            >
+          {expired && <p className="mt-4 text-[32px] text-graphite-2">{t.expiredBody}</p>}
+          <div className="mt-14 flex gap-5">
+            <V4Button kind="secondary" onClick={onCancel}>
               {t.cancel}
-            </Button>
-            <Button className="h-[100px] rounded-[26px] px-16 text-[32px]" onClick={create}>
-              {expired ? t.retry : t.tryAgain}
-            </Button>
+            </V4Button>
+            <V4Button onClick={create}>{expired ? t.retry : t.tryAgain}</V4Button>
           </div>
         </div>
       </main>
@@ -121,81 +115,98 @@ export function Payment({
   }
 
   return (
-    <main className="grid h-full w-full grid-cols-2 bg-paper portrait:grid-cols-1 portrait:grid-rows-[50%_1fr]">
-      <section className="flex items-center justify-center border-r-[2.5px] border-ink bg-sky portrait:border-r-0 portrait:border-b-[2.5px]">
-        <div className="layered flex w-[640px] flex-col gap-6 rounded-[36px] border-[2.5px] border-ink bg-white p-10 [--lx:14px]">
-          <div className="flex items-baseline justify-between border-b-2 border-dashed border-ink pb-6">
-            <span className="text-[40px] font-extrabold">QRIS</span>
-            <span className="text-[22px] text-text-2">{t.brand}</span>
+    <main className="relative h-full w-full bg-canvas text-graphite">
+      {/* Panel kiri (kerangka v4, sama dengan pilih frame Cermin): QR di atas kertas putih. */}
+      <section className="absolute top-10 bottom-10 left-10 grid w-[660px] place-items-center rounded-[40px] bg-sage">
+        <div className="flex w-[560px] flex-col items-center rounded-[40px] bg-surface px-10 pt-10 pb-8 shadow-float">
+          <div className="flex w-full items-baseline justify-between">
+            <span className="text-[40px] font-semibold tracking-[-0.015em]">QRIS</span>
+            <span className="text-[24px] text-graphite-2">{t.brand}</span>
           </div>
-          <div className="flex h-[480px] items-center justify-center" data-testid="qris">
+          <div className="mt-6 grid h-[480px] place-items-center" data-testid="qris">
             {bill ? (
               <QrCode url={bill.qrString} size={480} />
             ) : (
               <div className="flex flex-col items-center gap-6">
-                <div className="size-[120px] animate-spin rounded-full border-[9px] border-[#e4e2dc] border-t-ink" />
-                <span className="text-[30px] font-semibold">{t.creating}</span>
+                <div className="size-[96px] animate-spin rounded-full border-[6px] border-hairline border-t-sage-deep motion-reduce:animate-none" />
+                <span className="text-[32px] text-graphite-2">{t.creating}</span>
               </div>
             )}
           </div>
-          <p className="text-center font-mono text-[30px] font-bold">
-            {bill ? `${t.validFor} ${mmss(left)}` : " "}
+          <p className="mt-6 h-10 text-[32px] font-medium tabular-nums">
+            {bill ? `${t.validFor} ${mmss(left)}` : ""}
           </p>
         </div>
       </section>
-      <section className="flex flex-col justify-center gap-8 px-[110px] portrait:px-16">
-        <PhotoboxSteps current={request.extraPrints ? 3 : 1} />
-        <div className="overflow-hidden rounded-[28px] border-[2.5px] border-ink bg-white text-[30px]">
+
+      <section className="absolute top-14 right-10 bottom-10 left-[740px] flex flex-col">
+        <div className="flex h-[72px] shrink-0 items-center justify-between">
+          <V4Button
+            kind="secondary"
+            small
+            className={confirmCancel ? "bg-blush-soft! text-blush-deep! shadow-none!" : ""}
+            onClick={() => (confirmCancel ? onCancel() : setConfirmCancel(true))}
+          >
+            <X size={26} strokeWidth={2} />
+            {confirmCancel ? t.cancelSure : t.cancel}
+          </V4Button>
+          <PhotoboxSteps current={request.extraPrints ? 3 : 1} />
+        </div>
+
+        <h1 className="mt-12 text-[56px] leading-[1.08] font-semibold tracking-[-0.025em]">
+          {t.title}
+        </h1>
+        <div className="mt-8 rounded-[40px] bg-surface px-10 py-4 shadow-soft">
           {lines.map((l, i) => (
             <div
               key={l.label}
-              className={`flex justify-between px-8 py-6 ${i ? "border-t-2 border-dashed border-ink text-text-2" : "font-semibold"}`}
+              className={`flex justify-between py-5 text-[32px] ${i ? "border-t border-hairline text-graphite-2" : "font-medium"}`}
             >
               <span>{l.label}</span>
-              <span>{l.value}</span>
+              <span className="tabular-nums">{l.value}</span>
             </div>
           ))}
-          <div className="flex justify-between border-t-[2.5px] border-ink bg-peach px-8 py-7 text-[40px] font-extrabold">
-            <span>{t.total}</span>
-            <span data-testid="payment-total">{total === undefined ? "…" : rupiah(total)}</span>
+          <div className="flex items-baseline justify-between border-t-2 border-hairline pt-6 pb-4">
+            <span className="text-[32px] font-medium">{t.total}</span>
+            <span
+              data-testid="payment-total"
+              className="text-[56px] leading-none font-semibold tracking-[-0.025em] tabular-nums"
+            >
+              {total === undefined ? "…" : rupiah(total)}
+            </span>
           </div>
         </div>
-        <ol className="flex flex-col gap-5 text-[32px] font-medium">
+
+        <ol className="mt-10 flex flex-col gap-5 text-[32px]">
           {t.steps.map((step, i) => (
             <li key={step} className="flex items-center gap-6">
-              <span
-                className={`flex size-[64px] items-center justify-center rounded-2xl border-2 border-dashed border-ink text-[28px] font-bold ${["bg-peach", "bg-sky", "bg-mint-soft"][i]}`}
-              >
+              <span className="grid size-14 shrink-0 place-items-center rounded-full bg-press text-[24px] font-medium tabular-nums">
                 {i + 1}
               </span>
               {step}
             </li>
           ))}
         </ol>
-        <div className="flex items-center gap-8">
-          <div className="flex flex-1 items-center gap-5 text-[30px] font-bold" role="status">
+
+        <div className="mt-auto flex flex-col gap-4">
+          <div className="flex items-center gap-5 text-[32px] font-medium" role="status">
             <span className="flex gap-2">
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
                   style={{ animationDelay: `${i * 200}ms` }}
-                  className="size-4 animate-pulse rounded-full bg-ink"
+                  className="size-3.5 animate-pulse rounded-full bg-sage-deep motion-reduce:animate-none"
                 />
               ))}
             </span>
             {t.waiting}
           </div>
-          <Button
-            variant={confirmCancel ? "destructive" : "secondary"}
-            className="h-[104px] rounded-[26px] px-12 text-[30px]"
-            onClick={() => (confirmCancel ? onCancel() : setConfirmCancel(true))}
+          <p
+            className={`rounded-[28px] px-8 py-5 text-[24px] leading-snug ${confirmCancel ? "bg-blush-soft text-blush-deep" : "bg-press text-graphite-2"}`}
           >
-            {confirmCancel ? t.cancelSure : t.cancel}
-          </Button>
+            {confirmCancel ? t.cancelWarn : t.paidHelp}
+          </p>
         </div>
-        <p className="rounded-[20px] border-2 border-dashed border-ink bg-sky px-7 py-5 text-[24px] font-semibold">
-          {confirmCancel ? t.cancelWarn : t.paidHelp}
-        </p>
       </section>
     </main>
   );
@@ -209,23 +220,21 @@ export function Paid({ amount, name, seconds }: { amount: number; name: string; 
     return () => clearInterval(id);
   }, []);
   return (
-    <main className="relative flex h-full w-full items-center justify-center overflow-hidden bg-paper">
-      <div className="absolute -top-[260px] -right-[160px] size-[760px] rounded-full bg-mint-soft" />
-      <div className="layered relative flex w-[1100px] flex-col items-center gap-8 rounded-[40px] border-[3px] border-ink bg-white px-[72px] py-[80px] text-center [--lb:3px] [--lx:14px]">
-        <span className="flex size-[160px] items-center justify-center rounded-full border-[3px] border-ink bg-green text-white">
-          <Check size={90} strokeWidth={3} />
+    <main className="grid h-full w-full place-items-center bg-canvas text-graphite">
+      <div className="flex w-[1040px] flex-col items-center rounded-[40px] bg-surface px-20 py-20 text-center shadow-soft">
+        <span className="grid size-[144px] place-items-center rounded-full bg-sage text-sage-deep">
+          <Check size={72} strokeWidth={2.25} />
         </span>
-        <h1 className="text-[84px] leading-none font-extrabold tracking-[-0.045em] whitespace-nowrap">
+        <h1 className="mt-10 text-[84px] leading-none font-semibold tracking-[-0.035em] whitespace-nowrap">
           {t.success}
         </h1>
-        <p className="text-[36px] text-text-2">
+        <p className="mt-6 text-[32px] text-graphite-2 tabular-nums">
           {rupiah(amount)} · {name}
         </p>
-        <p className="flex w-full items-center justify-center gap-4 border-t-2 border-dashed border-ink pt-8 text-[32px] font-bold">
+        <Tri className="mt-10" />
+        <p className="mt-10 flex items-center justify-center gap-5 text-[32px] font-medium">
           {t.startsIn}
-          <span className="flex size-[64px] items-center justify-center rounded-full border-2 border-ink bg-butter text-[32px]">
-            {left}
-          </span>
+          <Knob left={left} total={seconds} />
         </p>
       </div>
     </main>

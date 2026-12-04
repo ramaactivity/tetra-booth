@@ -581,7 +581,7 @@ export function SessionRunner({
       {s.deadline !== null && TIMED.has(s.phase) && (
         <span
           data-testid="time-left"
-          className={`absolute top-[52px] right-[72px] z-10 rounded-full border-[2.5px] border-ink px-8 py-4 font-mono text-[30px] font-bold ${s.deadline - now <= 60_000 ? "bg-peach" : "bg-white"}`}
+          className={`absolute top-[52px] right-[72px] z-10 flex h-[72px] items-center rounded-full px-8 text-[32px] font-medium tabular-nums shadow-over ${s.deadline - now <= 60_000 ? "bg-blush-soft text-blush-deep" : "bg-surface text-graphite"}`}
         >
           {copy.photobox.timeLeft} {mmss(s.deadline - now)}
         </span>
@@ -590,7 +590,7 @@ export function SessionRunner({
         <span
           data-testid="test-badge"
           title={copy.crew.testHint}
-          className="pointer-events-none absolute right-5 bottom-5 z-20 rounded-full border-2 border-ink bg-butter px-3.5 py-1 font-mono text-base font-bold tracking-[0.08em]"
+          className="pointer-events-none absolute right-5 bottom-5 z-20 flex h-10 items-center rounded-full bg-cream px-4 text-[18px] font-semibold tracking-[0.08em] text-graphite"
         >
           {copy.crew.testBadge}
         </span>

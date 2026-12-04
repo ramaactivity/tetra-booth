@@ -115,7 +115,7 @@ export function GuestPrinter({ event }: { event: BoothEvent }) {
     <p
       role="status"
       data-testid="guest-print-chip"
-      className="absolute right-6 bottom-5 flex items-center gap-2.5 rounded-full border-2 border-ink bg-butter px-4 py-1.5 text-xl font-semibold"
+      className="absolute right-6 bottom-5 flex h-14 items-center gap-2.5 rounded-full bg-surface px-6 text-[24px] font-medium text-graphite shadow-over"
     >
       {copy.guestPrint.printing(last)}
     </p>

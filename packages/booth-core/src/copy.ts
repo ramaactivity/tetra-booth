@@ -200,6 +200,7 @@ export const copy = {
     tryAgain: "Coba lagi",
     offline: "Pembayaran belum bisa diproses, hubungi crew",
     creating: "Membuat QR…",
+    title: "Scan untuk bayar",
     brand: "Tetra Photobooth",
     validFor: "QR berlaku",
     included: "Termasuk",
