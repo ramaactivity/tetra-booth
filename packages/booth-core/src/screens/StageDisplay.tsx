@@ -54,7 +54,7 @@ export function StageDisplay({ onCrew }: { onCrew: () => void }) {
   if (st === undefined) return <Stage>{null}</Stage>;
   if (st?.state === "ok")
     return (
-      <div className="fixed inset-0 bg-paper">
+      <div className="fixed inset-0 bg-canvas">
         <iframe
           ref={frame}
           key={st.target.url}
@@ -73,20 +73,20 @@ export function StageDisplay({ onCrew }: { onCrew: () => void }) {
       <Stage>
         <main
           data-testid="display-reconnect"
-          className="relative flex h-full w-full flex-col items-center justify-center gap-8 bg-paper px-20 text-center"
+          className="relative flex h-full w-full flex-col items-center justify-center gap-8 bg-canvas px-20 text-center"
         >
           <CrewHotspot onCrew={onCrew} />
           <div className="absolute top-14 left-20">
             <Logo />
           </div>
-          <span className="size-6 animate-pulse rounded-full border-[2.5px] border-ink bg-sky [animation-duration:1.6s]" />
-          <h1 className="text-[64px] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance">
+          <span className="size-6 animate-pulse rounded-full border-2 border-hairline bg-press [animation-duration:1.6s]" />
+          <h1 className="text-[64px] leading-[1.05] font-semibold tracking-[-0.03em] text-balance">
             {t.reconnect(st.target.name)}
           </h1>
-          <p className="max-w-[1100px] text-[28px] leading-snug font-medium text-text-2">
+          <p className="max-w-[1100px] text-[28px] leading-snug font-medium text-graphite-2">
             {t.reconnectHint}
           </p>
-          <p className="absolute bottom-12 text-xl font-medium text-text-3">{t.crewHint}</p>
+          <p className="absolute bottom-12 text-xl font-medium text-graphite-2">{t.crewHint}</p>
         </main>
       </Stage>
     );
@@ -142,16 +142,16 @@ function Connect({
     <Stage>
       <main
         data-testid="display-setup"
-        className="relative grid h-full w-full grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-14 bg-paper px-20 py-16"
+        className="relative grid h-full w-full grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-14 bg-canvas px-20 py-16"
       >
         <CrewHotspot onCrew={onCrew} />
         <section className="flex min-h-0 flex-col">
           <Logo />
-          <h1 className="mt-16 text-[72px] leading-[0.95] font-extrabold tracking-[-0.04em]">
+          <h1 className="mt-16 text-[72px] leading-[0.95] font-semibold tracking-[-0.04em]">
             {t.title}
           </h1>
-          <p className="mt-6 text-[28px] leading-snug font-medium text-text-2">{t.sub}</p>
-          <p className="mt-auto text-xl font-medium text-text-3">{t.crewHint}</p>
+          <p className="mt-6 text-[28px] leading-snug font-medium text-graphite-2">{t.sub}</p>
+          <p className="mt-auto text-xl font-medium text-graphite-2">{t.crewHint}</p>
         </section>
         <Panel
           title={t.pick}
@@ -163,7 +163,7 @@ function Connect({
           className="self-start"
         >
           {list && !list.length && (
-            <p className="rounded-[18px] border-2 border-dashed border-ink bg-peach px-5 py-4 text-lg font-semibold">
+            <p className="rounded-[18px] border-2 border-hairline bg-blush-soft px-5 py-4 text-lg font-semibold">
               {t.none}
             </p>
           )}
@@ -184,21 +184,21 @@ function Connect({
           {pick && (
             <div className="flex items-end gap-4">
               <label className="flex flex-1 flex-col gap-1.5">
-                <span className="text-lg font-bold text-text-2">
+                <span className="text-lg font-bold text-graphite-2">
                   {t.code} · {pick.name}
                 </span>
                 <input
                   data-testid="display-code"
                   inputMode="numeric"
                   maxLength={4}
-                  className="h-16 w-full rounded-[14px] border-[2.5px] border-ink bg-white px-4 font-mono text-3xl tracking-[0.3em]"
+                  className="h-16 w-full rounded-[14px] border-2 border-hairline bg-surface px-4 font-mono text-3xl tracking-[0.3em]"
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
                   onKeyDown={(e) => e.key === "Enter" && code.length === 4 && void connect()}
                 />
               </label>
               <Button
-                className={`${btn} [--lx:6px]`}
+                className={`${btn}`}
                 disabled={busy || code.length !== 4}
                 onClick={() => void connect()}
               >
@@ -206,12 +206,12 @@ function Connect({
               </Button>
             </div>
           )}
-          {pick && !msg && <p className="text-lg font-medium text-text-2">{t.codeHint}</p>}
+          {pick && !msg && <p className="text-lg font-medium text-graphite-2">{t.codeHint}</p>}
           {msg && (
             <p
               role="alert"
               data-testid="display-msg"
-              className="rounded-[18px] border-2 border-ink bg-coral px-5 py-4 text-lg font-semibold"
+              className="rounded-[18px] border-2 border-hairline bg-blush px-5 py-4 text-lg font-semibold"
             >
               {msg}
             </p>

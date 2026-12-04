@@ -171,7 +171,7 @@ export function StageTv({
     <button
       type="button"
       onClick={() => open("list")}
-      className={`pressable layered flex h-[92px] items-center justify-center gap-4 rounded-[26px] border-[3px] border-ink bg-butter px-10 text-[34px] font-extrabold tracking-[-0.02em] [--lb:3px] [--lx:8px] ${cls}`}
+      className={`pressable flex h-[92px] items-center justify-center gap-4 rounded-full border-2 border-hairline bg-butter px-10 text-[34px] font-semibold tracking-[-0.02em] ${cls}`}
     >
       <Search className="size-9" strokeWidth={2.75} aria-hidden />
       {t.tvFind}
@@ -187,7 +187,7 @@ export function StageTv({
           return (
             <div
               key={path}
-              className="layered absolute rounded-[20px] border-[3px] border-ink bg-white p-3.5 [--lb:3px] [--lx:10px]"
+              className="absolute rounded-[20px] border-2 border-hairline bg-surface p-3.5"
               style={{ left: b.x, top: b.y, transform: `rotate(${ROTS[i]}deg)` }}
               {...(onPick && {
                 role: "button",
@@ -200,7 +200,7 @@ export function StageTv({
               })}
             >
               <div
-                className="overflow-hidden rounded-lg bg-neutral"
+                className="overflow-hidden rounded-lg bg-press"
                 style={{ width: b.w, height: b.h }}
               >
                 {photos[path] && (
@@ -225,20 +225,22 @@ export function StageTv({
         {"@keyframes tvMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}"}
       </style>
       <div
-        className="relative h-full overflow-hidden bg-paper"
+        className="relative h-full overflow-hidden bg-canvas"
         data-testid="stage-tv"
         onPointerDown={() => setTouchedAt(Date.now())}
       >
         {st?.test ? (
           <div className="flex h-full items-center justify-center gap-20 p-14">
             <div className="flex max-w-[900px] flex-col gap-6">
-              <p className="text-[34px] font-bold text-text-2">{st.eventName}</p>
-              <h1 className="text-[104px] leading-[0.95] font-extrabold tracking-[-0.05em]">
+              <p className="text-[34px] font-bold text-graphite-2">{st.eventName}</p>
+              <h1 className="text-[104px] leading-[0.95] font-semibold tracking-[-0.05em]">
                 {t.setup.tvTestScreen}
               </h1>
-              <p className="text-[34px] leading-[1.35] text-text-3">{t.setup.tvTestScreenSub}</p>
+              <p className="text-[34px] leading-[1.35] text-graphite-2">
+                {t.setup.tvTestScreenSub}
+              </p>
             </div>
-            <div className="rounded-[36px] border-[3px] border-ink bg-white p-7">
+            <div className="rounded-[36px] border-2 border-hairline bg-surface p-7">
               <QrCode url={st.galleryUrl ?? st.guestBaseUrl} size={440} />
             </div>
           </div>
@@ -252,26 +254,30 @@ export function StageTv({
             >
               <div className="absolute top-[84px] left-24 flex max-w-[1150px] flex-col gap-[18px]">
                 {st?.tagline && (
-                  <span className="self-start whitespace-nowrap rounded-full border-[2.5px] border-ink bg-lavender px-[22px] py-2 text-2xl font-bold">
+                  <span className="self-start whitespace-nowrap rounded-full border-2 border-hairline bg-sage-2 px-[22px] py-2 text-2xl font-bold">
                     {st.tagline}
                   </span>
                 )}
-                <span className="text-[150px] leading-[0.9] font-extrabold tracking-[-0.055em] [text-wrap:balance]">
+                <span className="text-[150px] leading-[0.9] font-semibold tracking-[-0.055em] [text-wrap:balance]">
                   {st?.eventName}
                 </span>
-                {st?.date && <span className="font-mono text-[26px] text-text-3">{st.date}</span>}
+                {st?.date && (
+                  <span className="font-mono text-[26px] text-graphite-2">{st.date}</span>
+                )}
               </div>
               <div className="absolute top-[84px] right-24 flex flex-col items-end gap-6">
                 {st?.galleryUrl && (
-                  <div className="flex items-center gap-6 rounded-[28px] border-[2.5px] border-ink bg-sky py-[18px] pr-[30px] pl-[18px]">
-                    <div className="rounded-2xl border-2 border-ink bg-white p-2.5">
+                  <div className="flex items-center gap-6 rounded-[28px] border-2 border-hairline bg-press py-[18px] pr-[30px] pl-[18px]">
+                    <div className="rounded-2xl border-2 border-hairline bg-surface p-2.5">
                       <QrCode url={st.galleryUrl} size={150} />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.02em] whitespace-pre-line">
+                      <span className="text-[30px] leading-[1.1] font-semibold tracking-[-0.02em] whitespace-pre-line">
                         {t.tvIdleQr}
                       </span>
-                      <span className="text-[22px] font-semibold text-text-3">{t.tvIdleQrSub}</span>
+                      <span className="text-[22px] font-semibold text-graphite-2">
+                        {t.tvIdleQrSub}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -291,10 +297,10 @@ export function StageTv({
                       <div
                         // biome-ignore lint/suspicious/noArrayIndexKey: deret diulang dua kali
                         key={`${r.path}-${i}`}
-                        className="layered flex-none rounded-[20px] border-[3px] border-ink bg-white px-3.5 pt-3.5 [--lb:3px] [--lx:10px]"
+                        className="flex-none rounded-[20px] border-2 border-hairline bg-surface px-3.5 pt-3.5"
                         style={{ transform: `rotate(${REEL_ROTS[i % REEL_ROTS.length]}deg)` }}
                       >
-                        <div className="h-[400px] w-[600px] overflow-hidden rounded-lg bg-neutral">
+                        <div className="h-[400px] w-[600px] overflow-hidden rounded-lg bg-press">
                           {photos[r.path] && (
                             <img
                               src={photos[r.path]}
@@ -306,13 +312,13 @@ export function StageTv({
                         </div>
                         <div className="flex h-[62px] items-center justify-between gap-4 px-1">
                           <span className="truncate text-[22px] font-bold">{r.label}</span>
-                          <span className="font-mono text-lg text-text-2">{r.time}</span>
+                          <span className="font-mono text-lg text-graphite-2">{r.time}</span>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="pt-40 pl-24 text-[44px] font-bold text-text-2">{t.tvIdle}</p>
+                  <p className="pt-40 pl-24 text-[44px] font-bold text-graphite-2">{t.tvIdle}</p>
                 )}
               </div>
             </div>
@@ -332,11 +338,11 @@ export function StageTv({
                   style={{ opacity: swap ? 0 : 1 }}
                 >
                   <div className="flex flex-col gap-3.5 pr-12">
-                    <span className="font-mono text-[28px] text-text-3">
+                    <span className="font-mono text-[28px] text-graphite-2">
                       {t.group(cur.no)} · {cur.time}
                     </span>
                     <h1
-                      className="leading-[0.95] font-extrabold tracking-[-0.05em] [text-wrap:balance]"
+                      className="leading-[0.95] font-semibold tracking-[-0.05em] [text-wrap:balance]"
                       style={{ fontSize: cur.label.length > 24 ? 92 : 104 }}
                     >
                       {cur.label}
@@ -344,34 +350,34 @@ export function StageTv({
                   </div>
                   <div className="flex min-h-0 flex-1 items-center">{mosaic(cur.shots)}</div>
                 </div>
-                <div className="flex flex-col gap-[22px] border-l-[3px] border-ink bg-white px-16 pt-16 pb-12">
-                  <div className="layered rounded-[36px] border-[3px] border-ink bg-white p-7 [--lb:3px] [--lx:14px] [--under:var(--butter)]">
+                <div className="flex flex-col gap-[22px] border-l-[3px] border-hairline bg-surface px-16 pt-16 pb-12">
+                  <div className="rounded-[36px] border-2 border-hairline bg-surface p-7">
                     <QrCode url={url(cur.id)} size={370} />
                   </div>
-                  <div className="text-[52px] leading-none font-extrabold tracking-[-0.035em]">
+                  <div className="text-[52px] leading-none font-semibold tracking-[-0.035em]">
                     {t.tvScan}
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full border-2 border-ink bg-white">
+                  <div className="h-2 overflow-hidden rounded-full border-2 border-hairline bg-surface">
                     <div
-                      className={`h-full bg-mint ${reduce ? "" : "transition-[width] duration-1000 ease-linear"}`}
+                      className={`h-full bg-sage ${reduce ? "" : "transition-[width] duration-1000 ease-linear"}`}
                       style={{ width: `${Math.round(remain * 100)}%` }}
                     />
                   </div>
                   <div className="flex-1" />
                   {!!st?.previous.length && (
                     <>
-                      <span className="text-[22px] font-bold text-text-3">{t.tvPrev}</span>
+                      <span className="text-[22px] font-bold text-graphite-2">{t.tvPrev}</span>
                       {st.previous.map((g) => (
                         <div
                           key={g.id}
-                          className="flex items-center gap-5 border-t-[2.5px] border-dashed border-ink pt-[18px]"
+                          className="flex items-center gap-5 border-t-[2.5px] border-hairline pt-[18px]"
                         >
-                          <div className="flex-none rounded-xl border-2 border-ink bg-white p-1.5">
+                          <div className="flex-none rounded-xl border-2 border-hairline bg-surface p-1.5">
                             <QrCode url={url(g.id)} size={88} />
                           </div>
                           <div className="flex min-w-0 flex-col gap-1">
-                            <span className="font-mono text-xl text-text-2">#{g.no}</span>
-                            <span className="line-clamp-2 text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em]">
+                            <span className="font-mono text-xl text-graphite-2">#{g.no}</span>
+                            <span className="line-clamp-2 text-[26px] leading-[1.15] font-semibold tracking-[-0.02em]">
                               {g.label}
                             </span>
                           </div>
@@ -389,27 +395,27 @@ export function StageTv({
         {browse && st && (
           <div
             data-testid="stage-tv-find"
-            className="absolute inset-0 z-20 flex flex-col gap-8 bg-paper px-24 pt-[72px] pb-16"
+            className="absolute inset-0 z-20 flex flex-col gap-8 bg-canvas px-24 pt-[72px] pb-16"
           >
             <div className="flex flex-none items-end gap-8">
               <div className="flex min-w-0 flex-1 flex-col gap-3">
-                <span className="font-mono text-[28px] text-text-3">
+                <span className="font-mono text-[28px] text-graphite-2">
                   {picked ? t.tvGroupAt(picked.no, picked.time) : st.eventName}
                 </span>
-                <h1 className="truncate pb-2 text-[92px] leading-[1.05] font-extrabold tracking-[-0.05em]">
+                <h1 className="truncate pb-2 text-[92px] leading-[1.05] font-semibold tracking-[-0.05em]">
                   {picked ? picked.label : t.tvFind}
                 </h1>
-                {!picked && <p className="text-[30px] text-text-3">{t.tvFindSub}</p>}
+                {!picked && <p className="text-[30px] text-graphite-2">{t.tvFindSub}</p>}
               </div>
               {!picked && st.galleryUrl && (
                 <div
                   data-testid="stage-tv-gallery-qr"
-                  className="flex flex-none items-center gap-5 rounded-[24px] border-[2.5px] border-ink bg-sky py-3 pr-6 pl-3"
+                  className="flex flex-none items-center gap-5 rounded-[24px] border-2 border-hairline bg-press py-3 pr-6 pl-3"
                 >
-                  <div className="rounded-xl border-2 border-ink bg-white p-2">
+                  <div className="rounded-xl border-2 border-hairline bg-surface p-2">
                     <QrCode url={st.galleryUrl} size={120} />
                   </div>
-                  <span className="text-[26px] leading-[1.15] font-extrabold whitespace-pre-line">
+                  <span className="text-[26px] leading-[1.15] font-semibold whitespace-pre-line">
                     {t.tvAllQr}
                   </span>
                 </div>
@@ -418,7 +424,7 @@ export function StageTv({
                 <button
                   type="button"
                   onClick={() => open("list")}
-                  className="pressable layered flex h-[92px] flex-none items-center gap-3 rounded-[26px] border-[3px] border-ink bg-white px-9 text-[30px] font-extrabold [--lb:3px] [--lx:8px]"
+                  className="pressable flex h-[92px] flex-none items-center gap-3 rounded-full border-2 border-hairline bg-surface px-9 text-[30px] font-semibold"
                 >
                   <ChevronLeft className="size-9" strokeWidth={2.75} aria-hidden />
                   {t.tvAll}
@@ -427,7 +433,7 @@ export function StageTv({
               <button
                 type="button"
                 onClick={() => setBrowse(null)}
-                className="pressable layered flex h-[92px] flex-none items-center gap-3 rounded-[26px] border-[3px] border-ink bg-white px-9 text-[30px] font-extrabold [--lb:3px] [--lx:8px]"
+                className="pressable flex h-[92px] flex-none items-center gap-3 rounded-full border-2 border-hairline bg-surface px-9 text-[30px] font-semibold"
               >
                 <X className="size-9" strokeWidth={2.75} aria-hidden />
                 {t.tvClose}
@@ -437,15 +443,15 @@ export function StageTv({
               <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_480px] gap-16">
                 <div className="flex min-h-0 flex-col justify-center gap-4">
                   {mosaic(picked.shots, setZoom)}
-                  <span className="text-[24px] font-semibold text-text-3">
+                  <span className="text-[24px] font-semibold text-graphite-2">
                     {onPrint ? t.tvZoomHintPrint : t.tvZoomHint}
                   </span>
                 </div>
                 <div className="flex flex-col items-center justify-center gap-6">
-                  <div className="layered rounded-[36px] border-[3px] border-ink bg-white p-7 [--lb:3px] [--lx:14px] [--under:var(--butter)]">
+                  <div className="rounded-[36px] border-2 border-hairline bg-surface p-7">
                     <QrCode url={url(picked.id)} size={360} />
                   </div>
-                  <p className="text-center text-[48px] leading-none font-extrabold tracking-[-0.035em]">
+                  <p className="text-center text-[48px] leading-none font-semibold tracking-[-0.035em]">
                     {t.tvScan}
                   </p>
                 </div>
@@ -457,9 +463,9 @@ export function StageTv({
                     key={g.id}
                     type="button"
                     onClick={() => open(g.id)}
-                    className="pressable layered flex flex-col gap-3 rounded-[20px] border-[3px] border-ink bg-white p-3.5 text-left [--lb:3px] [--lx:8px]"
+                    className="pressable flex flex-col gap-3 rounded-full border-2 border-hairline bg-surface p-3.5 text-left"
                   >
-                    <div className="aspect-[3/2] w-full overflow-hidden rounded-lg bg-neutral">
+                    <div className="aspect-[3/2] w-full overflow-hidden rounded-lg bg-press">
                       {g.shots[0] && photos[g.shots[0]] && (
                         <img
                           src={photos[g.shots[0]]}
@@ -469,22 +475,22 @@ export function StageTv({
                         />
                       )}
                     </div>
-                    <span className="truncate px-1 text-[28px] font-extrabold tracking-[-0.02em]">
+                    <span className="truncate px-1 text-[28px] font-semibold tracking-[-0.02em]">
                       {g.label}
                     </span>
-                    <span className="px-1 font-mono text-xl text-text-2">
+                    <span className="px-1 font-mono text-xl text-graphite-2">
                       #{g.no} · {g.time} · {g.shots.length} foto
                     </span>
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="text-[40px] font-bold text-text-2">{t.tvNone}</p>
+              <p className="text-[40px] font-bold text-graphite-2">{t.tvNone}</p>
             )}
             {zoom && photos[zoom] && (
               <div
                 data-testid="stage-tv-zoom"
-                className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-ink/85 p-12"
+                className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-graphite/85 p-12"
               >
                 <button
                   type="button"
@@ -499,12 +505,12 @@ export function StageTv({
                   src={photos[zoom]}
                   alt=""
                   style={{ filter }}
-                  className="pointer-events-none relative min-h-0 max-w-full flex-1 rounded-2xl border-[3px] border-white object-contain"
+                  className="pointer-events-none relative min-h-0 max-w-full flex-1 rounded-2xl border-2 border-white object-contain"
                 />
                 {onPrint && picked && (
                   <div
                     data-testid="stage-tv-print"
-                    className="relative flex max-w-full items-center gap-6 rounded-[28px] border-[3px] border-ink bg-white p-4 pl-6"
+                    className="relative flex max-w-full items-center gap-6 rounded-[28px] border-2 border-hairline bg-surface p-4 pl-6"
                   >
                     <div className="flex min-w-0 flex-wrap gap-2.5">
                       {(st.printDesigns ?? []).map((d) => {
@@ -516,7 +522,7 @@ export function StageTv({
                             title={d.info}
                             aria-pressed={on}
                             onClick={() => setChoice(d.id)}
-                            className={`pressable rounded-full border-[2.5px] border-ink px-5 py-2 text-[22px] font-bold ${on ? "bg-butter" : "bg-white"}`}
+                            className={`pressable rounded-full border-2 border-hairline px-5 py-2 text-[22px] font-bold ${on ? "bg-cream" : "bg-surface"}`}
                           >
                             {d.name}
                           </button>
@@ -525,7 +531,7 @@ export function StageTv({
                     </div>
                     {printState && (
                       <span
-                        className={`flex-none rounded-full border-2 border-ink px-5 py-2 text-[22px] font-bold ${printState === "done" ? "bg-mint" : printState === "failed" ? "bg-coral" : "bg-paper"}`}
+                        className={`flex-none rounded-full border-2 border-hairline px-5 py-2 text-[22px] font-bold ${printState === "done" ? "bg-sage" : printState === "failed" ? "bg-blush" : "bg-canvas"}`}
                       >
                         {t.tvPrintState[printState]}
                       </span>
@@ -534,14 +540,14 @@ export function StageTv({
                       type="button"
                       disabled={printState === "printing"}
                       onClick={() => printNow(picked.id, zoom)}
-                      className="pressable layered flex h-[76px] flex-none items-center gap-3 rounded-full border-[3px] border-ink bg-butter px-9 text-[30px] font-extrabold [--lb:3px] [--lx:6px] disabled:opacity-50"
+                      className="pressable flex h-[76px] flex-none items-center gap-3 rounded-full border-2 border-hairline bg-butter px-9 text-[30px] font-semibold disabled:opacity-50"
                     >
                       <Printer className="size-8" strokeWidth={2.75} aria-hidden />
                       {t.tvPrint}
                     </button>
                   </div>
                 )}
-                <span className="pointer-events-none relative rounded-full border-2 border-ink bg-white px-7 py-2.5 text-[26px] font-bold">
+                <span className="pointer-events-none relative rounded-full border-2 border-hairline bg-surface px-7 py-2.5 text-[26px] font-bold">
                   {t.tvZoomClose}
                 </span>
               </div>

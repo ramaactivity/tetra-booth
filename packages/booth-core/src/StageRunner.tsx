@@ -84,7 +84,7 @@ const hm = (ms: number) =>
 /** Keycap kecil (⏎ Enter, Spasi, Tab). */
 const Key = ({ children, big }: { children: ReactNode; big?: boolean }) => (
   <span
-    className={`rounded-[9px] border-2 border-b-4 border-ink bg-white px-3 py-0.5 font-mono font-medium ${big ? "text-xl" : "text-lg"}`}
+    className={`rounded-full bg-press px-3.5 py-0.5 font-medium text-graphite tabular-nums ${big ? "text-xl" : "text-lg"}`}
   >
     {children}
   </span>
@@ -667,30 +667,30 @@ export function StageRunner({
   const online = status?.online ?? true;
   const queued = status?.pendingGroups ?? 0;
   const banner: [string, string, string] | null = !cameraOk
-    ? ["bg-coral", ...(t.bannerCamera as [string, string])]
+    ? ["bg-blush", ...(t.bannerCamera as [string, string])]
     : s.paused
-      ? ["bg-peach", ...(t.bannerPaused as [string, string])]
+      ? ["bg-blush-soft", ...(t.bannerPaused as [string, string])]
       : !tvOn
-        ? ["bg-peach", ...(t.bannerTv as [string, string])]
+        ? ["bg-blush-soft", ...(t.bannerTv as [string, string])]
         : !online
           ? ["bg-sky", ...(t.bannerOffline(queued) as [string, string])]
           : null;
   const segments = [
     cameraOk
-      ? { label: t.camera, sub: model ?? "", dot: "bg-green", bg: "bg-white" }
-      : { label: t.cameraLost, sub: "", dot: "bg-coral-strong", bg: "bg-coral" },
+      ? { label: t.camera, sub: model ?? "", dot: "bg-green", bg: "bg-surface" }
+      : { label: t.cameraLost, sub: "", dot: "bg-blush-deep", bg: "bg-blush" },
     tvOn
-      ? { label: t.tv, sub: "", dot: "bg-green", bg: "bg-white", id: "tv-status" }
-      : { label: t.tvOff, sub: "", dot: "bg-butter", bg: "bg-peach", id: "tv-status" },
+      ? { label: t.tv, sub: "", dot: "bg-green", bg: "bg-surface", id: "tv-status" }
+      : { label: t.tvOff, sub: "", dot: "bg-cream", bg: "bg-blush-soft", id: "tv-status" },
     {
       label: t.upload,
       sub: queued ? t.queued(queued) : "",
-      dot: online ? "bg-mint" : "bg-butter",
-      bg: online ? "bg-white" : "bg-peach",
+      dot: online ? "bg-sage" : "bg-cream",
+      bg: online ? "bg-surface" : "bg-blush-soft",
     },
     online
-      ? { label: t.internet, sub: "", dot: "bg-green", bg: "bg-white" }
-      : { label: t.offline, sub: "", dot: "bg-butter", bg: "bg-peach" },
+      ? { label: t.internet, sub: "", dot: "bg-green", bg: "bg-surface" }
+      : { label: t.offline, sub: "", dot: "bg-cream", bg: "bg-blush-soft" },
   ];
 
   const shots = cur?.shots ?? [];
@@ -722,16 +722,16 @@ export function StageRunner({
   const designs = printChoices(stageDesigns(event));
   const histStatus = (g: StageGroup): [string, string] =>
     saves[g.id] === "failed"
-      ? [t.histFailed, "bg-coral"]
+      ? [t.histFailed, "bg-blush"]
       : saves[g.id] !== "saved"
         ? [t.histSaving, "bg-sky"]
         : status?.pending.includes(g.id)
           ? online
             ? [t.histUploading, "bg-sky"]
-            : [t.histQueued, "bg-peach"]
-          : [t.histUploaded, "bg-mint-soft"];
+            : [t.histQueued, "bg-blush-soft"]
+          : [t.histUploaded, "bg-sage"];
   const big =
-    "pressable layered flex h-24 items-center gap-5 rounded-3xl border-[3px] border-ink px-8 text-[30px] font-extrabold tracking-[-0.02em] whitespace-nowrap [--lb:3px] [--lx:8px]";
+    "pressable flex h-24 items-center gap-5 rounded-full px-9 text-[30px] font-semibold tracking-[-0.02em] whitespace-nowrap shadow-[inset_0_0_0_2px_var(--hairline)]";
 
   // Tombol Cetak per foto: rombongan aktif & Riwayat, status dari `prints` yang sama.
   const printBtn = (g: StageGroup | null | undefined, sh: StageShot, size: string) => {
@@ -741,7 +741,7 @@ export function StageRunner({
         type="button"
         disabled={pr?.st === "printing"}
         onClick={() => g && void printShot(g, sh)}
-        className={`pressable flex items-center justify-center gap-1 whitespace-nowrap rounded-[11px] border-[1.5px] border-ink font-bold ${size} ${pr?.st === "failed" ? "bg-coral" : pr?.st === "done" ? "bg-mint-soft" : pr?.st === "printing" ? "bg-peach" : "bg-white"}`}
+        className={`pressable flex items-center justify-center gap-1 whitespace-nowrap rounded-[11px] border-[1.5px] border-hairline font-bold ${size} ${pr?.st === "failed" ? "bg-blush" : pr?.st === "done" ? "bg-sage" : pr?.st === "printing" ? "bg-blush-soft" : "bg-surface"}`}
       >
         {pr?.st === "printing"
           ? t.printing
@@ -759,10 +759,10 @@ export function StageRunner({
     return (
       <div
         key={sh.path}
-        className={`flex min-h-0 flex-col rounded-[18px] border-[2.5px] border-ink bg-white ${large ? "layered p-3 pb-0 [--lb:2.5px] [--lx:6px] [--under:#fff]" : "p-2.5 pb-0"}`}
+        className={`flex min-h-0 flex-col rounded-[18px] border-2 border-hairline bg-surface ${large ? "p-3 pb-0" : "p-2.5 pb-0"}`}
       >
         <div
-          className={`min-h-0 flex-1 overflow-hidden bg-neutral ${large ? "rounded-lg" : "rounded-[7px]"}`}
+          className={`min-h-0 flex-1 overflow-hidden bg-press ${large ? "rounded-lg" : "rounded-[7px]"}`}
         >
           {thumbs[sh.path] && (
             <img
@@ -777,7 +777,7 @@ export function StageRunner({
           className={`flex flex-none items-center justify-between gap-2 ${large ? "h-[60px]" : "h-[54px]"}`}
         >
           <span
-            className={`whitespace-nowrap font-mono text-text-2 ${large ? "text-sm" : "text-[13px]"}`}
+            className={`whitespace-nowrap font-mono text-graphite-2 ${large ? "text-sm" : "text-[13px]"}`}
           >
             {hms(sh.at)}
             {large && ` · ${t.latest}`}
@@ -792,36 +792,36 @@ export function StageRunner({
     <div className="relative flex h-full flex-col gap-6 px-10 py-8" data-testid="stage-runner">
       <header className="flex h-16 flex-none items-center gap-5">
         <div className="flex flex-none items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-xl border-[2.5px] border-ink bg-mint text-[22px] font-extrabold">
+          <span className="flex size-11 items-center justify-center rounded-xl border-2 border-hairline bg-sage text-[22px] font-semibold">
             T
           </span>
-          <span className="text-2xl font-extrabold tracking-[-0.02em]">tetra</span>
+          <span className="text-2xl font-semibold tracking-[-0.02em]">tetra</span>
         </div>
-        <span className="flex-none whitespace-nowrap rounded-full border-2 border-ink bg-lavender px-4 py-1.5 text-lg font-bold">
+        <span className="flex-none whitespace-nowrap rounded-full border-2 border-hairline bg-sage-2 px-4 py-1.5 text-lg font-bold">
           Photo Stage
         </span>
         <div className="ml-2 flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-xl font-extrabold tracking-[-0.01em]">{event.name}</span>
-          <span className="font-mono text-sm text-text-2">
+          <span className="truncate text-xl font-semibold tracking-[-0.01em]">{event.name}</span>
+          <span className="font-mono text-sm text-graphite-2">
             {event.date}
             {!!list.length && ` · ${list.length - next.length}/${list.length} grup`}
             {status?.lanUrls?.[0] && ` · ${t.lan(status.lanUrls[0])}`}
           </span>
         </div>
         <div className="flex-1" />
-        <div className="flex h-[52px] flex-none items-center overflow-hidden rounded-full border-2 border-ink bg-white">
+        <div className="flex h-[52px] flex-none items-center overflow-hidden rounded-full border-2 border-hairline bg-surface">
           {segments.map((x, i) => (
             <div
               key={x.label}
               data-testid={x.id}
-              className={`flex h-full items-center gap-2.5 whitespace-nowrap px-[18px] text-[17px] font-bold ${x.bg} ${i ? "border-l-[1.5px] border-ink" : ""}`}
+              className={`flex h-full items-center gap-2.5 whitespace-nowrap px-[18px] text-[17px] font-bold ${x.bg} ${i ? "border-l-[1.5px] border-hairline" : ""}`}
             >
               <span
-                className={`size-3 flex-none rounded-full border-[1.5px] border-ink ${x.dot}`}
+                className={`size-3 flex-none rounded-full border-[1.5px] border-hairline ${x.dot}`}
               />
               {x.label}
               {x.sub && (
-                <span className="font-mono text-[15px] font-medium text-text-3">{x.sub}</span>
+                <span className="font-mono text-[15px] font-medium text-graphite-2">{x.sub}</span>
               )}
             </div>
           ))}
@@ -829,14 +829,14 @@ export function StageRunner({
         <button
           type="button"
           onClick={() => setColorOpen(true)}
-          className="pressable h-[52px] flex-none rounded-[14px] border-2 border-ink bg-white px-[22px] text-lg font-bold"
+          className="pressable h-[52px] flex-none rounded-full border-2 border-hairline bg-surface px-[22px] text-lg font-bold"
         >
           {t.color}
         </button>
         <button
           type="button"
           onClick={() => setHelperOpen(true)}
-          className="pressable h-[52px] flex-none rounded-[14px] border-2 border-ink bg-white px-[22px] text-lg font-bold"
+          className="pressable h-[52px] flex-none rounded-full border-2 border-hairline bg-surface px-[22px] text-lg font-bold"
         >
           {t.helper.button}
         </button>
@@ -846,14 +846,14 @@ export function StageRunner({
             setReopened(true);
             setSetupOpen(true);
           }}
-          className="pressable h-[52px] flex-none rounded-[14px] border-2 border-ink bg-white px-[22px] text-lg font-bold"
+          className="pressable h-[52px] flex-none rounded-full border-2 border-hairline bg-surface px-[22px] text-lg font-bold"
         >
           {t.setupOpen}
         </button>
         <button
           type="button"
           onClick={onCrew}
-          className="pressable h-[52px] flex-none rounded-[14px] border-2 border-ink bg-white px-[22px] text-lg font-bold"
+          className="pressable h-[52px] flex-none rounded-full border-2 border-hairline bg-surface px-[22px] text-lg font-bold"
         >
           {t.crew}
         </button>
@@ -862,13 +862,13 @@ export function StageRunner({
       {banner && (
         <div
           role="status"
-          className={`-mt-1.5 flex min-h-[60px] flex-none items-center gap-3.5 rounded-[18px] border-[2.5px] border-ink px-6 py-2.5 text-[19px] font-bold ${banner[0]}`}
+          className={`-mt-1.5 flex min-h-[60px] flex-none items-center gap-3.5 rounded-[18px] border-2 border-hairline px-6 py-2.5 text-[19px] font-bold ${banner[0]}`}
         >
           <span>{banner[1]}</span>
-          <span className="font-medium text-text-3">{banner[2]}</span>
+          <span className="font-medium text-graphite-2">{banner[2]}</span>
           <span className="flex-1" />
           {s.paused && cameraOk && (
-            <span className="flex items-center gap-2.5 whitespace-nowrap font-medium text-text-3">
+            <span className="flex items-center gap-2.5 whitespace-nowrap font-medium text-graphite-2">
               {t.press}
               <Key>Spasi</Key>
               {t.toResume}
@@ -878,19 +878,19 @@ export function StageRunner({
       )}
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_452px] gap-8">
-        <section className="layered flex min-h-0 flex-col gap-6 rounded-[36px] border-[3px] border-ink bg-white px-10 pt-8 pb-7 [--lb:3px] [--lx:12px] [--under:var(--mint)]">
+        <section className="flex min-h-0 flex-col gap-6 rounded-[36px] border-2 border-hairline bg-surface px-10 pt-8 pb-7">
           <div className="flex flex-none items-end gap-7">
             <div className="flex flex-none flex-col gap-1">
-              <span className="font-mono text-base tracking-[0.06em] text-text-2">
+              <span className="font-mono text-base tracking-[0.06em] text-graphite-2">
                 {t.groupCaps}
               </span>
-              <span className="text-[84px] leading-[0.85] font-extrabold tracking-[-0.05em]">
+              <span className="text-[84px] leading-[0.85] font-semibold tracking-[-0.05em]">
                 #{cur?.no ?? s.nextNo}
               </span>
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-3 text-base font-bold text-text-2">
+                <span className="flex items-center gap-3 text-base font-bold text-graphite-2">
                   {t.nameLabel}
                   <span className="flex items-center gap-2 text-[15px] font-normal text-muted">
                     <Key>N</Key>
@@ -920,7 +920,7 @@ export function StageRunner({
                 onKeyDown={(e) =>
                   (e.key === "Enter" || e.key === "Escape") && e.currentTarget.blur()
                 }
-                className="h-[76px] w-full rounded-[20px] border-[2.5px] border-ink bg-white px-6 text-[34px] font-extrabold tracking-[-0.02em] outline-none placeholder:text-muted focus:shadow-[0_0_0_4px_var(--mint)]"
+                className="h-[76px] w-full rounded-[20px] border-2 border-hairline bg-surface px-6 text-[34px] font-semibold tracking-[-0.02em] outline-none placeholder:text-muted focus:shadow-[0_0_0_4px_var(--mint)]"
               />
             </div>
           </div>
@@ -932,12 +932,12 @@ export function StageRunner({
                 {rest.map((sh) => photo(sh, false))}
                 {rest.length < 4 && (
                   <div
-                    className={`flex flex-col items-center justify-center gap-1.5 rounded-[18px] border-2 border-dashed p-4 text-center ${!cameraOk ? "border-ink bg-coral" : s.paused ? "border-ink bg-peach" : "border-muted bg-white"}`}
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-[18px] border-2 p-4 text-center ${!cameraOk ? "border-hairline bg-blush" : s.paused ? "border-hairline bg-blush-soft" : "border-muted bg-surface"}`}
                   >
                     <span className="text-base font-bold">
                       {!cameraOk ? t.cameraLost : s.paused ? t.slotPaused : t.slotTitle}
                     </span>
-                    <span className="text-sm leading-[1.4] text-text-3">
+                    <span className="text-sm leading-[1.4] text-graphite-2">
                       {!cameraOk ? t.slotCameraSub : s.paused ? t.slotPausedSub : t.slotSub}
                     </span>
                   </div>
@@ -946,12 +946,12 @@ export function StageRunner({
             </div>
           ) : (
             <div
-              className={`flex min-h-0 flex-1 flex-col items-center justify-center gap-3 rounded-3xl border-[2.5px] border-dashed border-ink text-center ${!cameraOk ? "bg-coral" : s.paused ? "bg-peach" : "bg-white"}`}
+              className={`flex min-h-0 flex-1 flex-col items-center justify-center gap-3 rounded-3xl border-2 border-hairline text-center ${!cameraOk ? "bg-blush" : s.paused ? "bg-blush-soft" : "bg-surface"}`}
             >
-              <span className="text-[34px] font-extrabold tracking-[-0.02em]">
+              <span className="text-[34px] font-semibold tracking-[-0.02em]">
                 {!cameraOk ? t.cameraLost : s.paused ? t.slotPaused : t.emptyTitle}
               </span>
-              <span className="text-[19px] text-text-3">
+              <span className="text-[19px] text-graphite-2">
                 {!cameraOk ? t.emptyCameraSub : s.paused ? t.emptyPausedSub : t.emptySub}
               </span>
             </div>
@@ -960,17 +960,17 @@ export function StageRunner({
           {s.loose.length ? (
             <div
               data-testid="stage-loose"
-              className="flex flex-none items-center gap-4 rounded-[20px] border-[2.5px] border-ink bg-peach py-3 pr-3.5 pl-5"
+              className="flex flex-none items-center gap-4 rounded-[20px] border-2 border-hairline bg-blush-soft py-3 pr-3.5 pl-5"
             >
               <div className="flex flex-none flex-col gap-0.5">
-                <span className="text-lg font-extrabold">{t.looseTitle}</span>
-                <span className="text-sm text-text-3">{t.looseSub(s.loose.length)}</span>
+                <span className="text-lg font-semibold">{t.looseTitle}</span>
+                <span className="text-sm text-graphite-2">{t.looseSub(s.loose.length)}</span>
               </div>
               <div className="flex min-w-0 flex-1 gap-2 overflow-hidden">
                 {s.loose.map((sh) => (
                   <div
                     key={sh.path}
-                    className="h-14 w-[84px] flex-none overflow-hidden rounded-lg border-[1.5px] border-ink bg-neutral"
+                    className="h-14 w-[84px] flex-none overflow-hidden rounded-lg border-[1.5px] border-hairline bg-press"
                   >
                     {thumbs[sh.path] && (
                       <img
@@ -988,7 +988,7 @@ export function StageRunner({
                 onClick={() =>
                   dispatch({ type: "ASSIGN_LOOSE", id: newSessionId(), now: Date.now() })
                 }
-                className="pressable h-12 whitespace-nowrap rounded-[13px] border-2 border-ink bg-white px-4 text-base font-bold"
+                className="pressable h-12 whitespace-nowrap rounded-full border-2 border-hairline bg-surface px-4 text-base font-bold"
               >
                 {t.looseToActive(cur?.no ?? s.nextNo)}
               </button>
@@ -997,7 +997,7 @@ export function StageRunner({
                 onClick={() =>
                   dispatch({ type: "LOOSE_TO_NEW", id: newSessionId(), now: Date.now() })
                 }
-                className="pressable h-12 whitespace-nowrap rounded-[13px] border-2 border-ink bg-white px-4 text-base font-bold"
+                className="pressable h-12 whitespace-nowrap rounded-full border-2 border-hairline bg-surface px-4 text-base font-bold"
               >
                 {t.looseToNew}
               </button>
@@ -1007,36 +1007,40 @@ export function StageRunner({
                   dispatch({ type: "DROP_LOOSE" });
                   say(t.looseHidden);
                 }}
-                className="h-12 whitespace-nowrap rounded-[13px] border-[1.5px] border-dashed border-ink px-3.5 text-base font-bold"
+                className="h-12 whitespace-nowrap rounded-[13px] border-[1.5px] border-hairline px-3.5 text-base font-bold"
               >
                 {t.looseHide}
               </button>
             </div>
           ) : (
-            <div className="flex flex-none items-center gap-[18px] whitespace-nowrap border-t-2 border-dashed border-ink pt-[18px]">
+            <div className="flex flex-none items-center gap-[18px] whitespace-nowrap border-t-2 border-hairline pt-[18px]">
               <span className="text-[17px] font-bold">{t.photos(n)}</span>
               <span className="text-muted">·</span>
-              <span className="text-[17px] text-text-3">{n ? t.lastShot(elapsed) : t.noShot}</span>
-              <div className="mx-1.5 h-2.5 flex-1 overflow-hidden rounded-full border-[1.5px] border-ink bg-white">
-                <div className="h-full bg-mint" style={{ width: `${autoPct}%` }} />
+              <span className="text-[17px] text-graphite-2">
+                {n ? t.lastShot(elapsed) : t.noShot}
+              </span>
+              <div className="mx-1.5 h-2.5 flex-1 overflow-hidden rounded-full border-[1.5px] border-hairline bg-surface">
+                <div className="h-full bg-sage" style={{ width: `${autoPct}%` }} />
               </div>
-              <span className="text-base text-text-2">{autoText}</span>
+              <span className="text-base text-graphite-2">{autoText}</span>
             </div>
           )}
         </section>
 
         <aside className="flex min-h-0 flex-col gap-5">
           {qrGroup && (
-            <div className="flex flex-none items-center gap-4 rounded-[28px] border-[2.5px] border-ink bg-white p-3.5">
-              <div className="flex-none rounded-[14px] border-2 border-ink bg-white p-1.5">
+            <div className="flex flex-none items-center gap-4 rounded-[28px] border-2 border-hairline bg-surface p-3.5">
+              <div className="flex-none rounded-[14px] border-2 border-hairline bg-surface p-1.5">
                 <QrCode url={`${guestBaseUrl}/s/${qrGroup.id}`} size={110} />
               </div>
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-[15px] font-bold text-text-2">{t.qrTitle(qrGroup.no)}</span>
-                <span className="line-clamp-2 text-[19px] leading-[1.2] font-extrabold tracking-[-0.02em]">
+                <span className="text-[15px] font-bold text-graphite-2">
+                  {t.qrTitle(qrGroup.no)}
+                </span>
+                <span className="line-clamp-2 text-[19px] leading-[1.2] font-semibold tracking-[-0.02em]">
                   {groupLabel(qrGroup)}
                 </span>
-                <span className="text-sm leading-[1.35] text-text-3">
+                <span className="text-sm leading-[1.35] text-graphite-2">
                   {tvOn ? t.qrNote : t.qrNoteNoTv}
                 </span>
               </div>
@@ -1046,17 +1050,17 @@ export function StageRunner({
           {!!list.length && (
             <div
               data-testid="stage-next"
-              className="flex flex-none flex-col gap-2.5 rounded-[28px] border-[2.5px] border-ink bg-white px-[22px] py-[18px]"
+              className="flex flex-none flex-col gap-2.5 rounded-[28px] border-2 border-hairline bg-surface px-[22px] py-[18px]"
             >
               <div className="flex items-baseline justify-between">
-                <span className="text-xl font-extrabold tracking-[-0.02em]">{t.nextTitle}</span>
-                <span className="font-mono text-[15px] text-text-3">
+                <span className="text-xl font-semibold tracking-[-0.02em]">{t.nextTitle}</span>
+                <span className="font-mono text-[15px] text-graphite-2">
                   {list.length - next.length}/{list.length}
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full border-[1.5px] border-ink bg-white">
+              <div className="h-2 overflow-hidden rounded-full border-[1.5px] border-hairline bg-surface">
                 <div
-                  className="h-full bg-mint"
+                  className="h-full bg-sage"
                   style={{ width: `${((list.length - next.length) / list.length) * 100}%` }}
                 />
               </div>
@@ -1066,11 +1070,11 @@ export function StageRunner({
                     key={g}
                     type="button"
                     onClick={() => pickName(g)}
-                    className="flex h-9 items-center gap-3 rounded-lg border-b-[1.5px] border-dashed border-line-soft px-1.5 text-left text-[17px] font-semibold hover:bg-paper"
+                    className="flex h-9 items-center gap-3 rounded-lg border-b-[1.5px] border-hairline px-1.5 text-left text-[17px] font-semibold hover:bg-canvas"
                   >
                     <span className="w-[18px] font-mono text-[13px] text-muted">{i + 1}</span>
                     <span className="flex-1 truncate">{g}</span>
-                    {i === 0 && <span className="font-mono text-xs text-text-2">Tab</span>}
+                    {i === 0 && <span className="font-mono text-xs text-graphite-2">Tab</span>}
                   </button>
                 ))}
               </div>
@@ -1080,9 +1084,9 @@ export function StageRunner({
             </div>
           )}
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[28px] border-[2.5px] border-ink bg-white px-[22px] py-4">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[28px] border-2 border-hairline bg-surface px-[22px] py-4">
             <div className="mb-1 flex flex-none items-center justify-between gap-3">
-              <span className="text-xl font-extrabold tracking-[-0.02em]">{t.history}</span>
+              <span className="text-xl font-semibold tracking-[-0.02em]">{t.history}</span>
               {/* Desain cetak = pilihan wizard langkah Cetak (per event); dipakai semua tombol Cetak di layar ini. */}
               <button
                 type="button"
@@ -1090,7 +1094,7 @@ export function StageRunner({
                 title={t.printDesign}
                 aria-expanded={designOpen}
                 onClick={() => setDesignOpen((x) => !x)}
-                className="pressable flex h-9 min-w-0 items-center gap-1.5 rounded-full border-2 border-ink bg-butter px-3.5 text-sm font-bold"
+                className="pressable flex h-9 min-w-0 items-center gap-1.5 rounded-full border-2 border-hairline bg-butter px-3.5 text-sm font-bold"
               >
                 <Printer className="size-4 flex-none" strokeWidth={2.5} aria-hidden />
                 <span className="truncate">
@@ -1107,9 +1111,9 @@ export function StageRunner({
             {designOpen && (
               <fieldset
                 aria-label={t.printDesign}
-                className="mb-2 flex flex-none flex-wrap gap-1.5 rounded-2xl border-[1.5px] border-dashed border-ink bg-paper p-2"
+                className="mb-2 flex flex-none flex-wrap gap-1.5 rounded-2xl border-[1.5px] border-hairline bg-canvas p-2"
               >
-                <span className="w-full px-1 text-[13px] font-bold text-text-2">
+                <span className="w-full px-1 text-[13px] font-bold text-graphite-2">
                   {t.printDesign}
                 </span>
                 {designs.map(([id, name, info]) => (
@@ -1122,7 +1126,7 @@ export function StageRunner({
                       setPrintChoice(id);
                       setDesignOpen(false);
                     }}
-                    className={`pressable h-8 rounded-full border-[1.5px] border-ink px-3 text-[13px] font-bold ${id === printChoice ? "bg-butter" : "bg-white"}`}
+                    className={`pressable h-8 rounded-full border-[1.5px] border-hairline px-3 text-[13px] font-bold ${id === printChoice ? "bg-cream" : "bg-surface"}`}
                   >
                     {name}
                   </button>
@@ -1132,7 +1136,7 @@ export function StageRunner({
             {!!closed.length && (
               <div className="relative mb-1 flex-none">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-2"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-graphite-2"
                   strokeWidth={2.5}
                   aria-hidden
                 />
@@ -1152,7 +1156,7 @@ export function StageRunner({
                     setHistQ("");
                     e.currentTarget.blur();
                   }}
-                  className="h-10 w-full rounded-xl border-2 border-ink bg-white pr-10 pl-9 text-base font-bold outline-none placeholder:font-medium placeholder:text-muted focus:shadow-[0_0_0_3px_var(--mint-soft)] [&::-webkit-search-cancel-button]:hidden"
+                  className="h-10 w-full rounded-xl border-2 border-hairline bg-surface pr-10 pl-9 text-base font-bold outline-none placeholder:font-medium placeholder:text-muted focus:shadow-[0_0_0_3px_var(--mint-soft)] [&::-webkit-search-cancel-button]:hidden"
                 />
                 <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border-[1.5px] border-muted px-1.5 font-mono text-xs text-muted">
                   /
@@ -1160,7 +1164,7 @@ export function StageRunner({
               </div>
             )}
             {q && !histRows.length && (
-              <span data-testid="stage-history-none" className="py-2 text-sm text-text-3">
+              <span data-testid="stage-history-none" className="py-2 text-sm text-graphite-2">
                 {t.histNone(histQ.trim())}
               </span>
             )}
@@ -1173,12 +1177,12 @@ export function StageRunner({
               const hiddenN = g.hidden?.length ?? 0;
               const into = closed[closed.indexOf(g) + 1];
               const selHidden = sel.length > 0 && sel.every((i) => g.hidden?.includes(i));
-              const act = `h-8 flex-1 whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-white text-[13px] font-bold ${sel.length ? "" : "opacity-45"}`;
+              const act = `h-8 flex-1 whitespace-nowrap rounded-full bg-surface text-[13px] font-semibold shadow-[inset_0_0_0_1.5px_var(--hairline)] ${sel.length ? "" : "opacity-45"}`;
               return (
                 <div
                   key={g.id}
                   data-testid="stage-history-row"
-                  className="flex flex-none flex-col border-b-[1.5px] border-dashed border-line-soft"
+                  className="flex flex-none flex-col border-b-[1.5px] border-hairline"
                 >
                   <button
                     type="button"
@@ -1188,7 +1192,7 @@ export function StageRunner({
                     }}
                     className="flex h-[52px] items-center gap-3.5 text-left"
                   >
-                    <span className="h-[38px] w-[57px] flex-none overflow-hidden rounded-[7px] border-[1.5px] border-ink bg-neutral">
+                    <span className="h-[38px] w-[57px] flex-none overflow-hidden rounded-[7px] border-[1.5px] border-hairline bg-press">
                       {last && thumbs[last.path] && (
                         <img
                           src={thumbs[last.path]}
@@ -1200,13 +1204,13 @@ export function StageRunner({
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-base font-bold">{groupLabel(g)}</span>
-                      <span className="truncate font-mono text-[13px] text-text-2">
+                      <span className="truncate font-mono text-[13px] text-graphite-2">
                         #{groupNo(g)} · {t.histCount(g.shots.length - hiddenN, hiddenN)} ·{" "}
                         {hm(g.startedAt)}
                       </span>
                     </span>
                     <span
-                      className={`flex-none whitespace-nowrap rounded-full border-[1.5px] border-ink px-2.5 py-[3px] text-[13px] font-bold ${bg}`}
+                      className={`flex-none whitespace-nowrap rounded-full border-[1.5px] border-hairline px-2.5 py-[3px] text-[13px] font-bold ${bg}`}
                     >
                       {label}
                     </span>
@@ -1222,7 +1226,7 @@ export function StageRunner({
                           e.target.value !== (g.name ?? "") && rename(g, e.target.value)
                         }
                         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                        className="h-9 rounded-xl border-2 border-ink bg-white px-3 text-base font-bold shadow-[0_0_0_3px_var(--mint-soft)] outline-none"
+                        className="h-9 rounded-xl border-2 border-hairline bg-surface px-3 text-base font-bold shadow-[0_0_0_3px_var(--mint-soft)] outline-none"
                       />
                       <div className="grid grid-cols-3 gap-2">
                         {g.shots.map((sh, i) => {
@@ -1238,7 +1242,7 @@ export function StageRunner({
                                 onClick={() =>
                                   setSel((x) => (on ? x.filter((k) => k !== idx) : [...x, idx]))
                                 }
-                                className={`relative aspect-[3/2] w-full overflow-hidden rounded-lg bg-neutral ${on ? "border-2 border-ink shadow-[0_0_0_3px_var(--mint)]" : "border-[1.5px] border-ink"}`}
+                                className={`relative aspect-[3/2] w-full overflow-hidden rounded-lg bg-press ${on ? "border-2 border-hairline shadow-[0_0_0_3px_var(--mint)]" : "border-[1.5px] border-hairline"}`}
                               >
                                 {thumbs[sh.path] && (
                                   <img
@@ -1259,7 +1263,7 @@ export function StageRunner({
                           );
                         })}
                       </div>
-                      <span className="text-xs leading-[1.3] text-text-2">
+                      <span className="text-xs leading-[1.3] text-graphite-2">
                         {sel.length ? t.histPicked(sel.length) : t.histPick}
                       </span>
                       <div className="flex gap-1.5">
@@ -1267,7 +1271,7 @@ export function StageRunner({
                           type="button"
                           disabled={!into}
                           onClick={() => into && mergePhotos(g, into)}
-                          className="h-8 flex-1 whitespace-nowrap rounded-[10px] border-[1.5px] border-ink bg-white text-[13px] font-bold disabled:opacity-45"
+                          className="h-8 flex-1 whitespace-nowrap rounded-[10px] border-[1.5px] border-hairline bg-surface text-[13px] font-bold disabled:opacity-45"
                         >
                           {into ? t.mergeInto(groupNo(into)) : t.merge}
                         </button>
@@ -1277,7 +1281,7 @@ export function StageRunner({
                         <button
                           type="button"
                           onClick={() => hidePhotos(g)}
-                          className={`${act} flex-[1.3] border-dashed`}
+                          className={`${act} flex-[1.3]`}
                         >
                           {selHidden ? t.showPhotos : t.hidePhotos}
                         </button>
@@ -1298,7 +1302,7 @@ export function StageRunner({
         <button
           type="button"
           onClick={newGroup}
-          className={`${big} bg-butter [--under:var(--paper)]`}
+          className={`${big} bg-graphite text-[#f6f7f3] shadow-none`}
         >
           {t.newGroup}
           <Key big>⏎ Enter</Key>
@@ -1306,7 +1310,7 @@ export function StageRunner({
         <button
           type="button"
           onClick={togglePause}
-          className={`${big} px-[30px] text-[28px] [--under:var(--paper)] ${s.paused ? "bg-mint" : "bg-white"}`}
+          className={`${big} px-[30px] text-[28px] ${s.paused ? "bg-sage" : "bg-surface"}`}
         >
           {s.paused ? t.resume : t.pause}
           <Key>Spasi</Key>
@@ -1317,7 +1321,7 @@ export function StageRunner({
               type="button"
               disabled={shooting || count !== null}
               onClick={shootCounted}
-              className={`${big} px-[30px] text-[28px] [--under:var(--paper)] bg-white disabled:opacity-60`}
+              className={`${big} px-[30px] text-[28px] bg-surface disabled:opacity-60`}
             >
               <Camera className="size-8" strokeWidth={2.5} aria-hidden />
               {shooting ? t.shooting : t.shoot}
@@ -1328,23 +1332,23 @@ export function StageRunner({
               data-testid="stage-countdown"
               onClick={nextCountdown}
               title={t.countdownHint}
-              className={`pressable h-16 whitespace-nowrap rounded-full border-[2.5px] border-ink px-5 text-xl font-bold ${countdown ? "bg-lavender" : "bg-white"}`}
+              className={`pressable h-16 whitespace-nowrap rounded-full border-2 border-hairline px-5 text-xl font-bold ${countdown ? "bg-sage-2" : "bg-surface"}`}
             >
               {countdown ? t.countdownSec(countdown) : t.countdownOff}
             </button>
           </>
         )}
         <div className="flex-1" />
-        <span className="whitespace-nowrap text-lg font-bold text-text-3">{t.auto}</span>
+        <span className="whitespace-nowrap text-lg font-bold text-graphite-2">{t.auto}</span>
         <div
-          className={`flex h-16 items-center overflow-hidden rounded-[18px] border-[2.5px] border-ink ${autoOn ? "bg-white" : "bg-neutral"}`}
+          className={`flex h-16 items-center overflow-hidden rounded-[18px] border-2 border-hairline ${autoOn ? "bg-surface" : "bg-press"}`}
         >
           <button
             type="button"
             aria-label="Kurangi"
             disabled={!autoOn || (s.gapSec ?? 0) <= STAGE_GAP.min}
             onClick={() => setGap(Math.max(STAGE_GAP.min, (s.gapSec ?? STAGE_GAP.default) - 15))}
-            className="h-full w-16 border-r-2 border-ink text-[26px] font-bold disabled:opacity-40"
+            className="h-full w-16 border-r-2 border-hairline text-[26px] font-bold disabled:opacity-40"
           >
             −
           </button>
@@ -1358,7 +1362,7 @@ export function StageRunner({
             aria-label="Tambah"
             disabled={!autoOn || (s.gapSec ?? 0) >= STAGE_GAP.max}
             onClick={() => setGap(Math.min(STAGE_GAP.max, (s.gapSec ?? STAGE_GAP.default) + 15))}
-            className="h-full w-16 border-l-2 border-ink text-[26px] font-bold disabled:opacity-40"
+            className="h-full w-16 border-l-2 border-hairline text-[26px] font-bold disabled:opacity-40"
           >
             +
           </button>
@@ -1368,13 +1372,13 @@ export function StageRunner({
           role="switch"
           aria-checked={autoOn}
           onClick={() => setGap(autoOn ? null : STAGE_GAP.default)}
-          className={`flex h-16 items-center gap-3 whitespace-nowrap rounded-[18px] border-[2.5px] border-ink px-[18px] text-lg font-bold ${autoOn ? "bg-mint-soft" : "bg-white"}`}
+          className={`flex h-16 items-center gap-3 whitespace-nowrap rounded-[18px] border-2 border-hairline px-[18px] text-lg font-bold ${autoOn ? "bg-sage" : "bg-surface"}`}
         >
           <span
-            className={`relative h-[30px] w-[52px] flex-none rounded-full border-2 border-ink ${autoOn ? "bg-mint" : "bg-neutral"}`}
+            className={`relative h-[30px] w-[52px] flex-none rounded-full border-2 border-hairline ${autoOn ? "bg-sage" : "bg-press"}`}
           >
             <span
-              className={`absolute top-0.5 size-[22px] rounded-full border-2 border-ink bg-white transition-[left] duration-150 motion-reduce:transition-none ${autoOn ? "left-6" : "left-0.5"}`}
+              className={`absolute top-0.5 size-[22px] rounded-full border-2 border-hairline bg-surface transition-[left] duration-150 motion-reduce:transition-none ${autoOn ? "left-6" : "left-0.5"}`}
             />
           </span>
           {autoOn ? t.autoOn : t.autoOff}
@@ -1384,7 +1388,7 @@ export function StageRunner({
       {toast && (
         <div
           role="status"
-          className="absolute top-[110px] left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-7 py-3.5 text-[19px] font-bold text-paper"
+          className="absolute top-[110px] left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-graphite px-7 py-3.5 text-[19px] font-bold text-paper"
         >
           {toast}
         </div>
@@ -1396,12 +1400,12 @@ export function StageRunner({
           data-testid="stage-count"
           aria-label={t.countdownCancel}
           onClick={cancelCount}
-          className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-ink/40"
+          className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-graphite/40"
         >
-          <span className="flex size-[320px] items-center justify-center rounded-full border-[4px] border-ink bg-butter font-mono text-[200px] leading-none font-extrabold">
+          <span className="flex size-[320px] items-center justify-center rounded-full border-[4px] border-hairline bg-cream font-mono text-[200px] leading-none font-semibold">
             {count}
           </span>
-          <span className="rounded-full border-2 border-ink bg-white px-6 py-2 text-2xl font-bold">
+          <span className="rounded-full border-2 border-hairline bg-surface px-6 py-2 text-2xl font-bold">
             {t.countdownCancel}
           </span>
         </button>
@@ -1468,33 +1472,35 @@ export function StageRunner({
           <div
             role="dialog"
             aria-label={t.helper.title}
-            className="flex w-[900px] flex-col items-center gap-6 rounded-[36px] border-[3px] border-ink bg-white p-10 text-center"
+            className="flex w-[900px] flex-col items-center gap-6 rounded-[36px] border-2 border-hairline bg-surface p-10 text-center"
           >
-            <h2 className="text-[40px] font-extrabold tracking-[-0.03em]">{t.helper.title}</h2>
+            <h2 className="text-[40px] font-semibold tracking-[-0.03em]">{t.helper.title}</h2>
             {status?.lanUrls?.[0] && status.helperKey ? (
               <>
-                <p className="max-w-[680px] text-xl leading-[1.45] text-text-3">{t.helper.body}</p>
-                <div className="rounded-3xl border-[3px] border-ink bg-white p-5">
+                <p className="max-w-[680px] text-xl leading-[1.45] text-graphite-2">
+                  {t.helper.body}
+                </p>
+                <div className="rounded-3xl border-2 border-hairline bg-surface p-5">
                   <QrCode url={`${status.lanUrls[0]}/#helper=${status.helperKey}`} size={320} />
                 </div>
                 <p className="font-mono text-xl" data-testid="stage-helper-url">
                   {`${status.lanUrls[0]}/#helper=${status.helperKey}`}
                 </p>
                 <p className="text-lg font-bold">{t.helper.code(status.helperKey)}</p>
-                <p className="max-w-[760px] text-lg leading-[1.45] text-text-3">
+                <p className="max-w-[760px] text-lg leading-[1.45] text-graphite-2">
                   {t.helper.display}{" "}
-                  <span className="font-mono text-ink" data-testid="stage-display-url">
+                  <span className="font-mono text-graphite" data-testid="stage-display-url">
                     {`${status.lanUrls[0]}/#display=${status.helperKey}`}
                   </span>
                 </p>
               </>
             ) : (
-              <p className="text-xl text-text-3">{t.helper.none}</p>
+              <p className="text-xl text-graphite-2">{t.helper.none}</p>
             )}
             <button
               type="button"
               onClick={() => setHelperOpen(false)}
-              className="pressable layered h-16 rounded-[20px] border-[2.5px] border-ink bg-butter px-10 text-2xl font-extrabold [--lb:2.5px] [--lx:6px]"
+              className="pressable h-16 rounded-full border-2 border-hairline bg-butter px-10 text-2xl font-semibold"
             >
               {t.helper.close}
             </button>

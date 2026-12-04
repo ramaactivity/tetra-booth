@@ -46,7 +46,7 @@ export function GalleryQr({
         </button>
         <h2 className="text-[40px] leading-tight font-semibold tracking-[-0.015em]">{title}</h2>
         <p className="text-[24px] text-graphite-2">{t.hint}</p>
-        <div className="rounded-[24px] bg-white p-5 shadow-[inset_0_0_0_2px_var(--hairline)]">
+        <div className="rounded-[24px] bg-surface p-5 shadow-[inset_0_0_0_2px_var(--hairline)]">
           <QrCode url={url} size={420} />
         </div>
         <p

@@ -105,10 +105,10 @@ export function StageColor({
       <div
         role="dialog"
         aria-label={t.colorTitle}
-        className="grid h-[880px] w-[1640px] grid-cols-[minmax(0,1fr)_540px] gap-10 rounded-[36px] border-[3px] border-ink bg-white p-9"
+        className="grid h-[880px] w-[1640px] grid-cols-[minmax(0,1fr)_540px] gap-10 rounded-[36px] border-2 border-hairline bg-surface p-9"
       >
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-[20px] border-[2.5px] border-ink bg-neutral">
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-[20px] border-2 border-hairline bg-press">
             {photo ? (
               <>
                 <img
@@ -123,19 +123,19 @@ export function StageColor({
                   className="absolute inset-0 size-full object-cover"
                 />
                 <div
-                  className="absolute inset-y-0 -ml-[1.5px] w-[3px] bg-white shadow-[0_0_0_1.5px_var(--ink)]"
+                  className="absolute inset-y-0 -ml-[1.5px] w-[3px] bg-surface shadow-[0_0_0_1.5px_var(--ink)]"
                   style={{ left: `${split}%` }}
                 />
                 <div
-                  className="absolute top-1/2 -mt-[26px] -ml-[26px] flex size-[52px] items-center justify-center rounded-full border-[2.5px] border-ink bg-white"
+                  className="absolute top-1/2 -mt-[26px] -ml-[26px] flex size-[52px] items-center justify-center rounded-full border-2 border-hairline bg-surface"
                   style={{ left: `${split}%` }}
                 >
                   <ArrowLeftRight className="size-6" strokeWidth={2.5} aria-hidden />
                 </div>
-                <span className="absolute top-5 left-5 rounded-full border-2 border-ink bg-white px-3.5 py-1.5 text-base font-bold">
+                <span className="absolute top-5 left-5 rounded-full border-2 border-hairline bg-surface px-3.5 py-1.5 text-base font-bold">
                   {t.before}
                 </span>
-                <span className="absolute top-5 right-5 rounded-full border-2 border-ink bg-mint-soft px-3.5 py-1.5 text-base font-bold">
+                <span className="absolute top-5 right-5 rounded-full border-2 border-hairline bg-sage px-3.5 py-1.5 text-base font-bold">
                   {t.after}
                 </span>
                 <input
@@ -149,12 +149,12 @@ export function StageColor({
                 />
               </>
             ) : (
-              <p className="flex size-full items-center justify-center px-10 text-center text-2xl text-text-2">
+              <p className="flex size-full items-center justify-center px-10 text-center text-2xl text-graphite-2">
                 {t.noPhoto}
               </p>
             )}
           </div>
-          <div className="flex items-center gap-3.5 text-[15px] text-text-2">
+          <div className="flex items-center gap-3.5 text-[15px] text-graphite-2">
             <span className="font-mono">{shot ? t.testShot(hms(shot.at), model ?? null) : ""}</span>
             <span className="flex-1" />
             {photo && <span>{t.compareHint}</span>}
@@ -163,18 +163,18 @@ export function StageColor({
 
         <div className="flex min-h-0 flex-col gap-[22px]">
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-[34px] font-extrabold tracking-[-0.03em]">{t.colorTitle}</h2>
-            <p className="text-[17px] leading-[1.4] text-text-2">{t.colorHint}</p>
+            <h2 className="text-[34px] font-semibold tracking-[-0.03em]">{t.colorTitle}</h2>
+            <p className="text-[17px] leading-[1.4] text-graphite-2">{t.colorHint}</p>
           </div>
 
           <div className="flex flex-col gap-2.5">
             <div
-              className={`flex min-h-[60px] items-center gap-3 rounded-2xl border-2 border-ink py-2 pr-2.5 pl-4 ${lutError ? "bg-coral" : lut ? "bg-mint-soft" : "bg-white"}`}
+              className={`flex min-h-[60px] items-center gap-3 rounded-2xl border-2 border-hairline py-2 pr-2.5 pl-4 ${lutError ? "bg-blush" : lut ? "bg-sage" : "bg-surface"}`}
             >
-              <span className="flex-none text-base font-extrabold">LUT</span>
+              <span className="flex-none text-base font-semibold">LUT</span>
               <span
                 data-testid="stage-lut"
-                className="min-w-0 flex-1 truncate font-mono text-sm text-text-3"
+                className="min-w-0 flex-1 truncate font-mono text-sm text-graphite-2"
               >
                 {lut ? `${lut.name} · ${mb(lut.text.length)}` : t.lutNoneLabel}
               </span>
@@ -182,12 +182,12 @@ export function StageColor({
                 <button
                   type="button"
                   onClick={removeLut}
-                  className="pressable h-10 rounded-[11px] border-[1.5px] border-ink bg-white px-3.5 text-[15px] font-bold"
+                  className="pressable h-10 rounded-full border-[1.5px] border-hairline bg-surface px-3.5 text-[15px] font-bold"
                 >
                   {t.lutRemove}
                 </button>
               )}
-              <label className="pressable flex h-10 cursor-pointer items-center whitespace-nowrap rounded-[11px] border-[1.5px] border-ink bg-lavender px-3.5 text-[15px] font-bold has-focus-visible:outline-2">
+              <label className="pressable flex h-10 cursor-pointer items-center whitespace-nowrap rounded-full border-[1.5px] border-hairline bg-sage-2 px-3.5 text-[15px] font-bold has-focus-visible:outline-2">
                 {t.lutPick}
                 <input
                   type="file"
@@ -204,7 +204,7 @@ export function StageColor({
             {lutError && (
               <div
                 role="alert"
-                className="rounded-xl border-[1.5px] border-dashed border-ink bg-coral px-3.5 py-2.5 text-[15px] leading-[1.4] font-semibold"
+                className="rounded-xl border-[1.5px] border-hairline bg-blush px-3.5 py-2.5 text-[15px] leading-[1.4] font-semibold"
               >
                 {lutError}
               </div>
@@ -212,14 +212,14 @@ export function StageColor({
             <span className="text-[13px] text-muted">{t.lutNote}</span>
           </div>
 
-          <div className="flex h-12 flex-none overflow-hidden rounded-[14px] border-2 border-ink">
+          <div className="flex h-12 flex-none overflow-hidden rounded-[14px] border-2 border-hairline">
             {PHOTO_FILTERS.map((f, i) => (
               <button
                 key={f.id}
                 type="button"
                 aria-pressed={preset.filter === f.id}
                 onClick={() => savePreset({ ...preset, filter: f.id })}
-                className={`flex-1 whitespace-nowrap px-1.5 text-[15px] font-bold ${i < PHOTO_FILTERS.length - 1 ? "border-r-[1.5px] border-ink" : ""} ${preset.filter === f.id ? "bg-mint" : "bg-white"}`}
+                className={`flex-1 whitespace-nowrap px-1.5 text-[15px] font-bold ${i < PHOTO_FILTERS.length - 1 ? "border-r-[1.5px] border-hairline" : ""} ${preset.filter === f.id ? "bg-sage" : "bg-surface"}`}
               >
                 {f.label}
               </button>
@@ -237,14 +237,14 @@ export function StageColor({
                     <span className="font-mono font-medium">{v > 0 ? `+${v}` : v}</span>
                   </div>
                   <div className="relative h-[30px]">
-                    <div className="absolute inset-x-0 top-[11px] h-2 rounded-full border-[1.5px] border-ink bg-white" />
+                    <div className="absolute inset-x-0 top-[11px] h-2 rounded-full border-[1.5px] border-hairline bg-surface" />
                     <div
-                      className="absolute top-[11px] h-2 border-y-[1.5px] border-ink bg-mint"
+                      className="absolute top-[11px] h-2 border-y-[1.5px] border-hairline bg-sage"
                       style={{ left: `${Math.min(50, pos)}%`, width: `${Math.abs(pos - 50)}%` }}
                     />
                     <div className="absolute top-0.5 left-1/2 -ml-px h-[26px] w-0.5 bg-line-soft" />
                     <div
-                      className="absolute top-0.5 -ml-[13px] size-[26px] rounded-full border-[2.5px] border-ink bg-white"
+                      className="absolute top-0.5 -ml-[13px] size-[26px] rounded-full border-2 border-hairline bg-surface"
                       style={{ left: `${pos}%` }}
                     />
                     <input
@@ -264,9 +264,9 @@ export function StageColor({
           </div>
 
           <div className="flex-1" />
-          <div className="flex items-center gap-2.5 border-t-2 border-dashed border-ink pt-4 text-[15px]">
+          <div className="flex items-center gap-2.5 border-t-2 border-hairline pt-4 text-[15px]">
             <span className="font-bold">{t.presetLabel}</span>
-            <span className="flex-1 truncate font-mono text-text-3">{t.presetAuto}</span>
+            <span className="flex-1 truncate font-mono text-graphite-2">{t.presetAuto}</span>
           </div>
           <div className="grid grid-cols-[1fr_1.4fr] gap-4">
             <button
@@ -275,14 +275,14 @@ export function StageColor({
                 savePreset(DEFAULT_STAGE_PRESET);
                 removeLut();
               }}
-              className="pressable layered h-20 rounded-[22px] border-[2.5px] border-ink bg-white text-[22px] font-extrabold [--lb:2.5px] [--lx:7px] [--under:#fff]"
+              className="pressable h-20 rounded-full border-2 border-hairline bg-surface text-[22px] font-semibold"
             >
               {t.reset}
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="pressable layered h-20 rounded-[22px] border-[2.5px] border-ink bg-butter text-[22px] font-extrabold [--lb:2.5px] [--lx:7px] [--under:#fff]"
+              className="pressable h-20 rounded-full border-2 border-hairline bg-butter text-[22px] font-semibold"
             >
               {doneLabel}
             </button>

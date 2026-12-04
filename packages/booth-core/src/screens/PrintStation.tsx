@@ -25,19 +25,19 @@ export function PrintStation({
   return (
     <main
       data-testid="print-station"
-      className="relative grid h-full w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-14 bg-paper px-20 py-16"
+      className="relative grid h-full w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-14 bg-canvas px-20 py-16"
     >
       <CrewHotspot onCrew={onCrew} />
       <section className="flex min-h-0 flex-col">
         <Logo />
-        <p className="mt-12 text-3xl font-bold text-text-2">{event.name}</p>
-        <h1 className="mt-3 text-[68px] leading-[0.95] font-extrabold tracking-[-0.04em] text-balance">
+        <p className="mt-12 text-3xl font-bold text-graphite-2">{event.name}</p>
+        <h1 className="mt-3 text-[68px] leading-[0.95] font-semibold tracking-[-0.04em] text-balance">
           {t.title}
         </h1>
         <ol className="mt-10 flex flex-col gap-5">
           {t.steps.map((s, i) => (
             <li key={s} className="flex items-center gap-5 text-[30px] font-semibold">
-              <span className="flex size-14 flex-none items-center justify-center rounded-full border-[2.5px] border-ink bg-butter font-mono text-2xl font-bold">
+              <span className="flex size-14 flex-none items-center justify-center rounded-full border-2 border-hairline bg-cream font-mono text-2xl font-bold">
                 {i + 1}
               </span>
               {s}
@@ -47,38 +47,36 @@ export function PrintStation({
         <div className="mt-auto flex items-end gap-6">
           {event.guestCam ? (
             <>
-              <div className="layered rounded-[24px] border-[2.5px] border-ink bg-white p-5 [--lx:10px] [--under:var(--mint)]">
+              <div className="rounded-[24px] border-2 border-hairline bg-surface p-5">
                 <QrCode url={`${guestBaseUrl}${event.guestCam}`} size={260} />
               </div>
-              <p className="max-w-[360px] pb-3 text-[30px] leading-tight font-extrabold">
-                {t.scan}
-              </p>
+              <p className="max-w-[360px] pb-3 text-[30px] leading-tight font-semibold">{t.scan}</p>
             </>
           ) : (
-            <p className="rounded-[18px] border-2 border-dashed border-ink bg-peach px-6 py-4 text-2xl font-semibold">
+            <p className="rounded-[18px] border-2 border-hairline bg-blush-soft px-6 py-4 text-2xl font-semibold">
               {t.noLink}
             </p>
           )}
         </div>
       </section>
-      <section className="flex min-h-0 flex-col rounded-[32px] border-[2.5px] border-ink bg-white p-10">
-        <h2 className="text-[44px] font-extrabold tracking-[-0.02em]">{t.ready}</h2>
+      <section className="flex min-h-0 flex-col rounded-[32px] border-2 border-hairline bg-surface p-10">
+        <h2 className="text-[44px] font-semibold tracking-[-0.02em]">{t.ready}</h2>
         {!on ? (
-          <p className="mt-8 rounded-[18px] border-2 border-dashed border-ink bg-peach px-6 py-5 text-2xl font-semibold">
+          <p className="mt-8 rounded-[18px] border-2 border-hairline bg-blush-soft px-6 py-5 text-2xl font-semibold">
             {t.off}
           </p>
         ) : recent.length === 0 ? (
-          <p className="mt-8 text-2xl text-text-2">{t.empty}</p>
+          <p className="mt-8 text-2xl text-graphite-2">{t.empty}</p>
         ) : (
           <ul className="mt-8 flex min-h-0 flex-col gap-4 overflow-hidden">
             {recent.slice(0, 7).map((r, i) => (
               <li
                 key={r.id}
                 data-testid="print-station-item"
-                className={`flex items-center gap-6 rounded-[22px] border-[2.5px] border-ink px-6 py-4 ${r.ok ? (i < 2 ? "bg-mint-soft" : "bg-white") : "bg-coral"}`}
+                className={`flex items-center gap-6 rounded-[22px] border-2 border-hairline px-6 py-4 ${r.ok ? (i < 2 ? "bg-sage" : "bg-surface") : "bg-blush"}`}
               >
                 <span className="font-mono text-[44px] font-bold">#{r.number}</span>
-                <span className="min-w-0 flex-1 truncate text-[34px] font-extrabold">
+                <span className="min-w-0 flex-1 truncate text-[34px] font-semibold">
                   {r.name ?? ""}
                 </span>
                 {!r.ok && <span className="text-2xl font-bold">{t.failed}</span>}

@@ -6,11 +6,11 @@ export { QrCode } from "@tetra/ui";
 /** Wordmark sementara "T tetra" (ganti logo resmi bila ada). */
 export function Logo() {
   return (
-    <div className="flex items-center gap-3.5">
-      <span className="flex size-12 items-center justify-center rounded-xl border-[2.5px] border-ink bg-mint text-[22px] font-extrabold">
+    <div className="flex items-center gap-3.5 text-graphite">
+      <span className="grid size-12 place-items-center rounded-2xl bg-sage text-[24px] font-semibold">
         T
       </span>
-      <span className="text-[26px] font-extrabold tracking-[-0.02em]">tetra</span>
+      <span className="text-[28px] font-semibold tracking-[-0.02em]">tetra</span>
     </div>
   );
 }
@@ -20,7 +20,7 @@ export function Done({ size = 36, className = "" }: { size?: number; className?:
   return (
     <span
       style={{ width: size, height: size }}
-      className={`flex shrink-0 items-center justify-center rounded-full border-2 border-ink bg-green text-white ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-sage-deep text-[#f6f7f3] ${className}`}
     >
       <Check size={size * 0.5} strokeWidth={3} />
     </span>
@@ -36,14 +36,14 @@ export function Steps({ total, current }: { total: number; current: number }) {
         <div key={i} className="flex items-center">
           {i > 0 && (
             <span
-              className={`w-9 border-t-[3px] border-ink ${i <= current ? "border-solid" : "border-dashed"}`}
+              className={`h-0.5 w-9 rounded-full ${i <= current ? "bg-sage-deep" : "bg-hairline"}`}
             />
           )}
           {i < current ? (
             <Done />
           ) : (
             <span
-              className={`flex size-9 items-center justify-center rounded-full border-2 border-ink text-base font-bold ${i === current ? "bg-ink font-extrabold text-white" : "bg-white"}`}
+              className={`flex size-9 items-center justify-center rounded-full text-base font-medium tabular-nums ${i === current ? "bg-graphite text-[#f6f7f3]" : "bg-press text-graphite-2"}`}
             >
               {i + 1}
             </span>

@@ -28,13 +28,13 @@ const hms = (ms: number) =>
     .replaceAll(":", ".");
 
 const card = (on: boolean) =>
-  `rounded-[28px] border-[2.5px] border-ink text-left ${on ? "layered bg-mint-soft [--lb:2.5px] [--lx:8px] [--under:var(--mint)]" : "bg-white"}`;
+  `rounded-[28px] text-left ${on ? "bg-sage shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-[inset_0_0_0_2px_var(--hairline)]"}`;
 const pill = (on: boolean) =>
-  `whitespace-nowrap rounded-full border-2 border-ink px-3.5 py-1 text-base font-bold ${on ? "bg-mint-soft" : "bg-white"}`;
+  `whitespace-nowrap rounded-full px-3.5 py-1 text-base font-semibold ${on ? "bg-sage" : "bg-press"}`;
 const Ok = ({ size = 28 }: { size?: number }) => (
   <span
     style={{ width: size, height: size }}
-    className="flex flex-none items-center justify-center rounded-full border-2 border-ink bg-green text-white"
+    className="flex flex-none items-center justify-center rounded-full border-2 border-hairline bg-sage-deep text-white"
   >
     <Check className="size-[60%]" strokeWidth={3.5} aria-hidden />
   </span>
@@ -178,17 +178,17 @@ export function StageSetup({
 
   return (
     <div
-      className="absolute inset-0 z-30 flex flex-col gap-8 bg-paper px-16 pt-11 pb-12"
+      className="absolute inset-0 z-30 flex flex-col gap-8 bg-canvas px-16 pt-11 pb-12"
       data-testid="stage-setup"
     >
       <header className="flex flex-none items-center gap-7">
         <div className="flex items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-xl border-[2.5px] border-ink bg-mint text-[22px] font-extrabold">
+          <span className="flex size-11 items-center justify-center rounded-xl border-2 border-hairline bg-sage text-[22px] font-semibold">
             T
           </span>
-          <span className="text-2xl font-extrabold tracking-[-0.02em]">tetra</span>
+          <span className="text-2xl font-semibold tracking-[-0.02em]">tetra</span>
         </div>
-        <span className="whitespace-nowrap rounded-full border-2 border-ink bg-lavender px-4 py-1.5 text-lg font-bold">
+        <span className="whitespace-nowrap rounded-full border-2 border-hairline bg-sage-2 px-4 py-1.5 text-lg font-bold">
           {t.crewMode}
         </span>
         <div className="flex-1" />
@@ -201,19 +201,19 @@ export function StageSetup({
               <li key={label} className="flex items-center">
                 <span className="flex items-center gap-3 px-1">
                   <span
-                    className={`flex size-[42px] flex-none items-center justify-center rounded-full border-[2.5px] border-ink text-lg font-extrabold ${done ? "bg-green text-white" : act ? "bg-ink text-white" : "bg-white"}`}
+                    className={`flex size-[42px] flex-none items-center justify-center rounded-full border-2 border-hairline text-lg font-semibold ${done ? "bg-sage-deep text-white" : act ? "bg-graphite text-white" : "bg-surface"}`}
                   >
                     {done ? <Check className="size-5" strokeWidth={3.5} aria-hidden /> : n}
                   </span>
                   <span
-                    className={`whitespace-nowrap text-lg ${act ? "font-extrabold" : "font-semibold"}`}
+                    className={`whitespace-nowrap text-lg ${act ? "font-semibold" : "font-semibold"}`}
                   >
                     {label}
                   </span>
                 </span>
                 {n < STEPS && (
                   <span
-                    className={`mx-3 w-11 border-t-[2.5px] border-ink ${done ? "border-solid" : "border-dashed"}`}
+                    className={`mx-3 w-11 border-t-[2.5px] border-hairline ${done ? "border-solid" : ""}`}
                   />
                 )}
               </li>
@@ -224,44 +224,42 @@ export function StageSetup({
 
       <div className="flex min-h-0 flex-1 flex-col gap-5">
         <div className="flex flex-none items-baseline gap-5">
-          <h1 className="text-[68px] leading-none font-extrabold tracking-[-0.035em]">{title}</h1>
-          <span className="text-2xl text-text-2">{subtitle}</span>
+          <h1 className="text-[68px] leading-none font-semibold tracking-[-0.035em]">{title}</h1>
+          <span className="text-2xl text-graphite-2">{subtitle}</span>
         </div>
 
         {step === 1 && (
           <div className="grid min-h-0 flex-1 grid-cols-[640px_minmax(0,1fr)] gap-10">
             <div className="flex flex-col gap-[18px]">
-              <span className="text-[22px] font-extrabold">{t.roleTitle}</span>
+              <span className="text-[22px] font-semibold">{t.roleTitle}</span>
               {t.roles.map(([name, desc], i) => (
                 <div
                   key={name}
                   className={`${card(i === 1)} flex flex-col gap-2 px-[30px] py-[26px]`}
                 >
-                  <span className="flex items-center justify-between text-[32px] font-extrabold tracking-[-0.02em]">
+                  <span className="flex items-center justify-between text-[32px] font-semibold tracking-[-0.02em]">
                     {name}
                     {i === 1 ? (
                       <Ok size={40} />
                     ) : (
-                      <span className="size-10 rounded-full border-[2.5px] border-ink bg-white" />
+                      <span className="size-10 rounded-full border-2 border-hairline bg-surface" />
                     )}
                   </span>
-                  <span className="text-xl leading-[1.4] text-text-3">{desc}</span>
+                  <span className="text-xl leading-[1.4] text-graphite-2">{desc}</span>
                 </div>
               ))}
-              <div className="rounded-[18px] border-2 border-dashed border-ink bg-sky px-5 py-4 text-lg leading-[1.45] text-text-3">
+              <div className="rounded-[18px] border-2 border-hairline bg-press px-5 py-4 text-lg leading-[1.45] text-graphite-2">
                 {t.roleNote} {t.changeViaCrew}
               </div>
             </div>
             <div className="flex flex-col gap-[18px]">
-              <span className="text-[22px] font-extrabold">{t.eventTitle}</span>
+              <span className="text-[22px] font-semibold">{t.eventTitle}</span>
               <div className={`${card(true)} flex items-center gap-6 rounded-3xl px-7 py-[22px]`}>
                 <div className="flex flex-1 flex-col gap-1.5">
-                  <span className="text-[28px] font-extrabold tracking-[-0.02em]">
-                    {event.name}
-                  </span>
-                  <span className="font-mono text-lg text-text-2">{event.date}</span>
+                  <span className="text-[28px] font-semibold tracking-[-0.02em]">{event.name}</span>
+                  <span className="font-mono text-lg text-graphite-2">{event.date}</span>
                 </div>
-                <span className={`${pill(false)} bg-butter`}>{t.today}</span>
+                <span className={`${pill(false)} bg-cream`}>{t.today}</span>
               </div>
             </div>
           </div>
@@ -277,7 +275,7 @@ export function StageSetup({
                 ] as const
               ).map(([on, [name, desc], detail]) => (
                 <div key={name} className={`${card(on)} flex flex-col gap-2.5 px-7 py-6`}>
-                  <span className="flex items-center justify-between text-[28px] font-extrabold tracking-[-0.02em]">
+                  <span className="flex items-center justify-between text-[28px] font-semibold tracking-[-0.02em]">
                     {name}
                     <span className={pill(on && cameraOk)}>
                       {on
@@ -291,36 +289,36 @@ export function StageSetup({
                           : t.otherBrand}
                     </span>
                   </span>
-                  <span className="text-[19px] leading-[1.45] text-text-3">{desc}</span>
+                  <span className="text-[19px] leading-[1.45] text-graphite-2">{desc}</span>
                   {on && detail && (
-                    <span className="font-mono text-base text-text-2">{detail}</span>
+                    <span className="font-mono text-base text-graphite-2">{detail}</span>
                   )}
                 </div>
               ))}
-              <span className="text-base text-text-2">{t.changeViaCrew}</span>
+              <span className="text-base text-graphite-2">{t.changeViaCrew}</span>
             </div>
-            <div className="flex flex-col gap-4 rounded-[32px] border-[3px] border-ink bg-white p-6">
+            <div className="flex flex-col gap-4 rounded-[32px] border-2 border-hairline bg-surface p-6">
               {testShot ? (
                 <>
-                  <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border-2 border-ink bg-neutral">
+                  <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border-2 border-hairline bg-press">
                     {testThumb && <img src={testThumb} alt="" className="size-full object-cover" />}
                   </div>
                   <div className="flex items-center gap-3.5">
                     <Ok size={40} />
                     <div className="flex flex-col">
-                      <span className="text-[22px] font-extrabold">{t.testIn}</span>
-                      <span className="font-mono text-[15px] text-text-2">
+                      <span className="text-[22px] font-semibold">{t.testIn}</span>
+                      <span className="font-mono text-[15px] text-graphite-2">
                         {hms(testShot.at)} · {testShot.width} × {testShot.height}
                       </span>
                     </div>
                   </div>
                 </>
               ) : (
-                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3.5 rounded-[20px] border-[2.5px] border-dashed border-ink p-6 text-center">
-                  <span className="text-[34px] font-extrabold tracking-[-0.02em]">
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3.5 rounded-[20px] border-2 border-hairline p-6 text-center">
+                  <span className="text-[34px] font-semibold tracking-[-0.02em]">
                     {t.testTitle}
                   </span>
-                  <span className="max-w-[520px] text-xl leading-[1.45] text-text-3">
+                  <span className="max-w-[520px] text-xl leading-[1.45] text-graphite-2">
                     {t.testBody}
                   </span>
                   {onShoot && (
@@ -328,7 +326,7 @@ export function StageSetup({
                       type="button"
                       disabled={shooting}
                       onClick={onShoot}
-                      className="pressable layered mt-2 h-20 rounded-[22px] border-[2.5px] border-ink bg-butter px-8 text-2xl font-extrabold disabled:opacity-60 [--lb:2.5px] [--lx:7px]"
+                      className="pressable mt-2 h-20 rounded-full border-2 border-hairline bg-butter px-8 text-2xl font-semibold disabled:opacity-60"
                     >
                       {t.shootFromLaptop}
                     </button>
@@ -345,7 +343,7 @@ export function StageSetup({
               {(
                 [
                   ["1", t.laptopScreen, t.operator, false, "bg-neutral"],
-                  ["2", t.tvScreen, tvOn ? "TV" : t.tvMissing, tvOn, "bg-white"],
+                  ["2", t.tvScreen, tvOn ? "TV" : t.tvMissing, tvOn, "bg-surface"],
                 ] as const
               ).map(([n, name, tag, on, screen]) => (
                 <div
@@ -353,19 +351,19 @@ export function StageSetup({
                   className={`${card(on)} flex items-center gap-6 rounded-3xl px-7 py-[22px]`}
                 >
                   <span
-                    className={`flex h-[72px] w-[120px] flex-none items-center justify-center rounded-[10px] border-[2.5px] border-ink font-mono text-[28px] font-medium ${screen}`}
+                    className={`flex h-[72px] w-[120px] flex-none items-center justify-center rounded-[10px] border-2 border-hairline font-mono text-[28px] font-medium ${screen}`}
                   >
                     {n}
                   </span>
-                  <span className="flex-1 text-[26px] font-extrabold tracking-[-0.02em]">
+                  <span className="flex-1 text-[26px] font-semibold tracking-[-0.02em]">
                     {name}
                   </span>
-                  <span className={`${pill(on)} ${n === "1" ? "bg-lavender" : ""}`}>{tag}</span>
+                  <span className={`${pill(on)} ${n === "1" ? "bg-sage-2" : ""}`}>{tag}</span>
                 </div>
               ))}
               {displayMode && (
                 <div className="flex flex-col gap-3" data-testid="stage-display">
-                  <span className="text-[22px] font-extrabold">{t.displayTitle}</span>
+                  <span className="text-[22px] font-semibold">{t.displayTitle}</span>
                   <div className="grid grid-cols-4 gap-3">
                     {DISPLAY_MODES.map((m) => (
                       <button
@@ -374,8 +372,8 @@ export function StageSetup({
                         onClick={() => void setDisplay(m)}
                         className={`pressable ${card(m === "extend" && tvOn)} flex flex-col gap-1 rounded-[20px] px-4 py-3`}
                       >
-                        <span className="text-xl font-extrabold">{t.display[m][0]}</span>
-                        <span className="text-[15px] leading-snug text-text-3">
+                        <span className="text-xl font-semibold">{t.display[m][0]}</span>
+                        <span className="text-[15px] leading-snug text-graphite-2">
                           {t.display[m][1]}
                         </span>
                       </button>
@@ -385,12 +383,12 @@ export function StageSetup({
                     <button
                       type="button"
                       onClick={() => void setDisplay("settings")}
-                      className="pressable h-14 whitespace-nowrap rounded-full border-2 border-ink bg-white px-6 text-lg font-bold"
+                      className="pressable h-14 whitespace-nowrap rounded-full border-2 border-hairline bg-surface px-6 text-lg font-bold"
                     >
                       {t.displayMore}
                     </button>
                     {displayNote && (
-                      <span className="text-lg font-semibold text-text-2">{displayNote}</span>
+                      <span className="text-lg font-semibold text-graphite-2">{displayNote}</span>
                     )}
                   </div>
                 </div>
@@ -400,24 +398,24 @@ export function StageSetup({
                   type="button"
                   disabled={!tvOn}
                   onClick={() => setTvTest(!tvTest)}
-                  className="pressable layered h-20 whitespace-nowrap rounded-[22px] border-[2.5px] border-ink bg-white px-[30px] text-2xl font-extrabold disabled:opacity-40 [--lb:2.5px] [--lx:7px]"
+                  className="pressable h-20 whitespace-nowrap rounded-full border-2 border-hairline bg-surface px-[30px] text-2xl font-semibold disabled:opacity-40"
                 >
                   {tvTest ? t.tvTestOff : t.tvTest}
                 </button>
                 {tvTest && (
-                  <span className="rounded-2xl border-2 border-ink bg-mint-soft px-[18px] py-3 text-[19px] leading-[1.4] font-semibold">
+                  <span className="rounded-2xl border-2 border-hairline bg-sage px-[18px] py-3 text-[19px] leading-[1.4] font-semibold">
                     {t.tvTestOn}
                   </span>
                 )}
               </div>
             </div>
-            <div className="flex flex-col gap-4 rounded-[28px] border-2 border-dashed border-ink bg-sky px-[30px] py-7">
+            <div className="flex flex-col gap-4 rounded-[28px] border-2 border-hairline bg-press px-[30px] py-7">
               <div
-                className="flex flex-col gap-2 border-b-[1.5px] border-dashed border-ink pb-4"
+                className="flex flex-col gap-2 border-b-[1.5px] border-hairline pb-4"
                 data-testid="stage-lan"
               >
-                <span className="text-2xl font-extrabold">{t.lanTitle}</span>
-                <span className="text-lg leading-[1.45] text-text-3">
+                <span className="text-2xl font-semibold">{t.lanTitle}</span>
+                <span className="text-lg leading-[1.45] text-graphite-2">
                   {lanUrls.length ? t.lanBody : t.lanNone}
                 </span>
                 {lanUrls.map((u) => (
@@ -433,18 +431,20 @@ export function StageSetup({
                     </span>
                   </span>
                 )}
-                {!!lanUrls.length && <span className="text-base text-text-3">{t.lanFirewall}</span>}
+                {!!lanUrls.length && (
+                  <span className="text-base text-graphite-2">{t.lanFirewall}</span>
+                )}
               </div>
-              <span className="text-2xl font-extrabold">{t.tvHowTitle}</span>
-              <span className="text-lg leading-[1.45] text-text-3">{t.tvHowBody}</span>
+              <span className="text-2xl font-semibold">{t.tvHowTitle}</span>
+              <span className="text-lg leading-[1.45] text-graphite-2">{t.tvHowBody}</span>
               <div className="flex flex-col">
                 {t.tvHow.map(([k, v], i) => (
                   <div
                     key={k}
-                    className={`flex justify-between gap-4 py-3.5 text-lg ${i < 2 ? "border-b-[1.5px] border-dashed border-ink" : ""}`}
+                    className={`flex justify-between gap-4 py-3.5 text-lg ${i < 2 ? "border-b-[1.5px] border-hairline" : ""}`}
                   >
-                    <span className="font-extrabold">{k}</span>
-                    <span className="text-right text-text-3">{v}</span>
+                    <span className="font-semibold">{k}</span>
+                    <span className="text-right text-graphite-2">{v}</span>
                   </div>
                 ))}
               </div>
@@ -459,7 +459,7 @@ export function StageSetup({
         {step === 5 && (
           <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_600px] gap-10">
             <div className="flex min-h-0 flex-col gap-[14px]" data-testid="stage-print-design">
-              <span className="text-[22px] font-extrabold">{t.designTitle}</span>
+              <span className="text-[22px] font-semibold">{t.designTitle}</span>
               <div className="grid min-h-0 grid-cols-2 gap-3 overflow-y-auto pr-2 pb-2">
                 {choices.map(([id, name, info]) => (
                   <button
@@ -471,54 +471,56 @@ export function StageSetup({
                   >
                     <span className="flex h-[100px] w-[150px] flex-none items-center justify-center">
                       {previews.get(id) && (
-                        <span className="h-full max-w-full overflow-hidden rounded-lg border-2 border-ink">
+                        <span className="h-full max-w-full overflow-hidden rounded-lg border-2 border-hairline">
                           <DesignThumb eventId={event.id} layout={previews.get(id) as LayoutSpec} />
                         </span>
                       )}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="truncate text-[24px] font-extrabold tracking-[-0.02em]">
+                      <span className="truncate text-[24px] font-semibold tracking-[-0.02em]">
                         {name}
                       </span>
-                      <span className="text-[17px] leading-[1.4] text-text-3">{info}</span>
+                      <span className="text-[17px] leading-[1.4] text-graphite-2">{info}</span>
                     </span>
                     {print.choice === id && <Ok size={34} />}
                   </button>
                 ))}
               </div>
-              <span className="flex flex-wrap items-center gap-3 text-base text-text-2">
+              <span className="flex flex-wrap items-center gap-3 text-base text-graphite-2">
                 {t.designNote}
                 {onRefresh && (
                   <button
                     type="button"
                     disabled={sync === "busy"}
                     onClick={() => refresh(false)}
-                    className="pressable h-11 rounded-full border-2 border-ink bg-white px-4 text-base font-bold text-ink"
+                    className="pressable h-11 rounded-full border-2 border-hairline bg-surface px-4 text-base font-bold text-graphite"
                   >
                     {sync === "busy" ? t.refreshing : t.refresh}
                   </button>
                 )}
-                {sync === "done" && <span className="font-bold text-ink">{t.refreshed}</span>}
-                {sync === "failed" && <span className="font-bold text-ink">{t.refreshFailed}</span>}
+                {sync === "done" && <span className="font-bold text-graphite">{t.refreshed}</span>}
+                {sync === "failed" && (
+                  <span className="font-bold text-graphite">{t.refreshFailed}</span>
+                )}
               </span>
             </div>
-            <div className="flex flex-col gap-5 rounded-[28px] border-[2.5px] border-ink bg-white px-[30px] py-[26px]">
-              <span className="text-2xl font-extrabold">{t.printerTitle}</span>
+            <div className="flex flex-col gap-5 rounded-[28px] border-2 border-hairline bg-surface px-[30px] py-[26px]">
+              <span className="text-2xl font-semibold">{t.printerTitle}</span>
               <span
                 data-testid="stage-printer"
-                className={`flex items-center gap-3 rounded-2xl border-2 border-ink px-5 py-4 text-xl font-bold ${!print.printer || print.printer.ok ? "bg-mint-soft" : "bg-peach"}`}
+                className={`flex items-center gap-3 rounded-2xl border-2 border-hairline px-5 py-4 text-xl font-bold ${!print.printer || print.printer.ok ? "bg-sage" : "bg-blush-soft"}`}
               >
                 {!print.printer || print.printer.ok ? <Ok /> : null}
                 {print.printer?.message ?? t.printerReady}
               </span>
-              <span className="text-lg leading-[1.45] text-text-3">{t.printerHint}</span>
+              <span className="text-lg leading-[1.45] text-graphite-2">{t.printerHint}</span>
               <div className="flex-1" />
               {print.onTest ? (
                 <button
                   type="button"
                   disabled={print.testState === "printing"}
                   onClick={print.onTest}
-                  className="pressable layered h-20 rounded-[22px] border-[2.5px] border-ink bg-butter px-8 text-2xl font-extrabold disabled:opacity-60 [--lb:2.5px] [--lx:7px]"
+                  className="pressable h-20 rounded-full border-2 border-hairline bg-butter px-8 text-2xl font-semibold disabled:opacity-60"
                 >
                   {print.testState === "printing"
                     ? t.testPrinting
@@ -529,7 +531,7 @@ export function StageSetup({
                         : t.testPrint}
                 </button>
               ) : (
-                <span className="rounded-2xl border-2 border-dashed border-ink bg-sky px-5 py-4 text-lg">
+                <span className="rounded-2xl border-2 border-hairline bg-press px-5 py-4 text-lg">
                   {t.testNeedShot}
                 </span>
               )}
@@ -546,18 +548,18 @@ export function StageSetup({
                   onClick={() => setGap(sec)}
                   className="flex flex-col gap-[18px] text-left"
                 >
-                  <span className="text-[30px] font-extrabold tracking-[-0.02em]">
+                  <span className="text-[30px] font-semibold tracking-[-0.02em]">
                     {t.autoTitle}
                   </span>
-                  <span className="text-[19px] leading-[1.45] text-text-3">{t.autoBody}</span>
+                  <span className="text-[19px] leading-[1.45] text-graphite-2">{t.autoBody}</span>
                 </button>
                 <div className="flex items-center gap-4">
-                  <div className="flex h-[72px] items-center overflow-hidden rounded-[20px] border-[2.5px] border-ink bg-white">
+                  <div className="flex h-[72px] items-center overflow-hidden rounded-[20px] border-2 border-hairline bg-surface">
                     <button
                       type="button"
                       aria-label="Kurangi"
                       onClick={() => setGap(Math.max(STAGE_GAP.min, sec - 15))}
-                      className="h-full w-[72px] border-r-2 border-ink text-[30px] font-bold"
+                      className="h-full w-[72px] border-r-2 border-hairline text-[30px] font-bold"
                     >
                       −
                     </button>
@@ -568,12 +570,12 @@ export function StageSetup({
                       type="button"
                       aria-label="Tambah"
                       onClick={() => setGap(Math.min(STAGE_GAP.max, sec + 15))}
-                      className="h-full w-[72px] border-l-2 border-ink text-[30px] font-bold"
+                      className="h-full w-[72px] border-l-2 border-hairline text-[30px] font-bold"
                     >
                       +
                     </button>
                   </div>
-                  <span className="text-[17px] text-text-2">{t.autoRange}</span>
+                  <span className="text-[17px] text-graphite-2">{t.autoRange}</span>
                 </div>
               </div>
               <button
@@ -581,26 +583,26 @@ export function StageSetup({
                 onClick={() => setGap(null)}
                 className={`${card(!autoOn)} flex flex-col gap-2.5 px-[30px] py-[26px]`}
               >
-                <span className="text-[30px] font-extrabold tracking-[-0.02em]">{t.offTitle}</span>
-                <span className="text-[19px] leading-[1.45] text-text-3">{t.offBody}</span>
+                <span className="text-[30px] font-semibold tracking-[-0.02em]">{t.offTitle}</span>
+                <span className="text-[19px] leading-[1.45] text-graphite-2">{t.offBody}</span>
               </button>
             </div>
-            <div className="flex flex-col rounded-[28px] border-[2.5px] border-ink bg-white px-[30px] py-[26px]">
-              <span className="mb-2 text-2xl font-extrabold">{t.ready}</span>
+            <div className="flex flex-col rounded-[28px] border-2 border-hairline bg-surface px-[30px] py-[26px]">
+              <span className="mb-2 text-2xl font-semibold">{t.ready}</span>
               {t.sum.map((k, i) => (
                 <div
                   key={k}
-                  className="flex items-center gap-3.5 border-b-[1.5px] border-dashed border-line-soft py-[13px]"
+                  className="flex items-center gap-3.5 border-b-[1.5px] border-hairline py-[13px]"
                 >
                   {warn[i] ? (
-                    <span className="flex size-7 flex-none items-center justify-center rounded-full border-2 border-ink bg-peach text-sm font-extrabold">
+                    <span className="flex size-7 flex-none items-center justify-center rounded-full border-2 border-hairline bg-blush-soft text-sm font-semibold">
                       !
                     </span>
                   ) : (
                     <Ok />
                   )}
                   <span className="w-[120px] flex-none text-lg font-bold">{k}</span>
-                  <span className="truncate text-lg text-text-3">{summary[i]}</span>
+                  <span className="truncate text-lg text-graphite-2">{summary[i]}</span>
                 </div>
               ))}
             </div>
@@ -612,17 +614,17 @@ export function StageSetup({
         <button
           type="button"
           onClick={() => (step === 1 ? onDone() : setStep(step - 1))}
-          className="pressable layered h-[92px] rounded-3xl border-[2.5px] border-ink bg-white px-9 text-[26px] font-extrabold [--lb:2.5px] [--lx:8px]"
+          className="pressable h-[92px] rounded-3xl border-2 border-hairline bg-surface px-9 text-[26px] font-semibold"
         >
           {step === 1 ? t.cancel : t.back}
         </button>
         <div className="flex-1" />
-        <span className="text-lg text-text-2">{hint}</span>
+        <span className="text-lg text-graphite-2">{hint}</span>
         {step !== 4 && (
           <button
             type="button"
             onClick={next}
-            className="pressable layered h-[100px] whitespace-nowrap rounded-[26px] border-[3px] border-ink bg-butter px-11 text-[30px] font-extrabold tracking-[-0.02em] [--lb:3px] [--lx:8px]"
+            className="pressable h-[100px] whitespace-nowrap rounded-full border-2 border-hairline bg-butter px-11 text-[30px] font-semibold tracking-[-0.02em]"
           >
             {t.next[step - 1]}
           </button>

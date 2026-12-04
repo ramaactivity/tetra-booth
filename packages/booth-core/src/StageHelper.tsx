@@ -51,9 +51,9 @@ export function StageHelper({ helperKey }: { helperKey: string }) {
           e.preventDefault();
           void send({ kind: "rename", id: g.id, name: v }, g.id);
         }}
-        className={`flex flex-col gap-2 rounded-2xl border-[1.5px] border-ink bg-white p-3 ${big ? "layered [--lb:1.5px] [--lx:4px] [--under:var(--mint)]" : ""}`}
+        className={`flex flex-col gap-2 rounded-2xl border-[1.5px] border-hairline bg-surface p-3 ${big ? "" : ""}`}
       >
-        <span className="font-mono text-xs text-text-2">
+        <span className="font-mono text-xs text-graphite-2">
           #{g.no} · {g.time} · {g.shots.length} foto
         </span>
         <div className="flex gap-2">
@@ -62,11 +62,11 @@ export function StageHelper({ helperKey }: { helperKey: string }) {
             value={v}
             placeholder={g.label}
             onChange={(e) => setDraft((d) => ({ ...d, [g.id]: e.target.value }))}
-            className={`min-w-0 flex-1 rounded-xl border-[1.5px] border-ink bg-white px-3 font-bold ${big ? "h-12 text-lg" : "h-10 text-base"}`}
+            className={`min-w-0 flex-1 rounded-xl border-[1.5px] border-hairline bg-surface px-3 font-bold ${big ? "h-12 text-lg" : "h-10 text-base"}`}
           />
           <button
             type="submit"
-            className={`pressable rounded-xl border-[1.5px] border-ink px-4 text-sm font-extrabold ${saved === g.id ? "bg-mint-soft" : "bg-butter"}`}
+            className={`pressable rounded-xl border-[1.5px] border-hairline px-4 text-sm font-semibold ${saved === g.id ? "bg-sage" : "bg-cream"}`}
           >
             {saved === g.id ? t.saved : t.save}
           </button>
@@ -76,31 +76,31 @@ export function StageHelper({ helperKey }: { helperKey: string }) {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-5 bg-paper px-4 pt-6 pb-10 text-ink">
+    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-5 bg-canvas px-4 pt-6 pb-10 text-graphite">
       <header>
-        <p className="text-xs font-bold text-text-2">{st?.eventName}</p>
-        <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">
+        <p className="text-xs font-bold text-graphite-2">{st?.eventName}</p>
+        <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em]">
           {t.pageTitle}
         </h1>
       </header>
       {err && (
         <p
           role="alert"
-          className="rounded-xl border-[1.5px] border-dashed border-ink bg-coral px-3 py-2.5 text-sm font-semibold"
+          className="rounded-xl border-[1.5px] border-hairline bg-blush px-3 py-2.5 text-sm font-semibold"
         >
           {err}
         </p>
       )}
       {!!st?.next?.length && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-extrabold">{t.next}</h2>
+          <h2 className="text-sm font-semibold">{t.next}</h2>
           <div className="flex flex-wrap gap-2">
             {st.next.map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => void send({ kind: "pick", name: n }, n)}
-                className={`pressable rounded-full border-[1.5px] border-ink px-3.5 py-2 text-sm font-bold ${saved === n ? "bg-mint-soft" : "bg-lavender"}`}
+                className={`pressable rounded-full border-[1.5px] border-hairline px-3.5 py-2 text-sm font-bold ${saved === n ? "bg-sage" : "bg-sage-2"}`}
               >
                 {n}
               </button>
@@ -111,18 +111,18 @@ export function StageHelper({ helperKey }: { helperKey: string }) {
       {groups.length ? (
         <>
           <section className="flex flex-col gap-2">
-            <h2 className="text-sm font-extrabold">{t.active}</h2>
+            <h2 className="text-sm font-semibold">{t.active}</h2>
             {groups[0] && row(groups[0], true)}
           </section>
           {groups.length > 1 && (
             <section className="flex flex-col gap-2">
-              <h2 className="text-sm font-extrabold">{t.earlier}</h2>
+              <h2 className="text-sm font-semibold">{t.earlier}</h2>
               {groups.slice(1, 15).map((g) => row(g, false))}
             </section>
           )}
         </>
       ) : (
-        <p className="text-sm text-text-2">{t.empty}</p>
+        <p className="text-sm text-graphite-2">{t.empty}</p>
       )}
     </main>
   );
