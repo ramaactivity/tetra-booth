@@ -75,14 +75,14 @@ const LIVE_STAGE_FPS = 6;
  * Panggung "Cermin" (#352): slot foto frame terpilih diisi live view kamera (di-mirror seperti cermin), dirender lewat
  * template engine. Kamera tanpa live view / gagal = pratinjau desain biasa.
  */
-function LiveStage({
+export function LiveStage({
   event,
   d,
   src,
   className,
 }: {
   event: BoothEvent;
-  d: PhotoboxLayout;
+  d: { layout: LayoutSpec };
   src: string | undefined;
   className: string;
 }) {

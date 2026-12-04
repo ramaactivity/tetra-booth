@@ -220,7 +220,7 @@ export const copy = {
     cancelWarn: "Sudah scan atau sudah bayar? Jangan batalkan, tunggu layar lanjut sendiri.",
     paidHelp: "Sudah bayar tapi layar belum lanjut? Panggil crew, uangmu aman.",
     success: "Pembayaran berhasil",
-    startsIn: "Sesi foto dimulai sebentar lagi",
+    startsIn: "Lihat ke kamera, foto pertama sebentar lagi",
   },
   design: {
     chooseTitle: "Pilih desainnya",

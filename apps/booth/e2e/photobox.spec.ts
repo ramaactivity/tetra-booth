@@ -185,6 +185,7 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     await expect(w.getByRole("heading", { name: "Pembayaran berhasil" })).toBeVisible({
       timeout: 10_000,
     });
+    await w.waitForTimeout(900); // animasi masuk layar selesai (screenshot tidak pudar)
     await w.screenshot({ path: "test-results/photobox-A4-paid.png" });
     await expect(w.getByTestId("time-left")).toContainText(/Sisa waktu 0[23]:/, {
       timeout: 10_000,

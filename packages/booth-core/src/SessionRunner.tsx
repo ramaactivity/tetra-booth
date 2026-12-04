@@ -37,7 +37,7 @@ import { LiveView, slotAspect } from "./screens/LiveView";
 import { CameraError, Message } from "./screens/Message";
 import { Mirror, PauseControl } from "./screens/Mirror";
 import { Paid, Payment } from "./screens/Payment";
-import { PhotoboxSelect, Print } from "./screens/PhotoboxSelect";
+import { LiveStage, PhotoboxSelect, Print } from "./screens/PhotoboxSelect";
 import { PhotoPreview } from "./screens/PhotoPreview";
 import { Qr } from "./screens/Qr";
 import { StripReveal } from "./screens/StripReveal";
@@ -722,8 +722,10 @@ export function SessionRunner({
             name={chosen?.name ?? ""}
             seconds={PAID_SEC}
             stage={
+              // Sesudah bayar = tepat sebelum foto: frame yang dibeli langsung berisi live view (seperti Cermin).
               chosen && (
-                <Print
+                <LiveStage
+                  event={event}
                   d={chosen}
                   src={previews[chosen.id]}
                   className="max-h-full max-w-full min-h-0"
