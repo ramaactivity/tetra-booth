@@ -92,6 +92,85 @@ export const copy = {
     ig: "@tetraphotobooth",
     site: "tetraphoto.com",
   },
+  /**
+   * Kebijakan privasi `/privasi` (#373): syarat layar izin Google untuk Simpan ke Google Drive (beranda + kebijakan
+   * privasi di domain terverifikasi). Bagian Google Drive wajib menyebut izin `drive.file` & pernyataan Limited Use.
+   */
+  privacy: {
+    title: "Kebijakan Privasi",
+    updated: "Berlaku sejak 4 Desember 2026",
+    intro:
+      "Tetra Photobooth menyediakan jasa photobooth untuk acara dan layanan web di booth.tetraphoto.com: galeri foto untuk klien, halaman foto untuk tamu, dan aplikasi photobooth. Halaman ini menjelaskan data apa yang kami simpan, untuk apa, berapa lama, dan bagaimana fitur Simpan ke Google Drive bekerja.",
+    sections: [
+      {
+        h: "Data yang kami simpan",
+        items: [
+          "Foto, cetakan, dan animasi dari sesi photobooth di acara.",
+          "Data yang tamu isi sendiri bila formulir di halaman foto aktif, misalnya nama, nomor WhatsApp, atau email.",
+          "Data pemesan acara (nama dan kontak) yang dibutuhkan untuk mengirim link galeri.",
+          "Catatan teknis seperti waktu akses dan jenis perangkat, untuk keamanan dan memperbaiki gangguan.",
+        ],
+      },
+      {
+        h: "Untuk apa data dipakai",
+        items: [
+          "Menampilkan galeri ke klien dan foto ke tamu, mencetak foto di lokasi, dan mengirim link galeri.",
+          "Membantu klien atau tamu yang menghubungi kami.",
+          "Menjaga keamanan layanan.",
+        ],
+        note: "Kami tidak menjual data pribadi dan tidak memakainya untuk iklan.",
+      },
+      {
+        h: "Berapa lama disimpan",
+        items: [
+          "Foto disimpan selama masa galeri yang tertulis di halaman galeri (biasanya 3 bulan setelah acara), lalu dihapus otomatis dari server kami.",
+          "Klien bisa mencabut link galeri kapan saja; link yang dicabut tidak bisa dibuka lagi.",
+          "Tamu bisa menyembunyikan fotonya dari galeri acara dan layar slideshow lewat halaman fotonya.",
+        ],
+      },
+      {
+        h: "Simpan ke Google Drive",
+        items: [
+          "Fitur ini hanya berjalan kalau klien sendiri menekan tombol Simpan ke Google Drive dan memberi izin di layar Google.",
+          "Kami hanya meminta izin drive.file. Dengan izin ini aplikasi hanya bisa membuat dan mengakses file serta folder yang dibuatnya sendiri. Aplikasi tidak bisa melihat, mengubah, atau menghapus file lain di Google Drive klien.",
+          "Yang kami lakukan dengan izin itu: membuat folder “Tetra – nama acara” di Drive klien, mengunggah foto acara tersebut ke dalamnya, dan membagikan folder itu agar bisa dibuka siapa pun yang punya link-nya. Hal terakhir ini diberitahukan di bawah tombol sebelum klien menekannya. Tujuannya supaya QR di cetakan tetap mengarah ke foto setelah galeri di server kami berakhir.",
+          "Kami mencatat ID folder dan ID satu file per sesi foto, hanya untuk menautkan halaman galeri dan halaman foto tamu ke folder tersebut.",
+          "Token akses dari Google disimpan terenkripsi selama pengiriman berlangsung, lalu dihapus dan dicabut otomatis begitu pengiriman selesai atau berhenti.",
+          "Data dari Google tidak dijual, tidak dipakai untuk iklan, tidak dibaca manusia kecuali untuk keamanan, kewajiban hukum, atau atas permintaan klien, dan tidak dipakai untuk melatih model AI.",
+          "Folder di Drive sepenuhnya milik klien: klien bisa menghapusnya, berhenti membagikannya, atau mencabut izin aplikasi kapan saja di myaccount.google.com/permissions.",
+        ],
+        note: "Penggunaan dan pengiriman informasi yang diterima dari Google API oleh Tetra Booth mematuhi Kebijakan Data Pengguna Layanan Google API, termasuk persyaratan Penggunaan Terbatas (Limited Use).",
+      },
+      {
+        h: "Pihak lain yang membantu kami",
+        items: [
+          "Supabase (database), Cloudflare R2 (penyimpanan foto), dan Vercel (server web) menyimpan atau memproses data atas nama kami.",
+          "Midtrans memproses pembayaran QRIS di booth bila dipakai.",
+          "Google Drive hanya dipakai atas permintaan klien seperti dijelaskan di atas.",
+        ],
+      },
+      {
+        h: "Hak kamu",
+        items: [
+          "Kamu bisa meminta salinan, perbaikan, atau penghapusan data atau foto kamu lewat WhatsApp atau email di bawah. Kami memprosesnya paling lambat 14 hari.",
+        ],
+      },
+    ],
+    googleEn: {
+      h: "Google user data (English summary)",
+      items: [
+        "Tetra Booth requests only the https://www.googleapis.com/auth/drive.file scope, and only when a client clicks Save to Google Drive. The app can access only files and folders it creates.",
+        "With that access the app creates one folder named after the event in the client's Drive, uploads that event's photos into it, and shares the folder as viewable by anyone with the link (the client is told before clicking), so printed QR codes keep working after our gallery expires. We store the folder ID and one file ID per photo session for linking only.",
+        "OAuth tokens are stored encrypted only while an upload runs and are deleted and revoked when it finishes or stops. Google user data is never sold, used for advertising, read by humans (except for security, legal obligations, or at the client's request), or used to train AI models.",
+        "Tetra Booth's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
+      ],
+    },
+    contactH: "Hubungi kami",
+    email: "tetraphotobooth@gmail.com",
+    changes:
+      "Kalau kebijakan ini berubah, tanggal di atas ikut diperbarui. Perubahan besar terkait Google Drive kami umumkan di halaman ini sebelum berlaku.",
+    footerLink: "Kebijakan Privasi",
+  },
   lead: {
     title: "Satu langkah lagi",
     fields: {

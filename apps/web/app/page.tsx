@@ -286,6 +286,9 @@ export default function Home() {
             <a href={wa(t.eventWa)} className="font-mono text-text-2 no-underline">
               WhatsApp
             </a>
+            <a href="/privasi" className="font-mono text-text-2 no-underline">
+              {copy.privacy.footerLink}
+            </a>
           </span>
         </div>
       </footer>
