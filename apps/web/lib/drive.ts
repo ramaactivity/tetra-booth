@@ -164,6 +164,43 @@ export async function createFolder(access: string, name: string, parent?: string
 }
 
 /**
+ * Sisa ruang Drive klien dalam byte, atau null kalau tanpa batas / tidak terbaca. Gagal membaca = jangan menghalangi
+ * pengiriman (fail-open + log): kalau ternyata penuh, langkah kirim tetap berhenti dengan `drive_full`.
+ */
+async function driveFree(access: string) {
+  try {
+    const res = await drive(
+      access,
+      "https://www.googleapis.com/drive/v3/about?fields=storageQuota",
+    );
+    const q = ((await res.json()) as { storageQuota?: { limit?: string; usage?: string } })
+      .storageQuota;
+    return q?.limit ? Number(q.limit) - Number(q.usage ?? 0) : null;
+  } catch (e) {
+    console.error("drive about", e);
+    return null;
+  }
+}
+
+/** Ruang Drive klien tidak cukup untuk seluruh galeri — dicek sebelum folder dibuat. */
+export class DriveSpaceError extends Error {
+  constructor(
+    readonly need: number,
+    readonly free: number,
+  ) {
+    super(`drive_space need=${need} free=${free}`);
+  }
+}
+
+/** Cabut izin Drive di Google (refresh/access token); gagal dicabut cukup dicatat. */
+const revoke = (token: string) =>
+  fetch("https://oauth2.googleapis.com/revoke", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token }),
+  }).catch((e) => console.error("drive revoke", e));
+
+/**
  * Folder "siapa pun dengan link bisa melihat" (#371): QR di cetakan & tombol owner tetap bisa membuka foto setelah
  * galeri berakhir. Subfolder & file mewarisi izin ini. Klien diberi tahu di tombol Simpan ke Drive.
  */
@@ -209,12 +246,15 @@ export type DriveItem = {
   name: string;
   mime: string;
   sessionId: string;
+  /** Ukuran di R2 (kolom `assets.bytes`), untuk cek sisa ruang Drive sebelum mulai. */
+  bytes: number;
 };
 type AssetRow = {
   kind: string;
   idx: number;
   r2_key: string;
   id: string;
+  bytes?: number | null;
   sessions: { id: string; started_at: string; source: string; group_name: string | null };
 };
 
@@ -246,10 +286,12 @@ export function driveItems(rows: AssetRow[]): DriveItem[] {
     const s = a.sessions;
     const r2Key = a.r2_key.split("#")[0] ?? a.r2_key;
     const sessionId = s.id;
+    const bytes = a.bytes ?? 0;
     if (s.source === "stage")
       return {
         r2Key,
         sessionId,
+        bytes,
         folder: "Photo Stage",
         name: `${no(s)} - ${(s.group_name ?? "Tamu").replace(/[\\/:*?"<>|]+/g, "").slice(0, 60)} - ${a.idx}.jpg`,
         mime: "image/jpeg",
@@ -259,6 +301,7 @@ export function driveItems(rows: AssetRow[]): DriveItem[] {
       return {
         r2Key,
         sessionId,
+        bytes,
         folder: "Animasi",
         name: `${head} - animasi.gif`,
         mime: "image/gif",
@@ -267,6 +310,7 @@ export function driveItems(rows: AssetRow[]): DriveItem[] {
       return {
         r2Key,
         sessionId,
+        bytes,
         folder: "Cetakan",
         name: `${head} - cetakan${a.idx > 1 ? ` ${a.idx}` : ""}.jpg`,
         mime: "image/jpeg",
@@ -274,6 +318,7 @@ export function driveItems(rows: AssetRow[]): DriveItem[] {
     return {
       r2Key,
       sessionId,
+      bytes,
       folder: "Foto",
       name: `${head} - foto ${a.idx}.jpg`,
       mime: "image/jpeg",
@@ -373,9 +418,17 @@ export async function startBackup(ev: Ev & { name: string }, t: GoogleToken) {
     if (error) throw error;
     return;
   }
+  // Cek ruang dulu (Rama 4 Des): tidak muat → tanpa folder setengah jadi, izin dicabut, klien bisa pilih akun lain.
+  const items = await loadDriveItems(ev);
+  const need = items.reduce((sum, i) => sum + i.bytes, 0);
+  const free = await driveFree(access);
+  if (free !== null && free < need) {
+    await revoke(t.refresh_token ?? access);
+    throw new DriveSpaceError(need, free);
+  }
   const folder = await createFolder(access, `Tetra – ${ev.name}`.slice(0, 200));
   await share(access, folder.id);
-  const total = (await loadDriveItems(ev)).length;
+  const total = items.length;
   const { error } = await db.from("drive_backups").insert({
     organization_id: ev.organization_id,
     event_id: ev.id,
@@ -440,13 +493,7 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
     const rt = job.refresh_token;
     if (rt)
       await Promise.resolve()
-        .then(() =>
-          fetch("https://oauth2.googleapis.com/revoke", {
-            method: "POST",
-            headers: { "content-type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({ token: unseal(rt) }),
-          }),
-        )
+        .then(() => revoke(unseal(rt)))
         .catch((e) => console.error("drive revoke", job.id, e));
     return view({ ...job, status, error, refresh_token: null });
   };

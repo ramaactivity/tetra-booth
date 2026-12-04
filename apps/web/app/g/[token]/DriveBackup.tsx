@@ -22,11 +22,18 @@ const RESULT: Record<string, string> = {
 const ERROR: Record<string, string> = {
   token_expired:
     "Sambungan Google habis sebelum selesai. Lanjutkan untuk meneruskan dari file terakhir.",
-  drive_full: "Google Drive kamu penuh. Kosongkan ruang dulu, lalu coba lagi.",
+  drive_full:
+    "Google Drive kamu penuh. Kosongkan ruang dulu, atau tekan Coba lagi lalu pilih akun Google lain.",
   no_permission: "Izin Google Drive tidak diberikan. Coba lagi dan centang izin Drive.",
   folder_missing:
     "Folder di Google Drive tidak ditemukan (dihapus atau beda akun). Coba lagi untuk folder baru.",
 };
+
+/** Ukuran seperti yang ditulis Google Drive (GB = 1024³ byte). */
+const size = (b: number) =>
+  b >= 1024 ** 3
+    ? `${(b / 1024 ** 3).toLocaleString("id-ID", { maximumFractionDigits: 1 })} GB`
+    : `${Math.max(0, Math.round(b / 1024 ** 2)).toLocaleString("id-ID")} MB`;
 
 /** "± 12 menit lagi" dari laju yang terlihat di halaman ini; kosong sampai ada cukup data. */
 function eta(samples: { t: number; done: number }[], v: DriveView) {
@@ -53,16 +60,27 @@ export function DriveBackup({
   children: ReactNode;
 }) {
   const [v, setV] = useState(initial);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; warn: boolean } | null>(null);
   const samples = useRef<{ t: number; done: number }[]>([]);
   const q = `token=${encodeURIComponent(token)}`;
 
   useEffect(() => {
     const url = new URL(window.location.href);
     const r = url.searchParams.get("drive");
-    if (r && RESULT[r]) setNote(RESULT[r]);
+    const text = r ? RESULT[r] : undefined;
+    if (r === "ruang") {
+      // Dicek sebelum folder dibuat (callback): tidak ada yang terkirim, izin Google sudah dicabut.
+      const need = Number(url.searchParams.get("butuh"));
+      const free = Number(url.searchParams.get("sisa"));
+      setNote({
+        text: `Ruang Google Drive di akun itu tidak cukup: butuh ± ${size(need)}, sisa ${size(free)}. Kosongkan ruang dulu, atau tekan tombol di bawah lalu pilih akun Google lain.`,
+        warn: true,
+      });
+    } else if (text) setNote({ text, warn: false });
     if (r && r !== "uji") {
       url.searchParams.set("drive", "uji");
+      url.searchParams.delete("butuh");
+      url.searchParams.delete("sisa");
       history.replaceState(null, "", url);
     }
   }, []);
@@ -105,6 +123,16 @@ export function DriveBackup({
   const btn =
     "pressable flex h-12 min-w-0 items-center justify-center gap-2.5 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap no-underline";
   const failed = v?.status === "failed";
+  // Pesan peringatan dari login barusan (ruang kurang) didahulukan dari galat pengiriman lama.
+  const msg =
+    note && !running && (note.warn || !failed)
+      ? note
+      : failed
+        ? {
+            text: `${ERROR[v.error ?? ""] ?? "Pengiriman ke Google Drive terhenti. Coba lagi."}${v.total ? ` Sudah ${v.done} dari ${v.total} file.` : ""}`,
+            warn: true,
+          }
+        : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -158,12 +186,13 @@ export function DriveBackup({
           </span>
         </div>
       )}
-      {(failed || (!v && note) || (v?.status === "done" && note)) && (
+      {msg && (
         <div
           role="status"
-          className={`flex items-start gap-3 rounded-[20px] p-4 ${failed ? "bg-blush-soft" : "bg-canvas"}`}
+          data-testid="drive-note"
+          className={`flex items-start gap-3 rounded-[20px] p-4 ${msg.warn ? "bg-blush-soft" : "bg-canvas"}`}
         >
-          {failed ? (
+          {msg.warn ? (
             <CircleAlert
               size={19}
               strokeWidth={2}
@@ -178,11 +207,7 @@ export function DriveBackup({
               className="mt-0.5 flex-none text-graphite-2"
             />
           )}
-          <span className="text-[14px] leading-snug text-pretty">
-            {failed
-              ? `${ERROR[v.error ?? ""] ?? "Pengiriman ke Google Drive terhenti. Coba lagi."}${v.total ? ` Sudah ${v.done} dari ${v.total} file.` : ""}`
-              : note}
-          </span>
+          <span className="text-[14px] leading-snug text-pretty">{msg.text}</span>
         </div>
       )}
       <div

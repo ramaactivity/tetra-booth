@@ -58,7 +58,7 @@ describe("driveItems", () => {
     const items = drive.driveItems([
       { id: "4", kind: "strip_web", idx: 1, r2_key: "k/strip#x", sessions: a },
       { id: "3", kind: "original", idx: 2, r2_key: "k/o2", sessions: a },
-      { id: "2", kind: "original", idx: 1, r2_key: "k/o1", sessions: a },
+      { id: "2", kind: "original", idx: 1, r2_key: "k/o1", bytes: 2_500_000, sessions: a },
       { id: "1", kind: "animation", idx: 1, r2_key: "k/gif", sessions: b },
       { id: "5", kind: "original", idx: 1, r2_key: "k/st", sessions: st },
       { id: "6", kind: "strip_web", idx: 1, r2_key: "k/st-strip", sessions: st },
@@ -72,5 +72,8 @@ describe("driveItems", () => {
       "Photo Stage/001 - Keluarga Bpk. Hadi - 1.jpg",
     ]);
     expect(items[3]?.r2Key).toBe("k/strip");
+    // Ukuran ikut untuk cek sisa ruang Drive; baris tanpa `bytes` dihitung 0.
+    expect(items[1]?.bytes).toBe(2_500_000);
+    expect(items[0]?.bytes).toBe(0);
   });
 });

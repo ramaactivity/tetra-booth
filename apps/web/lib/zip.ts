@@ -30,7 +30,7 @@ export const clientAssets = (
   db
     .from("assets")
     .select(
-      "id, kind, idx, r2_key, sessions!inner(id, event_id, started_at, hidden_at, deleted_at, source, group_name)",
+      "id, kind, idx, r2_key, bytes, sessions!inner(id, event_id, started_at, hidden_at, deleted_at, source, group_name)",
     )
     .eq("organization_id", ev.organization_id)
     .in("kind", kinds)

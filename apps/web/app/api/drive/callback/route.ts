@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DRIVE_SCOPE, exchangeCode, readState, startBackup } from "@/lib/drive";
+import { DRIVE_SCOPE, DriveSpaceError, exchangeCode, readState, startBackup } from "@/lib/drive";
 import { eventByClientToken } from "@/lib/gallery";
 
 export const maxDuration = 60;
@@ -25,6 +25,7 @@ export async function GET(req: Request) {
     await startBackup(ev, t);
     return back("mulai");
   } catch (e) {
+    if (e instanceof DriveSpaceError) return back(`ruang&butuh=${e.need}&sisa=${e.free}`);
     console.error("drive callback", ev.id, e);
     return back("gagal");
   }

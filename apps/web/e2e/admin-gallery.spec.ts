@@ -121,6 +121,13 @@ test("link klien, galeri, favorit, cabut", async ({ page, browser }) => {
     expect(bytes.subarray(0, 2).toString()).toBe("PK");
     expect(bytes.length).toBeGreaterThan(2000);
 
+    // Ruang Drive kurang (dicek sebelum folder dibuat): klien diberi angka + saran pilih akun lain.
+    await guest.goto(`${path}?drive=ruang&butuh=${2.5 * 1024 ** 3}&sisa=${300 * 1024 ** 2}`);
+    await expect(guest.getByTestId("drive-note")).toContainText(
+      "butuh ± 2,5 GB, sisa 300 MB. Kosongkan ruang dulu, atau tekan tombol di bawah lalu pilih akun Google lain.",
+    );
+    await expect(guest).toHaveURL(/drive=uji$/);
+
     // Cabut = dua ketukan (tanpa confirm bawaan browser).
     await page.getByRole("button", { name: "Cabut", exact: true }).first().click();
     await page.getByRole("button", { name: "Yakin cabut?" }).click();
