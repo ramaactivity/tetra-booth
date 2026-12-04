@@ -28,7 +28,7 @@ export function GallerySettings({
       <button
         type="button"
         onClick={() => ref.current?.showModal()}
-        className="pressable flex h-12 flex-none items-center justify-center gap-2 rounded-full bg-sage px-6 text-[15px] font-semibold"
+        className="pressable flex h-12 min-w-0 flex-none items-center justify-center gap-2 rounded-full bg-sage px-6 text-[15px] font-semibold whitespace-nowrap"
       >
         <Share2 size={17} strokeWidth={2} aria-hidden />
         Bagikan ke tamu

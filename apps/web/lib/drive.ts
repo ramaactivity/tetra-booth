@@ -15,6 +15,7 @@ import { clientAssets } from "./zip";
  */
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const STATE_TTL_MS = 15 * 60_000;
+const PARALLEL = 4;
 
 const env = (k: "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET") => {
   const v = process.env[k];
@@ -348,12 +349,7 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
   let done = job.done;
   const t0 = Date.now();
   try {
-    while (done < items.length && Date.now() - t0 < budgetMs) {
-      const it = items[done] as DriveItem;
-      if (!folders[it.folder]) {
-        folders[it.folder] = (await createFolder(access, it.folder, job.folder_id)).id;
-        await save({ folders });
-      }
+    const send = async (it: DriveItem) => {
       const stream = await getStream(it.r2Key).catch((e: { name?: string }) => {
         if (e?.name === "NoSuchKey") return null;
         throw e;
@@ -366,8 +362,23 @@ export async function driveStep(ev: Ev, budgetMs = 40_000): Promise<DriveView | 
           it.mime,
           await new Response(stream).arrayBuffer(),
         );
-      done++;
+    };
+    while (done < items.length && Date.now() - t0 < budgetMs) {
+      // 4 file sekaligus (±4 dtk per file kalau berurutan, uji 4 Des). Subfolder dibuat dulu, berurutan.
+      const batch = items.slice(done, done + PARALLEL);
+      for (const it of batch)
+        if (!folders[it.folder]) {
+          folders[it.folder] = (await createFolder(access, it.folder, job.folder_id)).id;
+          await save({ folders });
+        }
+      const res = await Promise.allSettled(batch.map(send));
+      // Maju sejauh file yang berhasil berurutan; file sesudah yang gagal dikirim ulang nanti.
+      // ponytail: file yang sukses sesudah yang gagal bisa terkirim dua kali (jarang; hanya saat galat).
+      const ok = res.findIndex((r) => r.status === "rejected");
+      done += ok === -1 ? batch.length : ok;
       await save({ done, total: items.length });
+      const failed = res.find((r): r is PromiseRejectedResult => r.status === "rejected");
+      if (failed) throw failed.reason;
     }
   } catch (e) {
     const code = fatal(e);

@@ -110,7 +110,7 @@ export default async function GalleryPage({
               ]}
             />
           </div>
-          <div className="flex flex-col gap-4 border-t border-hairline pt-5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex flex-col gap-4 border-t border-hairline pt-5">
             {left !== null && g.daysTotal && g.expiresAt ? (
               <div className="flex min-w-0 items-center gap-3.5">
                 <DaysRing left={left} total={g.daysTotal} />

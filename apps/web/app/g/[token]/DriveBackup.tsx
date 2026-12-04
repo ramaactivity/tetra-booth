@@ -1,6 +1,6 @@
 "use client";
-import { Check, CloudUpload, LoaderCircle, RotateCw } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { CircleAlert, CircleCheck, CloudUpload, ExternalLink, Info, RotateCw } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { DriveView } from "@/lib/drive";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -13,17 +13,27 @@ const RESULT: Record<string, string> = {
 };
 const ERROR: Record<string, string> = {
   token_expired:
-    "Sambungan Google habis sebelum selesai. Tekan Lanjutkan untuk meneruskan dari file terakhir.",
+    "Sambungan Google habis sebelum selesai. Lanjutkan untuk meneruskan dari file terakhir.",
   drive_full: "Google Drive kamu penuh. Kosongkan ruang dulu, lalu coba lagi.",
   no_permission: "Izin Google Drive tidak diberikan. Coba lagi dan centang izin Drive.",
   folder_missing:
     "Folder di Google Drive tidak ditemukan (dihapus atau beda akun). Coba lagi untuk folder baru.",
 };
 
+/** "± 12 menit lagi" dari laju yang terlihat di halaman ini; kosong sampai ada cukup data. */
+function eta(samples: { t: number; done: number }[], v: DriveView) {
+  const first = samples[0];
+  const last = samples.at(-1);
+  if (!first || !last || last.done - first.done < 4 || last.t - first.t < 8_000) return "";
+  const perMs = (last.done - first.done) / (last.t - first.t);
+  const min = Math.ceil((v.total - v.done) / perMs / 60_000);
+  return min <= 1 ? "kurang dari 1 menit lagi" : `± ${min} menit lagi`;
+}
+
 /**
- * Tombol "Simpan ke Drive" di kartu atas galeri klien (#367) + tombol Bagikan di sebelahnya (`children`). Saat
- * pengiriman berjalan, tombol berubah jadi progres; halaman ini yang menggerakkan pengiriman (tahap 1), jadi
- * klien diminta membiarkannya terbuka.
+ * Simpan ke Google Drive di kaki kartu atas galeri klien (#367): panel status (progres / selesai / gagal) di atas,
+ * lalu baris tombol (Simpan atau Buka folder + Bagikan ke tamu = `children`). Halaman ini yang menggerakkan
+ * pengiriman (tahap 1), jadi klien diminta membiarkannya terbuka; progres dibaca ulang tiap 3 dtk.
  */
 export function DriveBackup({
   token,
@@ -36,7 +46,8 @@ export function DriveBackup({
 }) {
   const [v, setV] = useState(initial);
   const [note, setNote] = useState<string | null>(null);
-  const start = `/api/drive/start?token=${encodeURIComponent(token)}`;
+  const samples = useRef<{ t: number; done: number }[]>([]);
+  const q = `token=${encodeURIComponent(token)}`;
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -52,93 +63,147 @@ export function DriveBackup({
   useEffect(() => {
     if (!running) return;
     let stop = false;
+    const show = (j: DriveView | { status: "none" } | null) => {
+      if (stop || !j || j.status === "none") return;
+      samples.current = [...samples.current, { t: Date.now(), done: j.done }].slice(-20);
+      setV(j);
+    };
+    const read = async (peek: boolean) => {
+      const res = await fetch(`/api/drive/step?${q}${peek ? "&peek=1" : ""}`, {
+        method: "POST",
+      }).catch(() => null);
+      return res?.ok ? ((await res.json()) as DriveView | { status: "none" }) : null;
+    };
+    // Pengirim: satu panggilan ±40 dtk mengirim file berikutnya. Pembaca: progres tiap 3 dtk selama itu.
     (async () => {
       let last = -1;
       while (!stop) {
-        const res = await fetch(`/api/drive/step?token=${encodeURIComponent(token)}`, {
-          method: "POST",
-        }).catch(() => null);
-        const j = res?.ok ? ((await res.json()) as DriveView | { status: "none" }) : null;
-        if (stop) return;
-        if (j && j.status !== "none") setV(j);
-        if (j && j.status !== "running") return;
-        // Tidak maju (tab lain sedang mengirim, galat sementara, atau server sibuk): tunggu sebentar.
-        if (!j || j.error === "retry" || j.done === last) await sleep(4000);
-        last = j?.done ?? last;
+        const j = await read(false);
+        show(j);
+        if (stop || (j && j.status !== "running")) return;
+        const done = j && "done" in j ? j.done : last;
+        if (!j || ("error" in j && j.error === "retry") || done === last) await sleep(4000);
+        last = done;
       }
     })();
+    const peek = setInterval(() => read(true).then(show), 3000);
     return () => {
       stop = true;
+      clearInterval(peek);
     };
-  }, [running, token]);
+  }, [running, q]);
 
   const pct = v && v.total > 0 ? Math.min(100, Math.floor((v.done / v.total) * 100)) : 0;
-  const pill =
-    "pressable relative flex h-12 min-w-0 items-center justify-center gap-2 overflow-hidden rounded-full px-4 text-[15px] font-semibold whitespace-nowrap no-underline";
-  const message = running
-    ? `Biarkan halaman ini terbuka sampai selesai · ${v.done} dari ${v.total} file`
-    : v?.status === "done"
-      ? `Tersimpan di Google Drive: ${v.total} file.`
-      : v?.status === "failed"
-        ? `${ERROR[v.error ?? ""] ?? "Pengiriman ke Google Drive terhenti. Coba lagi."}${v.total ? ` (${v.done} dari ${v.total} file)` : ""}`
-        : note;
+  const btn =
+    "pressable flex h-12 min-w-0 items-center justify-center gap-2.5 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap no-underline";
+  const failed = v?.status === "failed";
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 [&>button]:min-w-0 [&>button]:px-4">
-        {running ? (
+    <div className="flex flex-col gap-3">
+      {running && (
+        <div role="status" className="flex flex-col gap-3 rounded-[20px] bg-canvas p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 flex-none items-center justify-center rounded-full bg-sage">
+              <CloudUpload size={19} strokeWidth={2} aria-hidden />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[15px] font-semibold">Menyimpan ke Drive</span>
+              <span className="text-[13px] text-graphite-2">Jangan tutup halaman ini</span>
+            </span>
+            <span className="text-[20px] font-semibold tracking-[-0.02em] tabular-nums">
+              {pct}%
+            </span>
+          </div>
           <div
             role="progressbar"
-            aria-label="Menyimpan ke Google Drive"
+            aria-label="Progres simpan ke Google Drive"
             aria-valuenow={pct}
             aria-valuemin={0}
             aria-valuemax={100}
-            className={`${pill} cursor-default bg-press`}
+            className="h-2.5 overflow-hidden rounded-full bg-press"
           >
-            <span
-              aria-hidden
-              className="absolute inset-y-0 left-0 bg-sage transition-[width] duration-700 ease-out"
-              style={{ width: `${pct}%` }}
+            <div
+              className="h-full rounded-full bg-sage-deep transition-[width] duration-700 ease-out motion-reduce:transition-none"
+              style={{ width: `${Math.max(pct, 2)}%` }}
             />
-            <LoaderCircle
-              size={17}
+          </div>
+          <div className="flex justify-between gap-3 text-[13px] text-graphite-2 tabular-nums">
+            <span>
+              {v.done.toLocaleString("id-ID")} dari {v.total.toLocaleString("id-ID")} file
+            </span>
+            <span>{eta(samples.current, v)}</span>
+          </div>
+        </div>
+      )}
+      {v?.status === "done" && (
+        <div role="status" className="flex items-center gap-3 rounded-[20px] bg-canvas p-4">
+          <span className="flex size-10 flex-none items-center justify-center rounded-full bg-sage-deep text-[#f6f7f3]">
+            <CircleCheck size={19} strokeWidth={2} aria-hidden />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[15px] font-semibold">Tersimpan di Google Drive</span>
+            <span className="text-[13px] text-graphite-2">
+              {v.total.toLocaleString("id-ID")} file sudah ada di Drive kamu
+            </span>
+          </span>
+        </div>
+      )}
+      {(failed || (!v && note) || (v?.status === "done" && note)) && (
+        <div
+          role="status"
+          className={`flex items-start gap-3 rounded-[20px] p-4 ${failed ? "bg-blush-soft" : "bg-canvas"}`}
+        >
+          {failed ? (
+            <CircleAlert
+              size={19}
               strokeWidth={2}
               aria-hidden
-              className="relative animate-spin motion-reduce:animate-none"
+              className="mt-0.5 flex-none text-blush-deep"
             />
-            <span className="relative tabular-nums">Menyimpan {pct}%</span>
-          </div>
-        ) : v?.status === "done" ? (
+          ) : (
+            <Info
+              size={19}
+              strokeWidth={2}
+              aria-hidden
+              className="mt-0.5 flex-none text-graphite-2"
+            />
+          )}
+          <span className="text-[14px] leading-snug text-pretty">
+            {failed
+              ? `${ERROR[v.error ?? ""] ?? "Pengiriman ke Google Drive terhenti. Coba lagi."}${v.total ? ` Sudah ${v.done} dari ${v.total} file.` : ""}`
+              : note}
+          </span>
+        </div>
+      )}
+      <div
+        className={`grid grid-cols-1 gap-3 ${running ? "" : "sm:grid-cols-2"} [&>button]:h-12 [&>button]:gap-2.5 [&>button]:px-5`}
+      >
+        {v?.status === "done" ? (
           <a
             href={v.folderUrl}
             target="_blank"
             rel="noreferrer"
-            className={`${pill} bg-sage-deep text-[#f6f7f3]`}
+            className={`${btn} bg-graphite text-[#f6f7f3]`}
           >
-            <Check size={17} strokeWidth={2.25} aria-hidden />
-            Buka di Drive
+            <ExternalLink size={17} strokeWidth={2} aria-hidden />
+            Buka di Google Drive
           </a>
-        ) : (
-          <a href={start} className={`${pill} bg-graphite text-[#f6f7f3]`}>
-            {v?.status === "failed" ? (
-              <RotateCw size={16} strokeWidth={2} aria-hidden />
+        ) : running ? null : (
+          <a href={`/api/drive/start?${q}`} className={`${btn} bg-graphite text-[#f6f7f3]`}>
+            {failed ? (
+              <RotateCw size={17} strokeWidth={2} aria-hidden />
             ) : (
-              <CloudUpload size={17} strokeWidth={2} aria-hidden />
+              <CloudUpload size={18} strokeWidth={2} aria-hidden />
             )}
-            {v?.status === "failed" && v.error === "token_expired"
-              ? "Lanjutkan"
-              : v?.status === "failed"
+            {failed && v.error === "token_expired"
+              ? "Lanjutkan simpan"
+              : failed
                 ? "Coba lagi"
-                : "Simpan ke Drive"}
+                : "Simpan ke Google Drive"}
           </a>
         )}
         {children}
       </div>
-      {message && (
-        <p aria-live="polite" className="text-[13px] leading-snug text-pretty text-graphite-2">
-          {message}
-        </p>
-      )}
     </div>
   );
 }
