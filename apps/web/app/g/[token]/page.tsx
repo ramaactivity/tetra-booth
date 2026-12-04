@@ -1,11 +1,15 @@
+import { CalendarDays, Hourglass, Images, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { HelpLink } from "@/app/s/[sessionId]/HelpLink";
+import { CoverSlides } from "@/components/CoverSlides";
 import { GuestPromo } from "@/components/GuestPromo";
+import { MetaList } from "@/components/MetaList";
 import { isBot, trackClient } from "@/lib/client-track";
+import { coverPicks } from "@/lib/cover";
 import { loadGallery } from "@/lib/gallery";
-import { shortDate } from "@/lib/guest";
+import { dayDate, dayTs, shortDate } from "@/lib/guest";
 import { loadPromo } from "@/lib/promo";
 import { createUserClient } from "@/lib/supabase/server";
 import { GallerySettings } from "./GallerySettings";
@@ -17,14 +21,6 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-const fmt = (d: string) =>
-  new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${d}T00:00:00Z`));
-
 /** Galeri klien (FSD §3, desain v2 C1–C2). Privat: hanya dengan link ber-token. */
 export default async function GalleryPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -32,17 +28,17 @@ export default async function GalleryPage({ params }: { params: Promise<{ token:
   const promo = g.state === "ok" ? await loadPromo(g.eventId) : null;
   if (g.state === "gone")
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-paper px-8 text-center">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas px-8 text-center">
         <span className="flex items-center gap-2.5">
-          <span className="flex size-[34px] items-center justify-center rounded-[9px] border-[1.5px] border-ink bg-mint text-[15px] font-extrabold">
+          <span className="flex size-[34px] items-center justify-center rounded-[9px] border-[1.5px] border-hairline bg-sage text-[15px] font-semibold">
             T
           </span>
-          <span className="text-lg font-extrabold tracking-[-0.02em]">tetra</span>
+          <span className="text-lg font-semibold tracking-[-0.02em]">tetra</span>
         </span>
-        <h1 className="text-2xl font-extrabold tracking-[-0.025em] text-balance">
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-balance">
           Mohon maaf, galeri ini sudah tidak tersedia
         </h1>
-        <p className="max-w-sm text-sm leading-[1.55] text-pretty text-text-2">
+        <p className="max-w-sm text-sm leading-[1.55] text-pretty text-graphite-2">
           Link-nya sudah dicabut, atau masa simpan galeri sudah berakhir. Kalau masih butuh fotonya,
           chat kami, nanti kami bantu cek.
         </p>
@@ -54,93 +50,105 @@ export default async function GalleryPage({ params }: { params: Promise<{ token:
     const { data } = await (await createUserClient()).auth.getUser();
     if (!data.user) after(() => trackClient(g.eventId, "gallery_open"));
   }
-  // Cover lebar = foto original (2400 px), bukan strip sempit yang di-crop & diperbesar (buram, Rama 30 Sep).
-  // Foto tamu Guest Cam (#203) bukan sampul: bisa buram/acak; booth & Photo Stage dulu.
-  const own = g.photos.filter((p) => p.source !== "guest");
-  const cover =
-    own.find((p) => p.kind === "original") ??
-    own.find((p) => p.kind === "strip") ??
-    g.photos.find((p) => p.kind === "original");
+  // Sampul berganti sendiri (Rama 4 Des): foto asli pertama beberapa sesi, bukan cetakan berbingkai (Rama 30 Sep).
+  const covers = coverPicks(g.photos);
   const left = g.expiresAt
     ? Math.max(0, Math.ceil((new Date(g.expiresAt).getTime() - Date.now()) / 86_400_000))
     : null;
   // Jumlah sesi foto, bukan jumlah file (dulu "178 foto" di atas vs "89 foto" di toolbar, audit 27 Nov).
   const count = new Set(g.photos.map((p) => p.sessionId)).size.toLocaleString("id-ID");
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[1440px] flex-col gap-4 bg-paper px-3.5 pt-4 pb-16 md:gap-5 md:px-12 md:pt-6">
+    <main className="mx-auto flex min-h-dvh max-w-[1440px] flex-col gap-4 bg-canvas px-3.5 pt-4 pb-16 text-graphite md:gap-5 md:px-12 md:pt-6">
       <header className="hidden items-center justify-between md:flex">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-[34px] items-center justify-center rounded-[9px] border-[1.5px] border-ink bg-mint text-[15px] font-extrabold">
+          <span className="flex size-[34px] items-center justify-center rounded-[10px] bg-sage text-[15px] font-semibold">
             T
           </span>
-          <span className="text-lg font-extrabold tracking-[-0.02em]">tetra</span>
+          <span className="text-lg font-semibold tracking-[-0.02em]">tetra</span>
         </div>
-        <span className="text-[13px] font-semibold text-text-2">
+        <span className="text-[13px] font-medium text-graphite-2">
           Galeri privat · hanya dengan link
         </span>
       </header>
-      {/* Kartu judul ringkas: cover kecil + info, tidak mendominasi layar (Rama 30 Sep: galeri kepotong). */}
-      <section className="layered grid grid-cols-[auto_1fr] items-center gap-3.5 rounded-[22px] border-[1.5px] border-ink bg-white p-3 [--lb:1.5px] [--lx:6px] [--under:#fff] md:grid-cols-[auto_1fr_auto] md:gap-7 md:p-4">
-        <div className="relative size-24 flex-none overflow-hidden rounded-[14px] border-[1.5px] border-ink bg-neutral stripes md:h-[200px] md:w-[300px]">
-          {cover && (
-            <img
-              src={cover.thumb}
-              srcSet={`${cover.thumb} 480w, ${cover.full} 2400w`}
-              sizes="(min-width:768px) 300px, 96px"
-              alt=""
-              fetchPriority="high"
-              className="absolute inset-0 size-full object-cover"
+      {/* Kepala galeri (#366): sampul besar berganti + judul & info, masa simpan & bagikan di kaki kolom kanan. */}
+      <section className="grid grid-cols-1 gap-5 rounded-[32px] bg-surface p-3 shadow-soft md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-8 md:p-4">
+        <CoverSlides photos={covers} className="aspect-[3/2] w-full rounded-[24px]" />
+        <div className="flex min-w-0 flex-col justify-between gap-6 px-2 pb-2 md:px-0 md:py-3 md:pr-3">
+          <div className="flex flex-col items-start gap-4">
+            {g.tagline && (
+              <span className="rounded-full bg-sage px-3 py-1 text-[12px] font-medium whitespace-nowrap md:text-[13px]">
+                {g.tagline}
+              </span>
+            )}
+            <h1 className="text-[34px] leading-[1.04] font-semibold tracking-[-0.035em] text-balance break-words md:text-[52px] md:leading-[1.02]">
+              {g.name}
+            </h1>
+            <MetaList
+              items={[
+                { icon: CalendarDays, text: dayDate(g.date) },
+                ...(g.location ? [{ icon: MapPin, text: g.location }] : []),
+                { icon: Images, text: `${count} sesi foto`, testId: "photo-count" },
+              ]}
             />
-          )}
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-2 md:gap-3">
-          {g.tagline && (
-            <span className="rounded-full border-[1.5px] border-ink bg-lavender px-2.5 py-1 text-[11px] font-bold whitespace-nowrap md:px-3 md:text-xs">
-              {g.tagline}
-            </span>
-          )}
-          <h1 className="text-[26px] leading-none font-extrabold tracking-[-0.04em] break-words md:text-[52px] md:leading-[0.95]">
-            {g.name}
-          </h1>
-          <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-semibold text-text-2 md:text-sm">
-            <span>
-              {fmt(g.date)}
-              {g.location && ` · ${g.location}`}
-            </span>
-            <span className="font-mono text-ink" data-testid="photo-count">
-              {count} sesi foto
-            </span>
-          </p>
-        </div>
-        <div className="col-span-2 flex items-center gap-2 md:col-span-1 md:w-[300px] md:flex-col md:items-stretch md:self-stretch md:justify-center">
-          {left !== null && g.daysTotal && (
-            <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-[14px] border-[1.5px] border-dashed border-ink bg-peach px-3.5 py-2.5 md:flex-none">
-              <div className="flex justify-between gap-2 text-xs font-bold">
-                <span>Tersedia {left} hari lagi</span>
-                {/* Tanggal akhir, bukan pecahan "89/90" yang terbaca seperti progres unduhan (audit 27 Nov). */}
-                {g.expiresAt && (
-                  <span className="font-normal whitespace-nowrap">
-                    s/d {shortDate(g.expiresAt)}
+          </div>
+          <div className="flex flex-col gap-4 border-t border-hairline pt-5 xl:flex-row xl:items-center xl:justify-between">
+            {left !== null && g.daysTotal && g.expiresAt ? (
+              <div className="flex min-w-0 items-center gap-3.5">
+                <DaysRing left={left} total={g.daysTotal} />
+                <div className="flex min-w-0 flex-col">
+                  <span className="flex items-center gap-1.5 text-[13px] font-medium text-graphite-2">
+                    <Hourglass size={14} strokeWidth={2} aria-hidden />
+                    Galeri tersedia sampai
                   </span>
-                )}
+                  <span className="text-[16px] font-semibold tracking-[-0.01em]">
+                    {dayTs(g.expiresAt)}
+                  </span>
+                  <span className="text-[12px] leading-snug text-graphite-2">
+                    Simpan fotonya sebelum tanggal ini, setelah itu dihapus.
+                  </span>
+                </div>
               </div>
-              <div className="h-2 overflow-hidden rounded border-[1.5px] border-ink bg-white">
-                <div
-                  className="h-full bg-ink"
-                  style={{ width: `${Math.min(100, (left / g.daysTotal) * 100)}%` }}
-                />
-              </div>
-            </div>
-          )}
-          <GallerySettings
-            token={token}
-            enabled={g.publicGallery}
-            deleteOn={g.expiresAt ? shortDate(g.expiresAt) : null}
-          />
+            ) : (
+              <span className="text-[14px] text-graphite-2">Galeri privat · hanya dengan link</span>
+            )}
+            <GallerySettings
+              token={token}
+              enabled={g.publicGallery}
+              deleteOn={g.expiresAt ? shortDate(g.expiresAt) : null}
+            />
+          </div>
         </div>
       </section>
       <GalleryView token={token} photos={g.photos} stripRatio={g.stripRatio} />
       {promo && <GuestPromo promo={promo} client />}
     </main>
+  );
+}
+
+/** Cincin sisa hari: angka besar di tengah, lingkar blush menyusut mendekati hari hapus. */
+function DaysRing({ left, total }: { left: number; total: number }) {
+  const r = 30;
+  const c = 2 * Math.PI * r;
+  const frac = Math.min(1, Math.max(0, left / total));
+  return (
+    <div className="relative size-[68px] flex-none">
+      <svg viewBox="0 0 76 76" className="size-full -rotate-90" aria-hidden>
+        <circle cx="38" cy="38" r={r} fill="none" stroke="var(--blush-soft)" strokeWidth="7" />
+        <circle
+          cx="38"
+          cy="38"
+          r={r}
+          fill="none"
+          stroke="var(--blush-deep)"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeDasharray={`${c * frac} ${c}`}
+        />
+      </svg>
+      <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+        <span className="text-[21px] font-semibold tabular-nums">{left}</span>
+        <span className="mt-0.5 text-[10px] font-medium text-graphite-2">hari</span>
+      </span>
+    </div>
   );
 }

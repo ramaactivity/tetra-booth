@@ -2,6 +2,7 @@
 import { Images } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PROMO_SAVED } from "@/components/GuestPromo";
+import { HourTabs } from "@/components/HourTabs";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { useResignOnError } from "@/components/useResignOnError";
 import { copy } from "@/lib/copy";
@@ -9,7 +10,6 @@ import type { GalleryPhoto } from "@/lib/gallery";
 
 const t = copy.publicGallery;
 const RANK = { original: 0, strip: 1, animation: 2, audio: 3 } as const;
-const hh = (h: number) => `${String(h).padStart(2, "0")}.00`;
 
 /**
  * Galeri publik tamu (#355, sama dengan galeri booth & Mingle): satu kartu per sesi = foto asli pertama sesi (bukan
@@ -51,24 +51,13 @@ export function SessionGallery({ photos }: { photos: GalleryPhoto[] }) {
   return (
     <>
       {hours.length > 1 && (
-        <nav className="-mx-3.5 overflow-x-auto px-3.5 [scrollbar-width:none] md:mx-0 md:px-0">
-          <div className="flex w-max gap-1 rounded-full bg-press p-1">
-            {[null, ...hours.map(([h]) => h)].map((h) => (
-              <button
-                key={h ?? "all"}
-                type="button"
-                aria-pressed={hour === h}
-                onClick={() => setHour(h)}
-                className={`flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium tabular-nums transition-transform active:scale-[0.97] ${hour === h ? "bg-surface text-graphite shadow-soft" : "text-graphite-2"}`}
-              >
-                {h === null ? t.all : hh(h)}
-                <span className="font-normal text-graphite-2/70">
-                  {h === null ? sessions.length : hours.find(([x]) => x === h)?.[1]}
-                </span>
-              </button>
-            ))}
-          </div>
-        </nav>
+        <HourTabs
+          hours={hours}
+          total={sessions.length}
+          value={hour}
+          onChange={setHour}
+          allLabel={t.all}
+        />
       )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -83,7 +72,7 @@ export function SessionGallery({ photos }: { photos: GalleryPhoto[] }) {
               data-testid="gallery-photo"
               aria-label={t.session(cover.time)}
               onClick={() => setOpen({ s, i: 0 })}
-              className="flex flex-col rounded-[22px] bg-surface px-2 pt-2 text-left shadow-soft transition-transform active:scale-[0.98] motion-reduce:transition-none"
+              className="group flex flex-col rounded-[22px] bg-surface px-2 pt-2 text-left shadow-soft transition-[transform,box-shadow] duration-200 active:scale-[0.98] motion-reduce:transition-none [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-float"
             >
               <span className="block aspect-[3/2] w-full overflow-hidden rounded-[16px] bg-press">
                 {/* Sampul selalu thumb (960 px), ukuran penuh hanya di penampil (audit 27 Nov). */}
@@ -93,7 +82,7 @@ export function SessionGallery({ photos }: { photos: GalleryPhoto[] }) {
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className={`size-full ${cover.kind === "original" ? "object-cover" : "bg-print object-contain"}`}
+                  className={`size-full transition-transform duration-500 ease-out motion-reduce:transition-none [@media(hover:hover)]:group-hover:scale-[1.03] ${cover.kind === "original" ? "object-cover" : "bg-print object-contain"}`}
                 />
               </span>
               <span className="flex h-11 items-center justify-between px-1.5">

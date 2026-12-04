@@ -157,6 +157,15 @@ export const dayDate = (d: string) =>
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${d}T00:00:00Z`));
+/** "Jumat, 26 Februari 2027" dari timestamp (WIB), mis. tanggal hapus galeri. */
+export const dayTs = (ts: string) =>
+  new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    ...tz,
+  }).format(new Date(ts));
 /** "11 Nov 2026" dari timestamp. */
 export const shortDate = (ts: string) =>
   new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", ...tz })

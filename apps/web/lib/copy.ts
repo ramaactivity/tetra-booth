@@ -174,7 +174,10 @@ export const copy = {
     title: "Galeri acara",
     back: "‹ Foto kamu",
     sessions: (n: number) => `${n.toLocaleString("id-ID")} sesi`,
-    tap: "ketuk fotomu",
+    steps: [
+      ["Cari sesi kamu", "Pilih jam kamu berfoto, lalu ketuk kartunya."],
+      ["Simpan ke HP", "Tekan Simpan di foto yang terbuka, fotonya masuk galeri HP."],
+    ] as const,
     all: "Semua",
     photos: (n: number) => `${n} foto`,
     save: "Simpan foto ini",
