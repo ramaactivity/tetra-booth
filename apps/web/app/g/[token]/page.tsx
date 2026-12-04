@@ -8,10 +8,12 @@ import { GuestPromo } from "@/components/GuestPromo";
 import { MetaList } from "@/components/MetaList";
 import { isBot, trackClient } from "@/lib/client-track";
 import { coverPicks } from "@/lib/cover";
+import { driveConfigured, driveStatus } from "@/lib/drive";
 import { loadGallery } from "@/lib/gallery";
 import { dayDate, dayTs, shortDate } from "@/lib/guest";
 import { loadPromo } from "@/lib/promo";
 import { createUserClient } from "@/lib/supabase/server";
+import { DriveBackup } from "./DriveBackup";
 import { GallerySettings } from "./GallerySettings";
 import { GalleryView } from "./GalleryView";
 
@@ -22,8 +24,18 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 /** Galeri klien (FSD §3, desain v2 C1–C2). Privat: hanya dengan link ber-token. */
-export default async function GalleryPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function GalleryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ drive?: string }>;
+}) {
   const { token } = await params;
+  // Simpan ke Google Drive (#367): selama app Google belum diverifikasi hanya akun uji yang bisa login, jadi tombolnya
+  // hanya tampil lewat `?drive=uji` (atau DRIVE_BACKUP_PUBLIC=1 setelah verifikasi), bukan untuk semua klien.
+  const driveOn =
+    driveConfigured() && (process.env.DRIVE_BACKUP_PUBLIC === "1" || !!(await searchParams).drive);
   const g = await loadGallery(token);
   const promo = g.state === "ok" ? await loadPromo(g.eventId) : null;
   if (g.state === "gone")
@@ -57,6 +69,13 @@ export default async function GalleryPage({ params }: { params: Promise<{ token:
     : null;
   // Jumlah sesi foto, bukan jumlah file (dulu "178 foto" di atas vs "89 foto" di toolbar, audit 27 Nov).
   const count = new Set(g.photos.map((p) => p.sessionId)).size.toLocaleString("id-ID");
+  const settings = (
+    <GallerySettings
+      token={token}
+      enabled={g.publicGallery}
+      deleteOn={g.expiresAt ? shortDate(g.expiresAt) : null}
+    />
+  );
   return (
     <main className="mx-auto flex min-h-dvh max-w-[1440px] flex-col gap-4 bg-canvas px-3.5 pt-4 pb-16 text-graphite md:gap-5 md:px-12 md:pt-6">
       <header className="hidden items-center justify-between md:flex">
@@ -111,11 +130,13 @@ export default async function GalleryPage({ params }: { params: Promise<{ token:
             ) : (
               <span className="text-[14px] text-graphite-2">Galeri privat · hanya dengan link</span>
             )}
-            <GallerySettings
-              token={token}
-              enabled={g.publicGallery}
-              deleteOn={g.expiresAt ? shortDate(g.expiresAt) : null}
-            />
+            {driveOn ? (
+              <DriveBackup token={token} initial={await driveStatus(g.eventId)}>
+                {settings}
+              </DriveBackup>
+            ) : (
+              settings
+            )}
           </div>
         </div>
       </section>

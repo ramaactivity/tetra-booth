@@ -244,6 +244,75 @@ export type Database = {
           },
         ]
       }
+      drive_backups: {
+        Row: {
+          access_token: string | null
+          created_at: string
+          done: number
+          error: string | null
+          event_id: string
+          folder_id: string
+          folder_url: string
+          folders: NonNullable<Json>
+          id: string
+          locked_until: string | null
+          organization_id: string
+          status: string
+          token_expires_at: string | null
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          access_token?: string | null
+          created_at?: string
+          done?: number
+          error?: string | null
+          event_id: string
+          folder_id: string
+          folder_url: string
+          folders?: NonNullable<Json>
+          id?: string
+          locked_until?: string | null
+          organization_id: string
+          status?: string
+          token_expires_at?: string | null
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string | null
+          created_at?: string
+          done?: number
+          error?: string | null
+          event_id?: string
+          folder_id?: string
+          folder_url?: string
+          folders?: NonNullable<Json>
+          id?: string
+          locked_until?: string | null
+          organization_id?: string
+          status?: string
+          token_expires_at?: string | null
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drive_backups_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drive_backups_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_devices: {
         Row: {
           device_id: string

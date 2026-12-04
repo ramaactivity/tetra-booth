@@ -19,6 +19,30 @@ const KINDS = {
 } as const;
 
 /**
+ * Aset galeri klien yang tampil (filter sama dengan galleryOf): tidak disembunyikan, lolos moderasi, bukan sesi uji
+ * crew. Dipakai ZIP "Download semua" dan simpan ke Google Drive (lib/drive.ts), jadi dua jalur itu selalu sama isinya.
+ */
+export const clientAssets = (
+  db: ReturnType<typeof createServiceClient>,
+  ev: { id: string; organization_id: string },
+  kinds: readonly string[],
+) =>
+  db
+    .from("assets")
+    .select(
+      "id, kind, idx, r2_key, sessions!inner(id, event_id, started_at, hidden_at, deleted_at, source, group_name)",
+    )
+    .eq("organization_id", ev.organization_id)
+    .in("kind", kinds)
+    .is("hidden_at", null)
+    .is("review_status", null)
+    .eq("sessions.event_id", ev.id)
+    // Sesi uji crew tidak tampil di galeri, jadi tidak ikut ZIP/Drive juga (sama dengan galleryOf).
+    .eq("sessions.is_test", false)
+    .is("sessions.hidden_at", null)
+    .is("sessions.deleted_at", null);
+
+/**
  * Unduh semua foto galeri klien sebagai ZIP (FSD §3 "Download semua", TSD §7), di-stream langsung dari R2
  * tanpa kompresi (JPEG). Content-Length dihitung di depan (HEAD tiap objek + predictLength), jadi kalau unduhan
  * terputus browser menandainya GAGAL, bukan menyimpan ZIP rusak. ponytail: masih dibatasi durasi function
@@ -65,21 +89,7 @@ export async function clientZip(
         ).map((f) => f.asset_id)
       : [];
   if (kind === "favorit" && !favIds.length) return fail(404, "not_found");
-  const base = () =>
-    db
-      .from("assets")
-      .select(
-        "kind, idx, r2_key, sessions!inner(id, event_id, started_at, hidden_at, deleted_at, source, group_name)",
-      )
-      .eq("organization_id", ev.organization_id)
-      .in("kind", KINDS[kind])
-      .is("hidden_at", null)
-      .is("review_status", null)
-      .eq("sessions.event_id", ev.id)
-      // Sesi uji crew tidak tampil di galeri, jadi tidak ikut ZIP juga (sama dengan galleryOf).
-      .eq("sessions.is_test", false)
-      .is("sessions.hidden_at", null)
-      .is("sessions.deleted_at", null);
+  const base = () => clientAssets(db, ev, KINDS[kind]);
   const query = () =>
     kind === "favorit"
       ? base()
