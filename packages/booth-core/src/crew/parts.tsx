@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 /**
  * Kosakata layout mode crew (perombakan UI crew, Okt 2026): satu pola di semua halaman supaya crew belajar sekali.
@@ -7,24 +7,27 @@ import type { CSSProperties, ReactNode } from "react";
  */
 
 export type Tone = "mint" | "sky" | "peach" | "lavender" | "coral" | "butter" | "white";
+/** Nama nada lama dipertahankan (dipakai banyak halaman), nilainya palet v4 Lembut. */
 export const FILL: Record<Tone, string> = {
-  mint: "var(--mint-soft)",
-  sky: "var(--sky)",
-  peach: "var(--peach)",
-  lavender: "var(--lavender)",
-  coral: "var(--coral)",
-  butter: "var(--butter)",
-  white: "#fff",
+  mint: "var(--sage)",
+  sky: "var(--press)",
+  peach: "var(--blush-soft)",
+  lavender: "var(--sage-2)",
+  coral: "var(--blush)",
+  butter: "var(--cream)",
+  white: "var(--surface)",
 };
 
-export const dot = <span className="mr-1.5 inline-block size-2 rounded-full bg-ink align-middle" />;
+export const dot = (
+  <span className="mr-1.5 inline-block size-2 rounded-full bg-graphite align-middle" />
+);
 
 /** Label status bulat: selalu teks + titik (bukan warna saja). */
 export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <span
       style={{ background: FILL[tone] }}
-      className="inline-flex items-center rounded-full border-2 border-ink px-3.5 py-1 text-lg font-bold whitespace-nowrap"
+      className="inline-flex items-center rounded-full px-3.5 py-1 text-[18px] font-semibold whitespace-nowrap text-graphite"
     >
       {children}
     </span>
@@ -50,12 +53,12 @@ export function Panel({
   return (
     <section
       data-testid={testId}
-      className={`flex min-w-0 flex-col gap-5 rounded-[26px] border-[2.5px] border-ink bg-white p-7 ${className}`}
+      className={`flex min-w-0 flex-col gap-5 rounded-[32px] bg-surface p-8 shadow-soft ${className}`}
     >
       <header className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-[26px] leading-tight font-extrabold">{title}</h2>
-          {hint && <p className="text-lg font-medium text-text-2">{hint}</p>}
+          <h2 className="text-[26px] leading-tight font-semibold tracking-[-0.01em]">{title}</h2>
+          {hint && <p className="text-lg text-graphite-2">{hint}</p>}
         </div>
         {aside}
       </header>
@@ -79,16 +82,14 @@ export function Row({
   return (
     <div
       data-testid={testId}
-      className="flex min-h-[76px] items-center justify-between gap-6 border-t-2 border-dashed border-line-soft pt-4 first:border-0 first:pt-0"
+      className="flex min-h-[76px] items-center justify-between gap-6 border-t border-hairline pt-4 first:border-0 first:pt-0"
     >
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-xl font-bold">{label}</span>
-        {hint && <span className="text-lg font-medium text-text-2">{hint}</span>}
+        <span className="text-xl font-semibold">{label}</span>
+        {hint && <span className="text-lg text-graphite-2">{hint}</span>}
       </div>
       {children && (
-        <div className="flex shrink-0 items-center gap-3 pr-1.5 pb-1.5 [&>button]:min-w-[240px]">
-          {children}
-        </div>
+        <div className="flex shrink-0 items-center gap-3 [&>button]:min-w-[240px]">{children}</div>
       )}
     </div>
   );
@@ -125,15 +126,15 @@ export function ToggleRow({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-[76px] w-full items-center justify-between gap-6 border-t-2 border-dashed border-line-soft pt-4 text-left first:border-0 first:pt-0 disabled:opacity-40"
+      className="flex min-h-[76px] w-full items-center justify-between gap-6 border-t border-hairline pt-4 text-left first:border-0 first:pt-0 disabled:opacity-40"
     >
       <span className="flex min-w-0 flex-col gap-1">
-        <span className="text-xl font-bold">{label}</span>
-        {hint && <span className="text-lg font-medium text-text-2">{hint}</span>}
+        <span className="text-xl font-semibold">{label}</span>
+        {hint && <span className="text-lg text-graphite-2">{hint}</span>}
       </span>
       <span
         aria-hidden
-        className={`pressable flex h-14 w-[132px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-ink text-xl font-bold ${on ? "bg-mint" : "bg-white text-text-2"}`}
+        className={`flex h-14 w-[132px] shrink-0 items-center justify-center rounded-full text-xl font-medium transition-colors ${on ? "bg-sage-deep text-[#f6f7f3]" : "bg-press text-graphite-2"}`}
       >
         {on ? onLabel : offLabel}
       </span>
@@ -169,23 +170,21 @@ export function Choice({
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
-      className={`pressable relative flex min-h-[112px] min-w-0 flex-col items-start justify-start gap-2 rounded-[20px] border-[2.5px] border-ink px-5 py-4 text-left disabled:opacity-45 ${selected ? "bg-mint-soft" : "bg-white"}`}
+      className={`relative flex min-h-[112px] min-w-0 flex-col items-start justify-start gap-2 rounded-[24px] px-5 py-4 text-left transition-transform duration-150 active:scale-[0.98] disabled:opacity-45 ${selected ? "bg-sage shadow-[inset_0_0_0_3px_var(--sage-deep)]" : "bg-surface shadow-[inset_0_0_0_2px_var(--hairline)]"}`}
     >
       {selected && (
         <span
           aria-hidden
-          className="absolute -top-3 -right-3 flex size-9 items-center justify-center rounded-full border-2 border-ink bg-mint text-lg font-black"
+          className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-full bg-sage-deep text-base font-semibold text-[#f6f7f3]"
         >
           ✓
         </span>
       )}
-      <span className="w-full text-[22px] leading-tight font-extrabold break-words">{title}</span>
-      {detail && <span className="text-base leading-snug font-medium text-text-2">{detail}</span>}
-      {tag && (
-        <span className="rounded-full border-2 border-dashed border-ink bg-paper px-2.5 text-base font-bold">
-          {tag}
-        </span>
-      )}
+      <span className="w-full pr-8 text-[22px] leading-tight font-semibold break-words">
+        {title}
+      </span>
+      {detail && <span className="text-base leading-snug text-graphite-2">{detail}</span>}
+      {tag && <span className="rounded-full bg-press px-3 text-base font-medium">{tag}</span>}
     </button>
   );
 }
@@ -207,22 +206,21 @@ export function StatusStrip({
   children?: ReactNode;
 }) {
   return (
-    <section
-      style={{ "--under": FILL[tone] } as CSSProperties}
-      className="layered flex items-center gap-6 rounded-[26px] border-[2.5px] border-ink bg-white px-7 py-6 [--lx:8px]"
-    >
+    <section className="flex items-center gap-6 rounded-[32px] bg-surface px-8 py-6 shadow-soft">
       <span
         style={{ background: FILL[tone] }}
-        className="flex size-16 shrink-0 items-center justify-center rounded-[16px] border-2 border-dashed border-ink"
+        className="flex size-16 shrink-0 items-center justify-center rounded-full"
       >
         <Icon size={30} strokeWidth={2} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[30px] leading-tight font-extrabold">{title}</span>
+          <span className="text-[30px] leading-tight font-semibold tracking-[-0.015em]">
+            {title}
+          </span>
           {pill}
         </div>
-        {detail && <span className="text-lg font-medium text-text-2">{detail}</span>}
+        {detail && <span className="text-lg text-graphite-2">{detail}</span>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-4">{children}</div>}
     </section>
@@ -230,4 +228,4 @@ export function StatusStrip({
 }
 
 /** Tombol ukuran standar mode crew (tinggi 76 px: nyaman disentuh, tidak raksasa di laptop). */
-export const btn = "h-[76px] rounded-[20px] px-8 text-xl";
+export const btn = "h-[76px] rounded-full px-8 text-xl";

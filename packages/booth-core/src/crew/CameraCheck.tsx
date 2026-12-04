@@ -230,12 +230,12 @@ export function CameraCheck({
       setError(errText(e));
     }
   };
-  const card = "flex flex-col gap-4 rounded-[22px] border-[2.5px] border-ink bg-white p-5";
+  const card = "flex flex-col gap-4 rounded-[22px] border-2 border-hairline bg-surface p-5";
   const shotCaption = (t: TestShot) => (
     <div className="flex flex-col gap-0.5 text-lg font-semibold">
       <span>{copy.crew.shotNo(t.n)}</span>
       <span className="font-mono">{settingsLine(t.s)}</span>
-      <span className="text-text-2">
+      <span className="text-graphite-2">
         {t.s.wb ? `${t.s.wb} · ` : ""}
         {copy.crew.sharpBase(t.score)}
       </span>
@@ -243,7 +243,7 @@ export function CameraCheck({
   );
   return (
     <div className="relative flex h-full w-full">
-      <section className="relative min-w-0 flex-1 bg-ink">
+      <section className="relative min-w-0 flex-1 bg-graphite">
         <LiveView
           key={liveRun}
           onFrame={onFrame}
@@ -260,7 +260,7 @@ export function CameraCheck({
             {reticle && (
               <span
                 style={{ left: reticle.x - 60, top: reticle.y - 60 }}
-                className="absolute size-[120px] animate-[tick_300ms_ease-out] rounded-[18px] border-4 border-dashed border-white"
+                className="absolute size-[120px] animate-[tick_300ms_ease-out] rounded-[18px] border-4 border-white"
               />
             )}
           </div>
@@ -270,17 +270,17 @@ export function CameraCheck({
           data-testid="toggle-guides"
           aria-pressed={guides}
           onClick={toggleGuides}
-          className="pressable absolute top-6 right-6 z-10 flex min-h-14 items-center gap-3 rounded-full border-[2.5px] border-ink bg-white px-5 text-xl font-bold"
+          className="pressable absolute top-6 right-6 z-10 flex min-h-14 items-center gap-3 rounded-full border-2 border-hairline bg-surface px-5 text-xl font-bold"
         >
           {copy.crew.guides}
           <span
-            className={`rounded-full border-2 border-ink px-3 py-0.5 text-lg ${guides ? "bg-mint" : "bg-paper"}`}
+            className={`rounded-full border-2 border-hairline px-3 py-0.5 text-lg ${guides ? "bg-sage" : "bg-canvas"}`}
           >
             {guides ? copy.crew.on : copy.crew.off}
           </span>
         </button>
         {focusAt && (
-          <p className="pointer-events-none absolute top-6 left-6 rounded-full border-2 border-ink bg-white/90 px-5 py-2 text-lg font-semibold">
+          <p className="pointer-events-none absolute top-6 left-6 rounded-full border-2 border-hairline bg-surface/90 px-5 py-2 text-lg font-semibold">
             {copy.crew.tapToFocus}
           </p>
         )}
@@ -290,15 +290,15 @@ export function CameraCheck({
             data-testid="shot-flash"
             aria-label={copy.crew.backToLive}
             onClick={() => setFlash(null)}
-            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-ink p-6"
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-graphite p-6"
           >
             <img src={flash.url} alt="" className="min-h-0 w-full flex-1 object-contain" />
-            <span className="flex items-center gap-3 rounded-full border-2 border-ink bg-white px-5 py-2 text-lg font-bold">
+            <span className="flex items-center gap-3 rounded-full border-2 border-hairline bg-surface px-5 py-2 text-lg font-bold">
               {copy.crew.shotNo(flash.n)} · {copy.crew.backToLive}
-              <span className="h-2 w-24 overflow-hidden rounded-full bg-neutral">
+              <span className="h-2 w-24 overflow-hidden rounded-full bg-press">
                 <span
                   key={flash.n}
-                  className="block h-full bg-butter"
+                  className="block h-full bg-cream"
                   style={{ animation: `fill ${PREVIEW_MS}ms linear forwards`, width: 0 }}
                 />
               </span>
@@ -307,25 +307,25 @@ export function CameraCheck({
         )}
       </section>
 
-      <aside className="flex w-[600px] shrink-0 flex-col border-l-[2.5px] border-ink bg-paper">
+      <aside className="flex w-[600px] shrink-0 flex-col border-l-[2.5px] border-hairline bg-canvas">
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-6">
           {p.crew.focus && (
             <section className={card}>
-              <h3 className="text-2xl font-extrabold">{copy.crew.focus}</h3>
-              <Button className="h-[76px] rounded-[18px] text-2xl" onClick={() => void focus("af")}>
+              <h3 className="text-2xl font-semibold">{copy.crew.focus}</h3>
+              <Button className="h-[76px] rounded-full text-2xl" onClick={() => void focus("af")}>
                 {copy.crew.autoFocus}
               </Button>
               {meter && (
                 <div data-testid="focus-meter" className="flex flex-col gap-2">
-                  <div className="flex justify-between text-lg font-semibold text-text-2">
+                  <div className="flex justify-between text-lg font-semibold text-graphite-2">
                     <span>{copy.crew.sharpnessNow}</span>
                     <span className="font-mono">
                       {meter.now} · {copy.crew.sharpnessBest} {meter.peak}
                     </span>
                   </div>
-                  <div className="h-4 overflow-hidden rounded-full border-2 border-ink bg-paper">
+                  <div className="h-4 overflow-hidden rounded-full border-2 border-hairline bg-canvas">
                     <div
-                      className="h-full bg-mint transition-[width] duration-300"
+                      className="h-full bg-sage transition-[width] duration-300"
                       style={{
                         width: `${meter.peak ? Math.min(100, (meter.now / meter.peak) * 100) : 0}%`,
                       }}
@@ -338,11 +338,11 @@ export function CameraCheck({
 
           <section className={card} data-testid="last-shot">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-2xl font-extrabold">{copy.crew.lastShot}</h3>
+              <h3 className="text-2xl font-semibold">{copy.crew.lastShot}</h3>
               {shots.length >= 2 && (
                 <Button
                   variant="secondary"
-                  className="h-12 rounded-[14px] px-4 text-lg"
+                  className="h-12 rounded-full px-4 text-lg"
                   onClick={() => setViewer({ mode: "compare" })}
                 >
                   {copy.crew.compare}
@@ -359,11 +359,11 @@ export function CameraCheck({
                   <img
                     src={shots[0].url}
                     alt=""
-                    className="w-[220px] shrink-0 rounded-[14px] border-2 border-ink"
+                    className="w-[220px] shrink-0 rounded-[14px] border-2 border-hairline"
                   />
                   <div className="flex flex-col gap-1">
                     {shotCaption(shots[0])}
-                    <span className="font-mono text-base text-text-2">
+                    <span className="font-mono text-base text-graphite-2">
                       {copy.crew.shotInfo(shots[0].w, shots[0].h, (shots[0].ms / 1000).toFixed(1))}
                     </span>
                   </div>
@@ -378,16 +378,20 @@ export function CameraCheck({
                         className="pressable w-[84px] shrink-0"
                         onClick={() => setViewer({ mode: "one", i: k + 1 })}
                       >
-                        <img src={t.url} alt="" className="rounded-[10px] border-2 border-ink" />
+                        <img
+                          src={t.url}
+                          alt=""
+                          className="rounded-[10px] border-2 border-hairline"
+                        />
                         <span className="text-sm font-semibold">#{t.n}</span>
                       </button>
                     ))}
                   </div>
                 )}
-                <p className="text-base text-text-2">{copy.crew.shotHint}</p>
+                <p className="text-base text-graphite-2">{copy.crew.shotHint}</p>
               </>
             ) : (
-              <p className="text-lg text-text-2">{copy.crew.noShot}</p>
+              <p className="text-lg text-graphite-2">{copy.crew.noShot}</p>
             )}
           </section>
 
@@ -401,7 +405,7 @@ export function CameraCheck({
         {note && !error && (
           <p
             role="status"
-            className="mx-6 mb-3 rounded-[16px] border-2 border-ink bg-mint-soft px-4 py-3 text-lg font-semibold"
+            className="mx-6 mb-3 rounded-[16px] border-2 border-hairline bg-sage px-4 py-3 text-lg font-semibold"
           >
             {note}
           </p>
@@ -409,20 +413,20 @@ export function CameraCheck({
         {error && (
           <p
             role="alert"
-            className="mx-6 mb-3 rounded-[16px] border-2 border-ink bg-coral px-4 py-3 text-lg font-semibold"
+            className="mx-6 mb-3 rounded-[16px] border-2 border-hairline bg-blush px-4 py-3 text-lg font-semibold"
           >
             {error}
           </p>
         )}
-        <div className="flex gap-4 border-t-[2.5px] border-ink p-6">
+        <div className="flex gap-4 border-t-[2.5px] border-hairline p-6">
           <Button
-            className="h-[92px] flex-1 rounded-[20px] text-[28px]"
+            className="h-[92px] flex-1 rounded-full text-[28px]"
             disabled={busy}
             onClick={() => void take()}
           >
             {busy ? copy.crew.shooting : copy.crew.testShot}
           </Button>
-          <Button variant="secondary" className="h-[92px] rounded-[20px] text-2xl" onClick={onBack}>
+          <Button variant="secondary" className="h-[92px] rounded-full text-2xl" onClick={onBack}>
             {copy.crew.back}
           </Button>
         </div>
@@ -430,7 +434,7 @@ export function CameraCheck({
       {viewer && (
         <div
           data-testid="shot-viewer"
-          className="absolute inset-0 z-20 flex flex-col gap-5 bg-ink/95 p-8 text-white"
+          className="absolute inset-0 z-20 flex flex-col gap-5 bg-graphite/95 p-8 text-white"
         >
           <div className="flex min-h-0 flex-1 gap-5">
             {(viewer.mode === "one"
@@ -439,7 +443,7 @@ export function CameraCheck({
             ).map((t) => (
               <figure
                 key={t.n}
-                className="flex min-w-0 flex-1 flex-col gap-3 rounded-[22px] border-[2.5px] border-white/40 bg-ink p-4"
+                className="flex min-w-0 flex-1 flex-col gap-3 rounded-[22px] border-2 border-white/40 bg-graphite p-4"
               >
                 <img src={t.url} alt="" className="min-h-0 flex-1 rounded-[14px] object-contain" />
                 <figcaption className="flex items-end justify-between gap-4">
@@ -454,7 +458,7 @@ export function CameraCheck({
                   </div>
                   {p.crew.focus && (t.s.iso || t.s.shutter) && (
                     <Button
-                      className="h-16 shrink-0 rounded-[16px] px-5 text-xl"
+                      className="h-16 shrink-0 rounded-full px-5 text-xl"
                       onClick={() => void applySettings(t)}
                     >
                       {copy.crew.useSettings}
@@ -469,7 +473,7 @@ export function CameraCheck({
               <>
                 <Button
                   variant="secondary"
-                  className="h-[76px] rounded-[18px] px-8 text-2xl"
+                  className="h-[76px] rounded-full px-8 text-2xl"
                   disabled={viewer.i >= shots.length - 1}
                   onClick={() => setViewer({ mode: "one", i: viewer.i + 1 })}
                 >
@@ -477,7 +481,7 @@ export function CameraCheck({
                 </Button>
                 <Button
                   variant="secondary"
-                  className="h-[76px] rounded-[18px] px-8 text-2xl"
+                  className="h-[76px] rounded-full px-8 text-2xl"
                   disabled={viewer.i <= 0}
                   onClick={() => setViewer({ mode: "one", i: viewer.i - 1 })}
                 >
@@ -488,14 +492,14 @@ export function CameraCheck({
             {viewer.mode === "one" && shots.length >= 2 && (
               <Button
                 variant="secondary"
-                className="h-[76px] rounded-[18px] px-8 text-2xl"
+                className="h-[76px] rounded-full px-8 text-2xl"
                 onClick={() => setViewer({ mode: "compare" })}
               >
                 {copy.crew.compare}
               </Button>
             )}
             <Button
-              className="h-[76px] rounded-[18px] px-10 text-2xl"
+              className="h-[76px] rounded-full px-10 text-2xl"
               onClick={() => setViewer(null)}
             >
               {copy.crew.close}

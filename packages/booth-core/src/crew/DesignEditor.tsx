@@ -86,7 +86,7 @@ function PrintButton(props: {
         onClick={print}
         disabled={state === "busy" || empty}
         title={empty ? copy.crew.designNoSlot : undefined}
-        className="flex h-9 items-center gap-1.5 rounded-[10px] border-[1.5px] border-ink bg-white px-3 text-[13px] font-bold disabled:opacity-50"
+        className="flex h-9 items-center gap-1.5 rounded-[10px] border-[1.5px] border-hairline bg-surface px-3 text-[13px] font-bold disabled:opacity-50"
       >
         <Printer className="size-4" />
         {state === "busy"
@@ -152,14 +152,14 @@ export function DesignEditor({
       <p role="alert">{error}</p>
       <button
         type="button"
-        className="rounded-[16px] border-2 border-ink bg-white px-8 py-4 font-bold"
+        className="rounded-[16px] border-2 border-hairline bg-surface px-8 py-4 font-bold"
         onClick={() => onBack(false)}
       >
         {copy.photobox.back}
       </button>
     </div>
   ) : !urls ? (
-    <p className="flex h-full items-center justify-center text-2xl text-text-2">
+    <p className="flex h-full items-center justify-center text-2xl text-graphite-2">
       {copy.crew.designLoading}
     </p>
   ) : (
@@ -208,7 +208,7 @@ export function DesignEditor({
   return createPortal(
     <div
       data-testid="design-editor"
-      className="fixed inset-0 z-[100] h-dvh overflow-hidden bg-paper"
+      className="fixed inset-0 z-[100] h-dvh overflow-hidden bg-canvas"
     >
       {body}
     </div>,

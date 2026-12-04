@@ -34,7 +34,7 @@ export function PrintToneCard({ remote = false }: { remote?: boolean }) {
           type="button"
           disabled={remote}
           onClick={() => set(PRINT_TONE_DEFAULT)}
-          className="pressable h-14 flex-none rounded-[16px] border-2 border-ink bg-white px-5 text-lg font-bold disabled:opacity-40"
+          className="pressable h-14 flex-none rounded-full border-2 border-hairline bg-surface px-5 text-lg font-bold disabled:opacity-40"
         >
           {t.reset}
         </button>
@@ -50,16 +50,16 @@ export function PrintToneCard({ remote = false }: { remote?: boolean }) {
           <div key={k} className="flex items-center gap-5">
             <span className="w-40 flex-none text-xl font-bold">{label}</span>
             <div className="relative h-[34px] flex-1">
-              <div className="absolute inset-x-0 top-[13px] h-2 rounded-full border-[1.5px] border-ink bg-white" />
+              <div className="absolute inset-x-0 top-[13px] h-2 rounded-full border-[1.5px] border-hairline bg-surface" />
               <div
-                className="absolute top-[13px] h-2 border-y-[1.5px] border-ink bg-mint"
+                className="absolute top-[13px] h-2 border-y-[1.5px] border-hairline bg-sage"
                 style={{ left: `${Math.min(mid, pos)}%`, width: `${Math.abs(pos - mid)}%` }}
               />
               {mid === 50 && (
                 <div className="absolute top-1 left-1/2 -ml-px h-[26px] w-0.5 bg-line-soft" />
               )}
               <div
-                className="absolute top-1 -ml-[13px] size-[26px] rounded-full border-[2.5px] border-ink bg-white"
+                className="absolute top-1 -ml-[13px] size-[26px] rounded-full border-2 border-hairline bg-surface"
                 style={{ left: `${pos}%` }}
               />
               <input

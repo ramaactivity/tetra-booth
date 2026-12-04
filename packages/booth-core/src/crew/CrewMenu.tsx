@@ -112,10 +112,10 @@ function Step({
     <li
       data-testid={testId}
       data-done={done}
-      className={`flex min-h-[96px] items-center gap-5 rounded-[20px] border-[2.5px] border-ink px-5 py-4 ${done ? "bg-mint-soft" : attention ? "bg-peach" : "bg-white"}`}
+      className={`flex min-h-[96px] items-center gap-5 rounded-[20px] border-2 border-hairline px-5 py-4 ${done ? "bg-sage" : attention ? "bg-blush-soft" : "bg-surface"}`}
     >
       <span
-        className={`flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink text-xl font-extrabold ${done ? "bg-green text-white" : "bg-butter"}`}
+        className={`flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-hairline text-xl font-semibold ${done ? "bg-sage-deep text-white" : "bg-cream"}`}
       >
         {done ? <Check size={24} strokeWidth={3} /> : n}
       </span>
@@ -123,20 +123,20 @@ function Step({
         <h3 className="text-[22px] leading-tight font-bold">
           {title}
           {optional && !done && (
-            <span className="ml-2 align-middle text-base font-semibold text-text-2">
+            <span className="ml-2 align-middle text-base font-semibold text-graphite-2">
               ({c.setup.optional})
             </span>
           )}
         </h3>
-        <p className="text-lg font-medium text-text-2">
-          {done && <strong className="text-ink">{c.setup.ready} · </strong>}
+        <p className="text-lg font-medium text-graphite-2">
+          {done && <strong className="text-graphite">{c.setup.ready} · </strong>}
           {detail}
         </p>
       </div>
       {alt && (
         <Button
           variant="plain"
-          className="h-16 shrink-0 rounded-[18px] px-5 text-xl"
+          className="h-16 shrink-0 rounded-full px-5 text-xl"
           onClick={alt.onClick}
         >
           {alt.label}
@@ -145,7 +145,7 @@ function Step({
       {action && (
         <Button
           variant={done ? "plain" : "secondary"}
-          className="h-16 w-[200px] shrink-0 rounded-[18px] px-4 text-xl"
+          className="h-16 w-[200px] shrink-0 rounded-full px-4 text-xl"
           onClick={onAction}
         >
           {action}
@@ -165,10 +165,10 @@ function Journey({ now }: { now: 0 | 1 | 2 }) {
           <li
             key={s}
             aria-current={state === "now" ? "step" : undefined}
-            className={`flex items-center gap-3 rounded-full border-[2.5px] px-5 py-2.5 ${state === "now" ? "border-ink bg-butter" : state === "done" ? "border-ink bg-mint-soft" : "border-line-soft bg-white text-text-2"}`}
+            className={`flex items-center gap-3 rounded-full border-2 px-5 py-2.5 ${state === "now" ? "border-hairline bg-cream" : state === "done" ? "border-hairline bg-sage" : "border-hairline bg-surface text-graphite-2"}`}
           >
             <span
-              className={`flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-base font-extrabold ${state === "next" ? "border-line-soft" : "border-ink bg-white"}`}
+              className={`flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-base font-semibold ${state === "next" ? "border-hairline" : "border-hairline bg-surface"}`}
             >
               {state === "done" ? <Check size={18} strokeWidth={3} /> : i + 1}
             </span>
@@ -208,7 +208,7 @@ function Glance({
       }
       hint={<span data-testid={valueTestId}>{value}</span>}
     >
-      <Button variant="plain" className="h-14 rounded-[16px] px-5 text-lg" onClick={onAction}>
+      <Button variant="plain" className="h-14 rounded-full px-5 text-lg" onClick={onAction}>
         {action}
       </Button>
     </Row>
@@ -569,7 +569,7 @@ export function CrewMenu({
 
   const failedList =
     failed.length === 0 ? (
-      <p className="text-xl font-semibold text-text-2">{c.none}</p>
+      <p className="text-xl font-semibold text-graphite-2">{c.none}</p>
     ) : (
       <ul className="flex flex-col gap-4">
         {failed.map((f) => (
@@ -584,10 +584,12 @@ export function CrewMenu({
                 <>
                   {f.error}
                   {f.error?.startsWith("print_uncertain") && (
-                    <strong className="mt-1 block font-bold text-ink">{c.uncertain}</strong>
+                    <strong className="mt-1 block font-bold text-graphite">{c.uncertain}</strong>
                   )}
                   {CONFIG_ERROR.test(f.error ?? "") && (
-                    <strong className="mt-1 block font-bold text-ink">{c.reprintConfig}</strong>
+                    <strong className="mt-1 block font-bold text-graphite">
+                      {c.reprintConfig}
+                    </strong>
                   )}
                 </>
               }
@@ -596,7 +598,7 @@ export function CrewMenu({
               <Button
                 disabled={CONFIG_ERROR.test(f.error ?? "")}
                 variant="secondary"
-                className="h-14 rounded-2xl px-5 text-xl"
+                className="h-14 rounded-full px-5 text-xl"
                 onClick={act(async () => setWatching(await p.crew.reprint(f.id)), c.sent)}
               >
                 {c.reprint}
@@ -604,12 +606,12 @@ export function CrewMenu({
             </Row>
           </li>
         ))}
-        <li className="flex flex-wrap items-center gap-3 border-t-2 border-dashed border-line-soft pt-4">
+        <li className="flex flex-wrap items-center gap-3 border-t-2 border-hairline pt-4">
           {clearAsk ? (
             <>
               <span className="text-lg font-semibold">{c.clearFailedAsk(failed.length)}</span>
               <Button
-                className="h-14 rounded-2xl px-5 text-xl"
+                className="h-14 rounded-full px-5 text-xl"
                 onClick={act(async () => {
                   setClearAsk(false);
                   await p.crew.clearFailedPrints();
@@ -619,7 +621,7 @@ export function CrewMenu({
               </Button>
               <Button
                 variant="plain"
-                className="h-14 rounded-2xl px-5 text-xl"
+                className="h-14 rounded-full px-5 text-xl"
                 onClick={() => setClearAsk(false)}
               >
                 {c.cancel}
@@ -629,7 +631,7 @@ export function CrewMenu({
             <Button
               variant="secondary"
               data-testid="clear-failed"
-              className="h-14 rounded-2xl px-5 text-xl"
+              className="h-14 rounded-full px-5 text-xl"
               onClick={() => setClearAsk(true)}
             >
               {c.clearFailed}
@@ -662,7 +664,7 @@ export function CrewMenu({
             </Button>
           )}
           {run === "paused" && (
-            <Button className={`${btn} [--lx:6px]`} onClick={() => void runAct("start")}>
+            <Button className={`${btn}`} onClick={() => void runAct("start")}>
               <Play size={24} strokeWidth={2.5} /> {c.run.resume}
             </Button>
           )}
@@ -737,7 +739,7 @@ export function CrewMenu({
       <div className="flex flex-wrap gap-4">
         <Button
           variant={phase === 2 ? "primary" : "secondary"}
-          className={`${btn} [--lx:6px]`}
+          className={`${btn}`}
           disabled={!hasEvent}
           onClick={() => setRecapOpen(true)}
         >
@@ -773,10 +775,10 @@ export function CrewMenu({
           <div
             data-testid="home-event-gone"
             role="alert"
-            className="flex items-center gap-6 rounded-[20px] border-[2.5px] border-ink bg-coral-strong px-6 py-4 text-white"
+            className="flex items-center gap-6 rounded-[20px] border-2 border-hairline bg-blush-strong px-6 py-4 text-white"
           >
             <div className="min-w-0 flex-1">
-              <p className="text-[26px] leading-tight font-extrabold">{c.eventGone.title}</p>
+              <p className="text-[26px] leading-tight font-semibold">{c.eventGone.title}</p>
               <p className="text-lg font-semibold">{c.eventGone.body}</p>
             </div>
             <Button variant="secondary" className={btn} onClick={() => setSection("event")}>
@@ -788,10 +790,10 @@ export function CrewMenu({
         {!!status?.uploadPending && (
           <div
             data-testid="home-unsent"
-            className="flex items-center gap-6 rounded-[20px] border-[2.5px] border-ink bg-peach px-6 py-4"
+            className="flex items-center gap-6 rounded-[20px] border-2 border-hairline bg-blush-soft px-6 py-4"
           >
             <div className="min-w-0 flex-1">
-              <p className="text-[26px] leading-tight font-extrabold">
+              <p className="text-[26px] leading-tight font-semibold">
                 {c.unsentNote.home(status.uploadPending)}
               </p>
               <p className="text-lg font-semibold">{c.unsentNote.recapBody}</p>
@@ -886,10 +888,12 @@ export function CrewMenu({
                 onAction={printerReady ? doTestPrint : () => setSection("printer")}
               />
             </ol>
-            <div className="flex items-center gap-6 rounded-[20px] border-[2.5px] border-dashed border-ink bg-paper px-6 py-5">
-              <p className="min-w-0 flex-1 text-lg font-semibold text-text-2">{c.setup.openHint}</p>
+            <div className="flex items-center gap-6 rounded-[20px] border-2 border-hairline bg-canvas px-6 py-5">
+              <p className="min-w-0 flex-1 text-lg font-semibold text-graphite-2">
+                {c.setup.openHint}
+              </p>
               <Button
-                className="h-[88px] shrink-0 rounded-[22px] px-10 text-[26px] [--lx:7px] [--under:#fff]"
+                className="h-[88px] shrink-0 rounded-full px-10 text-[26px]"
                 data-testid="open-guests"
                 onClick={openForGuests}
               >
@@ -917,7 +921,7 @@ export function CrewMenu({
           pill={cameraPill}
           detail={cameraOk ? c.setup.cameraOk : c.cameraHelp}
         >
-          <Button className={`${btn} h-[88px] px-10 text-2xl [--lx:6px]`} onClick={onCameraCheck}>
+          <Button className={`${btn} h-[88px] px-10 text-2xl`} onClick={onCameraCheck}>
             {c.openCameraCheck}
           </Button>
         </StatusStrip>
@@ -934,7 +938,7 @@ export function CrewMenu({
             </Panel>
           ) : (
             <Panel title={c.cameraSettingsTitle}>
-              <p className="text-lg font-medium text-text-2">{c.cameraSettingsNone}</p>
+              <p className="text-lg font-medium text-graphite-2">{c.cameraSettingsNone}</p>
             </Panel>
           )}
         </div>
@@ -957,7 +961,7 @@ export function CrewMenu({
               : "…"
           }
         >
-          <Button className={`${btn} h-[88px] px-10 text-2xl [--lx:6px]`} onClick={doTestPrint}>
+          <Button className={`${btn} h-[88px] px-10 text-2xl`} onClick={doTestPrint}>
             {c.testPrint}
           </Button>
         </StatusStrip>
@@ -971,7 +975,7 @@ export function CrewMenu({
             >
               <Row
                 label={
-                  <span className="text-[34px] leading-none font-extrabold">
+                  <span className="text-[34px] leading-none font-semibold">
                     ±{status?.paper.remaining ?? "…"}
                   </span>
                 }
@@ -1018,12 +1022,12 @@ export function CrewMenu({
           {localSettings && (
             <span
               data-testid="settings-local"
-              className="rounded-full border-2 border-ink bg-butter px-3 py-1 text-base font-bold"
+              className="rounded-full border-2 border-hairline bg-cream px-3 py-1 text-base font-bold"
             >
               {c.changedHereBadge}
             </span>
           )}
-          <Button className={`${btn} h-[88px] px-10 text-2xl [--lx:6px]`} onClick={onChangeEvent}>
+          <Button className={`${btn} h-[88px] px-10 text-2xl`} onClick={onChangeEvent}>
             {hasEvent ? c.changeEvent : c.setup.eventAction}
           </Button>
         </StatusStrip>
@@ -1039,7 +1043,7 @@ export function CrewMenu({
             />
           ) : (
             <Panel title={c.eventSettings}>
-              <p className="text-lg font-medium text-text-2">{c.flow.eventHint}</p>
+              <p className="text-lg font-medium text-graphite-2">{c.flow.eventHint}</p>
             </Panel>
           )}
           <Panel title={c.designTitle} hint={c.designNote}>
@@ -1053,7 +1057,7 @@ export function CrewMenu({
                         label={d.name}
                         hint={
                           <span
-                            className={`inline-block rounded-full border-2 border-ink px-3 text-base font-semibold ${at ? "bg-peach text-ink" : "bg-paper"}`}
+                            className={`inline-block rounded-full border-2 border-hairline px-3 text-base font-semibold ${at ? "bg-blush-soft text-graphite" : "bg-canvas"}`}
                           >
                             {d.info ? `${d.info} · ` : ""}
                             {at ? c.designLocal(hhmm(at)) : c.designCloud}
@@ -1063,7 +1067,7 @@ export function CrewMenu({
                         {at && (
                           <Button
                             variant="plain"
-                            className="h-16 rounded-[18px] px-5 text-lg"
+                            className="h-16 rounded-full px-5 text-lg"
                             onClick={() =>
                               p.crew
                                 .resetDesign(event.id, d.id)
@@ -1079,7 +1083,7 @@ export function CrewMenu({
                         )}
                         <Button
                           variant="secondary"
-                          className="h-16 rounded-[18px] px-6 text-lg"
+                          className="h-16 rounded-full px-6 text-lg"
                           onClick={() => onEditDesign(d.id)}
                         >
                           {c.editDesign}
@@ -1236,11 +1240,11 @@ export function CrewMenu({
   };
 
   return (
-    <main className="flex h-full w-full bg-paper portrait:flex-col">
-      <nav className="flex w-[320px] shrink-0 flex-col gap-2 border-r-[2.5px] border-ink bg-white px-5 py-8 portrait:w-full portrait:flex-row portrait:flex-wrap portrait:border-r-0 portrait:border-b-[2.5px] portrait:py-4">
+    <main className="flex h-full w-full bg-canvas portrait:flex-col">
+      <nav className="flex w-[320px] shrink-0 flex-col gap-2 border-r-[2.5px] border-hairline bg-surface px-5 py-8 portrait:w-full portrait:flex-row portrait:flex-wrap portrait:border-r-0 portrait:border-b-[2.5px] portrait:py-4">
         <div className="mb-6 flex items-center gap-4 px-1 portrait:mb-0">
           <Logo />
-          <h1 className="rounded-full border-2 border-ink bg-lavender px-3.5 py-1.5 text-lg font-bold whitespace-nowrap">
+          <h1 className="rounded-full border-2 border-hairline bg-sage-2 px-3.5 py-1.5 text-lg font-bold whitespace-nowrap">
             {c.title}
           </h1>
         </div>
@@ -1251,28 +1255,28 @@ export function CrewMenu({
             aria-current={section === id ? "page" : undefined}
             data-testid={`crew-nav-${id}`}
             onClick={() => setSection(id)}
-            className={`pressable flex min-h-[76px] items-center gap-4 rounded-[18px] border-[2.5px] px-4 py-2 text-left ${section === id ? "border-ink bg-mint-soft" : "border-transparent"}`}
+            className={`pressable flex min-h-[76px] items-center gap-4 rounded-[18px] border-2 px-4 py-2 text-left ${section === id ? "border-hairline bg-sage" : "border-transparent"}`}
           >
             <Icon size={26} strokeWidth={2.2} className="shrink-0" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-[22px] leading-tight font-bold">{c.nav[id]}</span>
               <span
-                className={`truncate text-base font-semibold ${navAlert[id] ? "text-coral-strong" : "text-text-2"}`}
+                className={`truncate text-base font-semibold ${navAlert[id] ? "text-coral-strong" : "text-graphite-2"}`}
               >
                 {navStatus[id]}
               </span>
             </span>
             {id === "printer" && failed.length > 0 && (
-              <span className="rounded-full border-2 border-ink bg-coral px-2.5 text-base font-bold">
+              <span className="rounded-full border-2 border-hairline bg-blush px-2.5 text-base font-bold">
                 {failed.length}
               </span>
             )}
           </button>
         ))}
         <div className="mt-auto flex flex-col gap-2 portrait:mt-0">
-          <p className="px-1 text-base font-semibold text-text-2">{c.flow.navHint}</p>
+          <p className="px-1 text-base font-semibold text-graphite-2">{c.flow.navHint}</p>
           <Button
-            className="h-[88px] gap-2 rounded-[20px] px-4 text-xl [--lx:7px] [--under:#fff]"
+            className="h-[88px] gap-2 rounded-full px-4 text-xl"
             data-testid="to-guest"
             onClick={openForGuests}
           >
@@ -1283,12 +1287,12 @@ export function CrewMenu({
 
       <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-12 pt-9 pb-8 portrait:px-8">
         <header className="flex items-end justify-between gap-6">
-          <h2 className="text-[44px] leading-none font-extrabold tracking-[-0.03em]">
+          <h2 className="text-[44px] leading-none font-semibold tracking-[-0.03em]">
             {c.nav[section]}
           </h2>
           <div className="min-w-0 text-right">
-            <div className="text-base font-semibold text-text-2">{c.activeEvent}</div>
-            <div className="truncate text-2xl font-extrabold">
+            <div className="text-base font-semibold text-graphite-2">{c.activeEvent}</div>
+            <div className="truncate text-2xl font-semibold">
               {crewName(event)} · {modeLabel}
             </div>
           </div>
@@ -1297,13 +1301,13 @@ export function CrewMenu({
         {blurWarn && (
           <div
             role="alert"
-            className="flex items-center gap-6 rounded-[22px] border-[2.5px] border-ink bg-peach px-7 py-5"
+            className="flex items-center gap-6 rounded-[22px] border-2 border-hairline bg-blush-soft px-7 py-5"
           >
             <Focus size={30} strokeWidth={2.5} className="shrink-0" />
             <p className="flex-1 text-xl font-semibold">{c.blurWarn}</p>
             <Button
               variant="secondary"
-              className="h-16 shrink-0 rounded-2xl px-5 text-xl"
+              className="h-16 shrink-0 rounded-full px-5 text-xl"
               onClick={() => setSection("camera")}
             >
               {c.blurFix}
@@ -1329,7 +1333,7 @@ export function CrewMenu({
         // Naik di atas bar Simpan supaya tombol Simpan tidak tertutup; ✕ untuk menutup sebelum 8 dtk.
         <div
           role="status"
-          className={`layered fixed right-8 z-20 flex max-w-[620px] items-start gap-4 rounded-[20px] border-[2.5px] border-ink bg-sky py-4 pr-4 pl-6 text-xl font-semibold [--lx:6px] ${dev.changes.length ? "bottom-36" : "bottom-8"}`}
+          className={`fixed right-8 z-20 flex max-w-[620px] items-start gap-4 rounded-[20px] border-2 border-hairline bg-press py-4 pr-4 pl-6 text-xl font-semibold ${dev.changes.length ? "bottom-36" : "bottom-8"}`}
         >
           <span className="min-w-0 flex-1 py-1.5">{note}</span>
           <button
@@ -1337,7 +1341,7 @@ export function CrewMenu({
             data-testid="crew-note-close"
             aria-label={c.closeNote}
             onClick={() => setNoteRaw(undefined)}
-            className="pressable flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white"
+            className="pressable flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-hairline bg-surface"
           >
             <X size={22} strokeWidth={2.5} />
           </button>
@@ -1346,17 +1350,17 @@ export function CrewMenu({
 
       {sheet === "roll" && roll !== null && (
         <Sheet title={c.newRoll} onClose={() => setSheet(null)}>
-          <label className="flex flex-col gap-3 text-xl font-semibold text-text-2">
+          <label className="flex flex-col gap-3 text-xl font-semibold text-graphite-2">
             {c.rollSize}
             <input
               inputMode="numeric"
               value={roll}
               onChange={(e) => setRoll(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              className="h-[92px] rounded-[20px] border-[2.5px] border-ink px-6 font-mono text-[40px] text-ink outline-none focus:shadow-[0_0_0_3px_var(--mint)]"
+              className="h-[92px] rounded-[20px] border-2 border-hairline px-6 font-mono text-[40px] text-graphite outline-none focus:shadow-[0_0_0_3px_var(--mint)]"
             />
           </label>
           <Button
-            className="h-[92px] rounded-[20px] text-[26px]"
+            className="h-[92px] rounded-full text-[26px]"
             onClick={() => {
               setSheet(null);
               void act(async () => {
@@ -1372,7 +1376,7 @@ export function CrewMenu({
 
       {sheet === "update" && (
         <Sheet title={c.update} onClose={() => setSheet(null)}>
-          <p className="text-2xl font-medium text-text-2">
+          <p className="text-2xl font-medium text-graphite-2">
             {!update
               ? c.updateChecking
               : update.offline
@@ -1388,9 +1392,9 @@ export function CrewMenu({
           </p>
           {dl && (
             <div className="flex flex-col gap-3" data-testid="update-progress">
-              <div className="h-8 overflow-hidden rounded-full border-[2.5px] border-ink bg-paper">
+              <div className="h-8 overflow-hidden rounded-full border-2 border-hairline bg-canvas">
                 <div
-                  className="h-full bg-mint transition-[width] duration-500"
+                  className="h-full bg-sage transition-[width] duration-500"
                   style={{ width: `${dl.total ? Math.floor((dl.received / dl.total) * 100) : 0}%` }}
                 />
               </div>
@@ -1405,7 +1409,7 @@ export function CrewMenu({
           )}
           {updErr && (
             <div
-              className="rounded-[20px] border-[2.5px] border-ink bg-coral-strong px-6 py-4 text-xl font-semibold text-white"
+              className="rounded-[20px] border-2 border-hairline bg-blush-strong px-6 py-4 text-xl font-semibold text-white"
               role="alert"
             >
               <b>{c.updateFailed}:</b> {updErr}
@@ -1413,14 +1417,14 @@ export function CrewMenu({
           )}
           {update?.available && !dl && lockWhy && !force && (
             <div
-              className="flex flex-col gap-3 rounded-[20px] border-[2.5px] border-ink bg-peach px-6 py-5"
+              className="flex flex-col gap-3 rounded-[20px] border-2 border-hairline bg-blush-soft px-6 py-5"
               data-testid="update-locked"
             >
               <p className="text-2xl font-bold">{c.updateLockTitle}</p>
               <p className="text-xl font-medium">{c.updateLockBody(lockWhy)}</p>
               <Button
                 variant="secondary"
-                className="h-[72px] rounded-[20px] text-[22px]"
+                className="h-[72px] rounded-full text-[22px]"
                 onClick={() => setForce(true)}
               >
                 {c.updateForce}
@@ -1428,19 +1432,19 @@ export function CrewMenu({
             </div>
           )}
           {update?.available && !dl && (!lockWhy || force) && (
-            <Button className="h-[92px] rounded-[20px] text-[26px]" onClick={installUpdate}>
+            <Button className="h-[92px] rounded-full text-[26px]" onClick={installUpdate}>
               {updErr ? c.updateRetry : c.updateNow}
             </Button>
           )}
           {update?.stable && update.stable !== update.current && !dl && (
             <div
-              className="flex flex-col gap-3 rounded-[20px] border-[2.5px] border-dashed border-ink bg-white px-6 py-5"
+              className="flex flex-col gap-3 rounded-[20px] border-2 border-hairline bg-surface px-6 py-5"
               data-testid="rollback"
             >
               <p className="text-2xl font-bold">{c.rollbackTitle(update.stable)}</p>
-              <p className="text-xl font-medium text-text-2">{c.rollbackBody}</p>
+              <p className="text-xl font-medium text-graphite-2">{c.rollbackBody}</p>
               <Button
-                className={`h-[84px] rounded-[20px] text-[24px] ${rollbackAsk ? "bg-coral-strong!" : ""}`}
+                className={`h-[84px] rounded-full text-[24px] ${rollbackAsk ? "bg-blush-strong!" : ""}`}
                 onClick={rollbackAsk ? rollback : () => setRollbackAsk(true)}
               >
                 {rollbackAsk ? c.rollbackConfirm(update.stable) : c.rollbackNow(update.stable)}
@@ -1448,7 +1452,7 @@ export function CrewMenu({
             </div>
           )}
           {update?.stable && update.stable === update.current && (
-            <p className="text-xl font-medium text-text-2">{c.rollbackIsStable}</p>
+            <p className="text-xl font-medium text-graphite-2">{c.rollbackIsStable}</p>
           )}
         </Sheet>
       )}
@@ -1471,9 +1475,9 @@ export function CrewMenu({
       )}
       {sheet === "exit" && (
         <Sheet title={c.exitConfirm} onClose={() => setSheet(null)}>
-          <p className="text-2xl font-medium text-text-2">{c.exitBody}</p>
+          <p className="text-2xl font-medium text-graphite-2">{c.exitBody}</p>
           <Button
-            className="h-[92px] rounded-[20px] bg-coral-strong! text-[26px]"
+            className="h-[92px] rounded-full bg-blush-strong! text-[26px]"
             onClick={() => {
               setSheet(null);
               void act(() => p.crew.exit())();

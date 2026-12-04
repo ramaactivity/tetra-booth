@@ -51,7 +51,7 @@ const KEYS: Key[] = [
 ];
 
 const stepBtn =
-  "pressable size-16 shrink-0 rounded-[14px] border-[2.5px] border-ink bg-white text-3xl font-bold disabled:opacity-30";
+  "pressable size-16 shrink-0 rounded-full border-2 border-hairline bg-surface text-3xl font-bold disabled:opacity-30";
 
 /**
  * Pengaturan event di booth (DECISIONS #100): override lokal per booth untuk field yang aman diubah di lokasi.
@@ -108,7 +108,7 @@ export function EventSettings({
         {extra && <span className="mr-2">{extra}</span>}
         {c.cloudValue(cloud as string)}
         {key in info.override && (
-          <span className="ml-2 rounded-full border-2 border-ink bg-butter px-3 text-base font-bold text-ink">
+          <span className="ml-2 rounded-full border-2 border-hairline bg-cream px-3 text-base font-bold text-graphite">
             {c.changedHere}
           </span>
         )}
@@ -175,7 +175,7 @@ export function EventSettings({
           </Group>
 
           <Group title={c.groups.filters} testId="setting-filters">
-            <p className="text-lg font-medium text-text-2">
+            <p className="text-lg font-medium text-graphite-2">
               {hint("filters", info.cloud.filters.length || c.listEmpty, c.filtersHint)}
             </p>
             <div className="flex flex-wrap gap-3">
@@ -187,7 +187,7 @@ export function EventSettings({
                     key={f.id}
                     type="button"
                     aria-pressed={on}
-                    className={`pressable h-14 rounded-full border-[2.5px] border-ink px-6 text-xl font-bold ${on ? "bg-mint" : "bg-white text-text-2"}`}
+                    className={`pressable h-14 rounded-full border-2 border-hairline px-6 text-xl font-bold ${on ? "bg-sage" : "bg-surface text-graphite-2"}`}
                     onClick={() =>
                       setDraft((x) => {
                         const cur = x.filters ?? info.cloud.filters;
@@ -211,7 +211,7 @@ export function EventSettings({
 
           {(["promptsBefore", "promptsAfter"] as const).map((key) => (
             <Group key={key} title={c.prompts[key].title} testId={`setting-${key}`}>
-              <p className="text-lg font-medium text-text-2">
+              <p className="text-lg font-medium text-graphite-2">
                 {hint(key, info.cloud[key].length || c.listEmpty, c.prompts[key].hint)}
               </p>
               <PromptList
@@ -257,9 +257,9 @@ function Group({
   return (
     <section
       data-testid={testId}
-      className="flex flex-col gap-4 border-t-[2.5px] border-ink pt-5 first:border-0 first:pt-0"
+      className="flex flex-col gap-4 border-t-[2.5px] border-hairline pt-5 first:border-0 first:pt-0"
     >
-      <h3 className="text-[22px] font-extrabold tracking-[-0.01em]">{title}</h3>
+      <h3 className="text-[22px] font-semibold tracking-[-0.01em]">{title}</h3>
       {children}
     </section>
   );
@@ -290,16 +290,16 @@ function PromptList({
             <li
               // biome-ignore lint/suspicious/noArrayIndexKey: kalimat boleh kembar; urutan = identitas
               key={i}
-              className="flex items-center justify-between gap-4 rounded-[16px] border-2 border-ink bg-paper py-2 pr-2 pl-5 text-xl font-semibold"
+              className="flex items-center justify-between gap-4 rounded-[16px] border-2 border-hairline bg-canvas py-2 pr-2 pl-5 text-xl font-semibold"
             >
               <span className="min-w-0 break-words">
-                <span className="mr-3 font-mono text-text-2">{i + 1}.</span>
+                <span className="mr-3 font-mono text-graphite-2">{i + 1}.</span>
                 {t}
               </span>
               <button
                 type="button"
                 aria-label={copy.crew.prompts.remove(t)}
-                className="pressable flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white text-2xl font-bold"
+                className="pressable flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-hairline bg-surface text-2xl font-bold"
                 onClick={() => onChange(items.filter((_, j) => j !== i))}
               >
                 ×
@@ -317,7 +317,7 @@ function PromptList({
             placeholder={copy.crew.prompts.placeholder}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && add()}
-            className="h-16 min-w-0 flex-1 rounded-[16px] border-[2.5px] border-ink bg-white px-5 text-xl font-semibold text-ink outline-none placeholder:text-muted focus:shadow-[0_0_0_3px_var(--mint)]"
+            className="h-16 min-w-0 flex-1 rounded-full border-2 border-hairline bg-surface px-5 text-xl font-semibold text-graphite outline-none placeholder:text-muted focus:shadow-[0_0_0_3px_var(--mint)]"
           />
           <Button className={btn} disabled={!text.trim()} onClick={add}>
             {copy.crew.prompts.add}

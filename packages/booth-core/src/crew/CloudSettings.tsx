@@ -13,7 +13,7 @@ const LINKS: Flag[] = ["clientLink", "liveLink", "guestCam"];
 const PAPER = "#f8f7f4";
 
 const input =
-  "h-16 w-full rounded-[16px] border-[2.5px] border-ink bg-white px-5 text-xl font-semibold text-ink outline-none placeholder:text-muted focus:shadow-[0_0_0_3px_var(--mint)]";
+  "h-16 w-full rounded-full border-2 border-hairline bg-surface px-5 text-xl font-semibold text-graphite outline-none placeholder:text-muted focus:shadow-[0_0_0_3px_var(--mint)]";
 
 /**
  * Backstage tahap 2 (#295): setelan cloud event — link galeri klien & live, Guest Cam, lead capture, kartu promo,
@@ -101,7 +101,7 @@ export function CloudSettings({
     <Panel title={c.title} hint={c.note} testId="cloud-settings">
       {!now ? (
         <div className="flex items-center justify-between gap-4">
-          <p className="text-lg font-medium text-text-2">{failed ?? c.loading}</p>
+          <p className="text-lg font-medium text-graphite-2">{failed ?? c.loading}</p>
           {failed && (
             <Button variant="secondary" className={btn} onClick={load}>
               {c.retry}
@@ -121,7 +121,7 @@ export function CloudSettings({
                   label={c.flags[k].title}
                   hint={
                     asking ? (
-                      <span className="font-bold text-ink">{c.confirmOff}</span>
+                      <span className="font-bold text-graphite">{c.confirmOff}</span>
                     ) : (
                       flagHint(k, now)
                     )
@@ -143,8 +143,8 @@ export function CloudSettings({
             })}
           </div>
 
-          <div className="flex flex-col gap-4 border-t-[2.5px] border-ink pt-5">
-            <h3 className="text-[22px] font-extrabold tracking-[-0.01em]">{c.brandTitle}</h3>
+          <div className="flex flex-col gap-4 border-t-[2.5px] border-hairline pt-5">
+            <h3 className="text-[22px] font-semibold tracking-[-0.01em]">{c.brandTitle}</h3>
             <label className="flex flex-col gap-2 text-lg font-bold">
               {c.tagline}
               <input

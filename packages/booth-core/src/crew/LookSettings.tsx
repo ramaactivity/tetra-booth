@@ -13,11 +13,11 @@ import { Panel, ToggleRow } from "./parts";
 
 const t = copy.crew.look;
 const chip = (on: boolean) =>
-  `pressable h-14 rounded-full border-[2.5px] border-ink px-6 text-xl font-bold ${on ? "bg-mint" : "bg-white text-text-2"}`;
+  `h-14 rounded-full px-6 text-xl font-medium transition-transform duration-150 active:scale-[0.97] ${on ? "bg-sage-deep text-[#f6f7f3]" : "bg-surface text-graphite-2 shadow-[inset_0_0_0_2px_var(--hairline)]"}`;
 const stepBtn =
-  "pressable size-16 shrink-0 rounded-[14px] border-[2.5px] border-ink bg-white text-3xl font-bold disabled:opacity-30";
+  "pressable size-16 shrink-0 rounded-full border-2 border-hairline bg-surface text-3xl font-bold disabled:opacity-30";
 const input =
-  "h-16 min-w-0 flex-1 rounded-[16px] border-[2.5px] border-ink bg-white px-5 text-xl font-semibold text-ink outline-none placeholder:text-muted focus:shadow-[0_0_0_3px_var(--mint)]";
+  "h-16 min-w-0 flex-1 rounded-full border-2 border-hairline bg-surface px-5 text-xl font-semibold text-graphite outline-none placeholder:text-muted focus:shadow-[0_0_0_3px_var(--mint)]";
 
 /**
  * Backstage → Tampilan layar awal (DECISIONS #361, gaya Mingle #360): chip jenis acara di atas, kartu polos berisi
@@ -54,7 +54,7 @@ export function LookSettings({ event }: { event: BoothEvent }) {
       {look && (
         <>
           {/* Pratinjau kolom kiri layar awal (skala ±0,34 dari 1920 px). */}
-          <div className="rounded-[20px] border-[2.5px] border-ink bg-[var(--canvas)] p-8">
+          <div className="rounded-[20px] border-2 border-hairline bg-[var(--canvas)] p-8">
             <LookLines ev={ev} look={look} k={(1.6 * 0.34 * look.size) / 100} width={760 * 0.34} />
           </div>
 
@@ -82,7 +82,7 @@ export function LookSettings({ event }: { event: BoothEvent }) {
                   aria-pressed={on}
                   aria-label={t.styleN((STICKER_STYLES.indexOf(s) % 4) + 1)}
                   onClick={() => patch({ style: s.id })}
-                  className={`flex min-h-[150px] items-center rounded-[20px] border-[2.5px] p-5 text-left ${on ? "border-ink bg-mint" : "border-line-soft bg-white"}`}
+                  className={`flex min-h-[150px] items-center rounded-[20px] border-2 p-5 text-left ${on ? "border-hairline bg-sage" : "border-hairline bg-surface"}`}
                 >
                   <LookLines
                     ev={ev}
@@ -169,7 +169,7 @@ export function LookSettings({ event }: { event: BoothEvent }) {
                   aria-label={t.colors[c]}
                   onClick={() => patch({ color: c })}
                   style={{ background: STICKER_COLORS[c] }}
-                  className={`size-14 rounded-full border-[2.5px] ${look.color === c ? "border-ink shadow-[0_0_0_3px_var(--mint)]" : "border-line-soft"}`}
+                  className={`size-14 rounded-full border-2 ${look.color === c ? "border-hairline shadow-[0_0_0_3px_var(--mint)]" : "border-hairline"}`}
                 />
               ))}
             </div>

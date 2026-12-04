@@ -126,23 +126,23 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
       role="dialog"
       aria-modal
       aria-labelledby="recap-title"
-      className="fixed inset-0 z-20 flex items-center justify-center bg-ink/35"
+      className="fixed inset-0 z-20 flex items-center justify-center bg-graphite/35"
     >
       <article
         data-testid="booth-recap"
-        className="layered flex w-[1180px] flex-col gap-6 rounded-[32px] border-[2.5px] border-ink bg-white p-11 [--lx:10px]"
+        className="flex w-[1180px] flex-col gap-6 rounded-[32px] border-2 border-hairline bg-surface p-11"
       >
         <header>
-          <p className="text-lg font-extrabold tracking-[0.04em] text-text-2 uppercase">
+          <p className="text-lg font-semibold tracking-[0.04em] text-graphite-2 uppercase">
             {t.title}
           </p>
           <h2
             id="recap-title"
-            className="mt-1 text-[44px] leading-tight font-extrabold tracking-[-0.03em]"
+            className="mt-1 text-[44px] leading-tight font-semibold tracking-[-0.03em]"
           >
             {crewName(event)}
           </h2>
-          <p className="mt-1 font-mono text-2xl text-text-3">{event.date}</p>
+          <p className="mt-1 font-mono text-2xl text-graphite-2">{event.date}</p>
         </header>
 
         {v && data && (
@@ -150,20 +150,20 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
             <section
               data-testid="booth-recap-verdict"
               style={{ background: bg }}
-              className="flex flex-col gap-5 rounded-[24px] border-[2.5px] border-ink px-8 py-6"
+              className="flex flex-col gap-5 rounded-[24px] border-2 border-hairline px-8 py-6"
             >
               <div className="flex items-center gap-5">
-                <span className="flex size-16 flex-none items-center justify-center rounded-full border-[2.5px] border-ink bg-white">
+                <span className="flex size-16 flex-none items-center justify-center rounded-full border-2 border-hairline bg-surface">
                   <Icon size={30} strokeWidth={2.25} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
+                  <p className="text-[34px] leading-tight font-semibold tracking-[-0.02em]">
                     {v.title}
                   </p>
-                  {v.sub && <p className="text-xl font-semibold text-text-3">{v.sub}</p>}
+                  {v.sub && <p className="text-xl font-semibold text-graphite-2">{v.sub}</p>}
                 </div>
               </div>
-              <dl className="grid grid-cols-3 gap-4 border-t-2 border-dashed border-ink pt-4">
+              <dl className="grid grid-cols-3 gap-4 border-t-2 border-hairline pt-4">
                 {(
                   [
                     [t.start, v.clock(v.startAt)],
@@ -172,7 +172,7 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
                   ] as const
                 ).map(([k, val]) => (
                   <div key={k}>
-                    <dt className="text-lg font-bold text-text-2">{k}</dt>
+                    <dt className="text-lg font-bold text-graphite-2">{k}</dt>
                     <dd className="font-mono text-[28px] font-medium">{val}</dd>
                   </div>
                 ))}
@@ -180,20 +180,20 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
               {v.schedule && (
                 <p
                   data-testid="booth-recap-schedule"
-                  className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t-2 border-dashed border-ink pt-4 text-xl"
+                  className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t-2 border-hairline pt-4 text-xl"
                 >
                   <span className="font-bold">
                     {t.planned} <span className="font-mono font-medium">{v.schedule.planned}</span>
                     {v.schedule.actual && (
                       <>
                         {" "}
-                        <span className="text-text-2">vs</span> {t.actual}{" "}
+                        <span className="text-graphite-2">vs</span> {t.actual}{" "}
                         <span className="font-mono font-medium">{v.schedule.actual}</span>
                       </>
                     )}
                   </span>
                   {v.schedule.note && (
-                    <span className="font-semibold text-text-3">{v.schedule.note}</span>
+                    <span className="font-semibold text-graphite-2">{v.schedule.note}</span>
                   )}
                 </p>
               )}
@@ -208,18 +208,18 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
                   [t.last, v.clock(data.lastAt)],
                 ] as const
               ).map(([k, val]) => (
-                <div key={k} className="rounded-[20px] border-[2.5px] border-ink px-6 py-4">
-                  <dt className="text-lg font-bold text-text-2">{k}</dt>
+                <div key={k} className="rounded-[20px] border-2 border-hairline px-6 py-4">
+                  <dt className="text-lg font-bold text-graphite-2">{k}</dt>
                   <dd
                     data-testid={`booth-recap-${k}`}
-                    className={`${val.length > 6 ? "text-[28px]" : "text-[38px]"} leading-tight font-extrabold tracking-[-0.02em]`}
+                    className={`${val.length > 6 ? "text-[28px]" : "text-[38px]"} leading-tight font-semibold tracking-[-0.02em]`}
                   >
                     {val}
                   </dd>
                 </div>
               ))}
             </dl>
-            <p className="text-lg font-semibold text-text-2">
+            <p className="text-lg font-semibold text-graphite-2">
               {data.outside > 0 && (
                 <span data-testid="booth-recap-outside">{t.outside(data.outside)} · </span>
               )}
@@ -233,7 +233,7 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
           <p
             role="status"
             data-testid="booth-recap-note"
-            className={`rounded-[18px] border-2 border-ink px-5 py-3 text-xl font-bold break-all ${note.ok ? "bg-mint-soft" : "bg-coral"}`}
+            className={`rounded-[18px] border-2 border-hairline px-5 py-3 text-xl font-bold break-all ${note.ok ? "bg-sage" : "bg-blush"}`}
           >
             {note.text}
           </p>
@@ -242,15 +242,15 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
         <RecapUploads eventId={event.id} />
         <section
           data-testid="booth-recap-size"
-          className="flex items-center gap-5 rounded-[20px] border-[2.5px] border-ink bg-sky px-6 py-4"
+          className="flex items-center gap-5 rounded-[20px] border-2 border-hairline bg-press px-6 py-4"
         >
           <HardDrive size={34} strokeWidth={2.25} className="flex-none" />
           <div className="min-w-0 flex-1">
-            <p className="text-lg font-bold text-text-2">{t.size}</p>
-            <p className="text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
+            <p className="text-lg font-bold text-graphite-2">{t.size}</p>
+            <p className="text-[34px] leading-tight font-semibold tracking-[-0.02em]">
               {size ? t.sizeValue(fileSize(size.bytes), size.files) : t.sizeLoading}
             </p>
-            <p className="text-lg font-semibold text-text-3">{t.sizeHint}</p>
+            <p className="text-lg font-semibold text-graphite-2">{t.sizeHint}</p>
           </div>
           {!!size?.drives.length && (
             <ul className="flex flex-none flex-col gap-2">
@@ -260,7 +260,7 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
                   <li
                     key={d.name}
                     data-testid="booth-recap-drive"
-                    className={`flex items-center gap-2 rounded-full border-2 border-ink px-4 py-1.5 text-lg font-bold ${ok ? "bg-mint-soft" : "bg-coral"}`}
+                    className={`flex items-center gap-2 rounded-full border-2 border-hairline px-4 py-1.5 text-lg font-bold ${ok ? "bg-sage" : "bg-blush"}`}
                   >
                     <Usb size={20} strokeWidth={2.25} />
                     {t.drive(d.name, fileSize(d.free))} · {ok ? t.driveOk : t.driveLow}
@@ -273,7 +273,7 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
 
         <div className="flex items-center gap-4">
           <Button
-            className="h-[92px] flex-1 rounded-[20px] text-2xl [--lx:6px]"
+            className="h-[92px] flex-1 rounded-full text-2xl"
             disabled={busy}
             onClick={run(() => p.crew.openEventFolder(event.id), t.folderDone)}
           >
@@ -282,7 +282,7 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
           {data?.run && (
             <Button
               variant="secondary"
-              className="h-[92px] flex-1 rounded-[20px] text-2xl"
+              className="h-[92px] flex-1 rounded-full text-2xl"
               disabled={busy}
               onClick={run(() => p.crew.galleryLink(event.id), t.linkDone)}
             >
@@ -292,7 +292,7 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
           {data?.run && (
             <Button
               variant="secondary"
-              className="h-[92px] flex-1 rounded-[20px] text-2xl"
+              className="h-[92px] flex-1 rounded-full text-2xl"
               disabled={busy}
               onClick={run(
                 () => p.crew.galleryLink(event.id).then((u) => (setQr(u), u)),
@@ -304,13 +304,13 @@ export function BoothRecap({ event, onClose }: { event: BoothEvent; onClose: () 
           )}
           <Button
             variant="plain"
-            className="h-[92px] rounded-[20px] px-10 text-2xl"
+            className="h-[92px] rounded-full px-10 text-2xl"
             onClick={onClose}
           >
             {t.close}
           </Button>
         </div>
-        <p className="-mt-2 text-lg font-semibold text-text-2">{t.folderNote}</p>
+        <p className="-mt-2 text-lg font-semibold text-graphite-2">{t.folderNote}</p>
       </article>
       {qr && (
         <GalleryQr

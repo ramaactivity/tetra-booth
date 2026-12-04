@@ -41,16 +41,16 @@ export function UnsentNotice() {
   return (
     <div
       data-testid="unsent-notice"
-      className="absolute inset-0 z-50 flex items-center justify-center bg-ink/55"
+      className="absolute inset-0 z-50 flex items-center justify-center bg-graphite/55"
     >
-      <div className="flex max-w-[1000px] flex-col gap-5 rounded-[28px] border-[2.5px] border-ink bg-white p-10">
-        <h2 className="text-[38px] leading-tight font-extrabold">{c.unsentNote.title}</h2>
+      <div className="flex max-w-[1000px] flex-col gap-5 rounded-[28px] border-2 border-hairline bg-surface p-10">
+        <h2 className="text-[38px] leading-tight font-semibold">{c.unsentNote.title}</h2>
         <ul className="flex flex-col gap-1 text-2xl font-bold">
           {list.map((e) => (
             <li key={e.name}>{c.unsentNote.line(e.name, e.sessions)}</li>
           ))}
         </ul>
-        <p className="text-xl font-medium text-text-2">{c.unsentNote.body}</p>
+        <p className="text-xl font-medium text-graphite-2">{c.unsentNote.body}</p>
         <Button className="h-[88px] self-end px-12 text-[28px]" onClick={close}>
           {c.unsentNote.ok}
         </Button>
@@ -82,9 +82,9 @@ export function RecapUploads({ eventId }: { eventId: string }) {
   return (
     <section
       data-testid="recap-uploads"
-      className={`flex flex-col gap-1 rounded-[20px] border-[2.5px] border-ink px-6 py-4 ${done ? "bg-mint-soft" : "bg-peach"}`}
+      className={`flex flex-col gap-1 rounded-[20px] border-2 border-hairline px-6 py-4 ${done ? "bg-sage" : "bg-blush-soft"}`}
     >
-      <p className="text-[26px] leading-tight font-extrabold">
+      <p className="text-[26px] leading-tight font-semibold">
         {done ? c.unsentNote.recapDone : c.unsentNote.recapTitle(e.sentSessions, e.sessions)}
       </p>
       {!done && <p className="text-lg font-semibold">{c.unsentNote.recapBody}</p>}
@@ -141,7 +141,7 @@ export function UploadStatus({ activeId }: { activeId: string }) {
   );
   return (
     <Panel title={c.uploads.title} hint={c.uploads.hint} testId="upload-status">
-      {sorted.length === 0 && <p className="text-lg text-text-2">{c.uploads.empty}</p>}
+      {sorted.length === 0 && <p className="text-lg text-graphite-2">{c.uploads.empty}</p>}
       {sorted.map((e) => (
         <div
           key={e.eventId}
@@ -169,7 +169,7 @@ export function UploadStatus({ activeId }: { activeId: string }) {
             </Button>
           </Row>
           {open === e.eventId && (
-            <ul className="flex flex-col divide-y-2 divide-dashed divide-line-soft rounded-[18px] border-2 border-ink px-5">
+            <ul className="flex flex-col divide-y-2 divide-dashed divide-line-soft rounded-[18px] border-2 border-hairline px-5">
               {e.list.slice(0, SHOWN).map((s) => {
                 const done = s.sent >= s.files;
                 return (
@@ -180,7 +180,7 @@ export function UploadStatus({ activeId }: { activeId: string }) {
                   >
                     <span className="min-w-0">
                       <span className="font-bold">{when(s.completedAt)}</span>
-                      <span className="ml-3 font-mono text-text-2">{s.id}</span>
+                      <span className="ml-3 font-mono text-graphite-2">{s.id}</span>
                     </span>
                     <span className="flex shrink-0 items-center gap-3">
                       <span className="font-mono">{c.uploads.files(s.sent, s.files)}</span>
@@ -192,7 +192,7 @@ export function UploadStatus({ activeId }: { activeId: string }) {
                 );
               })}
               {e.list.length > SHOWN && (
-                <li className="py-3 text-lg text-text-2">
+                <li className="py-3 text-lg text-graphite-2">
                   {c.uploads.more(e.list.length - SHOWN)}
                 </li>
               )}

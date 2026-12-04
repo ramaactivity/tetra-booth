@@ -54,26 +54,26 @@ export function CameraTips({ camera }: { camera: CameraKind }) {
   return (
     <section
       data-testid={`${camera}-reminder`}
-      className="flex flex-col gap-5 rounded-[26px] border-[2.5px] border-ink bg-peach p-7"
+      className="flex flex-col gap-5 rounded-[26px] border-2 border-hairline bg-blush-soft p-7"
     >
       <header className="flex flex-col gap-1">
-        <h2 className="text-[26px] leading-tight font-extrabold">
+        <h2 className="text-[26px] leading-tight font-semibold">
           {copy.crew.cameraRemindTitle(d.choice[camera].title)}
         </h2>
-        <p className="text-lg font-medium text-text-2">{copy.crew.cameraRemindHint}</p>
+        <p className="text-lg font-medium text-graphite-2">{copy.crew.cameraRemindHint}</p>
       </header>
       <ol className="grid grid-cols-2 gap-4 portrait:grid-cols-1">
         {tips.map((tip, i) => (
           <li
             key={tip.t}
-            className="flex items-start gap-4 rounded-[18px] border-2 border-ink bg-white px-5 py-4"
+            className="flex items-start gap-4 rounded-[18px] border-2 border-hairline bg-surface px-5 py-4"
           >
-            <span className="flex size-10 flex-none items-center justify-center rounded-full border-2 border-ink bg-butter text-lg font-extrabold">
+            <span className="flex size-10 flex-none items-center justify-center rounded-full border-2 border-hairline bg-cream text-lg font-semibold">
               {i + 1}
             </span>
             <span className="flex min-w-0 flex-col gap-1">
-              <span className="text-xl leading-snug font-extrabold">{tip.t}</span>
-              <span className="text-lg leading-snug font-medium text-text-2">{tip.d}</span>
+              <span className="text-xl leading-snug font-semibold">{tip.t}</span>
+              <span className="text-lg leading-snug font-medium text-graphite-2">{tip.d}</span>
             </span>
           </li>
         ))}
@@ -128,10 +128,10 @@ export function SaveBar({ dev }: { dev: Device }) {
   return (
     <div
       data-testid="device-savebar"
-      className="layered sticky bottom-0 z-[5] flex items-center gap-6 rounded-[24px] border-[2.5px] border-ink bg-butter px-7 py-5 [--lx:6px]"
+      className="sticky bottom-0 z-[5] flex items-center gap-6 rounded-[24px] border-2 border-hairline bg-cream px-7 py-5"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-2xl font-extrabold">{d.saveTitle}</span>
+        <span className="text-2xl font-semibold">{d.saveTitle}</span>
         <span className="text-lg font-semibold">
           {dev.changes.map((k) => d.changed[k]).join(" · ")}. {d.saveHint}
         </span>
@@ -191,7 +191,7 @@ export function CameraChoice({ dev }: { dev: Device }) {
               ))}
             </div>
           ) : (
-            <p className="text-lg text-text-2">{copy.crew.noWebcam}</p>
+            <p className="text-lg text-graphite-2">{copy.crew.noWebcam}</p>
           )}
         </div>
       )}
@@ -204,9 +204,9 @@ export function CameraChoice({ dev }: { dev: Device }) {
             ] as const
           ).map(([k, flag, label]) => (
             <label key={k} className="flex flex-col gap-1.5">
-              <span className="text-lg font-bold text-text-2">{label}</span>
+              <span className="text-lg font-bold text-graphite-2">{label}</span>
               <input
-                className="h-16 w-full rounded-[14px] border-[2.5px] border-ink bg-white px-4 font-mono text-lg disabled:opacity-40"
+                className="h-16 w-full rounded-[14px] border-2 border-hairline bg-surface px-4 font-mono text-lg disabled:opacity-40"
                 disabled={dev.locked(flag)}
                 value={dev.draft[k] ?? ""}
                 onChange={(e) => dev.set({ [k]: e.target.value })}
@@ -274,7 +274,7 @@ export function PrinterChoice({
   return (
     <Panel title={d.printerTitle} hint={lockedHint(locked) ?? d.printerHint}>
       {dev.info && !printers.length ? (
-        <p className="rounded-[18px] border-2 border-dashed border-ink bg-coral px-5 py-4 text-xl font-semibold">
+        <p className="rounded-[18px] border-2 border-hairline bg-blush px-5 py-4 text-xl font-semibold">
           {copy.crew.noPrinter}
         </p>
       ) : (
@@ -323,10 +323,10 @@ function OffsetRow({ dev }: { dev: Device }) {
     dev.set({ printOffsetY: Math.min(7, Math.max(6.3, Math.round((y + dy) * 1000) / 1000)) });
   // Tombol di bawah teks (bukan di samping seperti Row): empat tombol + nilai tidak muat sebaris dengan keterangan.
   return (
-    <div className="flex flex-col gap-3 border-t-2 border-dashed border-line-soft pt-4">
+    <div className="flex flex-col gap-3 border-t-2 border-hairline pt-4">
       <div className="flex flex-col gap-1">
         <span className="text-xl font-bold">{d.offsetTitle}</span>
-        <span className="text-lg font-medium text-text-2">
+        <span className="text-lg font-medium text-graphite-2">
           {lockedHint(locked) ?? d.offsetHint}
         </span>
       </div>
@@ -430,12 +430,12 @@ function PrintQueue({ jobs, hub }: { jobs: PrintQueueJob[]; hub: boolean }) {
   return (
     <div className="flex flex-col gap-3" data-testid="share-queue">
       <span className="text-xl font-bold">{sh.queue}</span>
-      {!jobs.length && <p className="text-lg font-medium text-text-2">{sh.queueEmpty}</p>}
+      {!jobs.length && <p className="text-lg font-medium text-graphite-2">{sh.queueEmpty}</p>}
       {jobs.map((j) => (
         <div
           key={j.id}
           data-testid="share-job"
-          className="flex items-center gap-4 rounded-[16px] border-2 border-ink bg-white px-5 py-3"
+          className="flex items-center gap-4 rounded-[16px] border-2 border-hairline bg-surface px-5 py-3"
         >
           <span className="font-mono text-lg font-bold">
             {new Date(j.created_at).toLocaleTimeString("id-ID", {
@@ -449,7 +449,7 @@ function PrintQueue({ jobs, hub }: { jobs: PrintQueueJob[]; hub: boolean }) {
               {hub && ` · ${sh.copies(j.copies, j.paper)}`}
             </span>
             {j.error && (
-              <span className="truncate text-base font-medium text-text-2">{j.error}</span>
+              <span className="truncate text-base font-medium text-graphite-2">{j.error}</span>
             )}
           </span>
           <Pill tone={JOB_TONE[j.status]}>
@@ -543,23 +543,25 @@ export function PrintSharePanel({
       {mode === "hub" &&
         (saved === "hub" && info?.mode === "hub" ? (
           <div className="flex flex-col gap-4" data-testid="share-hub">
-            <div className="flex items-center gap-6 rounded-[20px] border-[2.5px] border-ink bg-butter px-6 py-5">
+            <div className="flex items-center gap-6 rounded-[20px] border-2 border-hairline bg-cream px-6 py-5">
               <div className="flex flex-col">
-                <span className="text-lg font-bold text-text-2">{sh.code}</span>
+                <span className="text-lg font-bold text-graphite-2">{sh.code}</span>
                 <span
                   data-testid="share-key"
-                  className="font-mono text-[56px] leading-none font-extrabold"
+                  className="font-mono text-[56px] leading-none font-semibold"
                 >
                   {info.key}
                 </span>
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-xl font-bold">{sh.hubName(info.name)}</span>
-                <span className="text-lg font-medium text-text-2">
+                <span className="text-lg font-medium text-graphite-2">
                   {sh.howTo(info.name, info.key)}
                 </span>
                 {info.urls.length > 0 && (
-                  <span className="font-mono text-base text-text-2">{info.urls.join(" · ")}</span>
+                  <span className="font-mono text-base text-graphite-2">
+                    {info.urls.join(" · ")}
+                  </span>
                 )}
               </div>
             </div>
@@ -570,7 +572,7 @@ export function PrintSharePanel({
                   <span className="flex flex-col gap-1">
                     {info.peers.map((x) => (
                       <span key={x.name} data-testid="share-peer">
-                        <strong className="text-ink">{x.name}</strong> ·{" "}
+                        <strong className="text-graphite">{x.name}</strong> ·{" "}
                         {x.secAgo > 60 ? sh.stale : sh.ago(x.secAgo)}
                       </span>
                     ))}
@@ -583,7 +585,7 @@ export function PrintSharePanel({
             <PrintQueue jobs={info.jobs} hub />
           </div>
         ) : (
-          <p className="text-lg font-semibold text-text-2">{sh.saveFirst}</p>
+          <p className="text-lg font-semibold text-graphite-2">{sh.saveFirst}</p>
         ))}
       {mode === "remote" && target && !finder && (
         <Row
@@ -624,7 +626,7 @@ export function PrintSharePanel({
             </Button>
           </div>
           {hubs && !hubs.length && (
-            <p className="rounded-[18px] border-2 border-dashed border-ink bg-peach px-5 py-4 text-lg font-semibold">
+            <p className="rounded-[18px] border-2 border-hairline bg-blush-soft px-5 py-4 text-lg font-semibold">
               {sh.noneFound}
             </p>
           )}
@@ -645,18 +647,18 @@ export function PrintSharePanel({
           {pick && (
             <div className="flex items-end gap-4">
               <label className="flex flex-1 flex-col gap-1.5">
-                <span className="text-lg font-bold text-text-2">{sh.codeHint}</span>
+                <span className="text-lg font-bold text-graphite-2">{sh.codeHint}</span>
                 <input
                   data-testid="share-code"
                   inputMode="numeric"
                   maxLength={4}
-                  className="h-16 w-full rounded-[14px] border-[2.5px] border-ink bg-white px-4 font-mono text-3xl tracking-[0.3em]"
+                  className="h-16 w-full rounded-[14px] border-2 border-hairline bg-surface px-4 font-mono text-3xl tracking-[0.3em]"
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
                 />
               </label>
               <Button
-                className={`${btn} [--lx:6px]`}
+                className={`${btn}`}
                 disabled={busy || code.length !== 4}
                 onClick={() => void connect()}
               >

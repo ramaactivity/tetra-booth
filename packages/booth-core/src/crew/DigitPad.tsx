@@ -53,7 +53,7 @@ export function DigitPad({
   }, [value, full, locked, onChange, onSubmit, onCancel]);
   const boxes = Math.min(maxLength, Math.max(minBoxes, value.length + 1));
   const key =
-    "pressable flex h-[92px] items-center justify-center rounded-[22px] border-[2.5px] border-ink bg-white text-[40px] font-bold disabled:opacity-40";
+    "pressable flex h-[92px] items-center justify-center rounded-full border-2 border-hairline bg-surface text-[40px] font-bold disabled:opacity-40";
   const digit = (d: string) => (
     <button
       key={d}
@@ -66,28 +66,28 @@ export function DigitPad({
     </button>
   );
   return (
-    <main className="flex h-full w-full items-center justify-center gap-16 bg-paper portrait:flex-col portrait:gap-10">
+    <main className="flex h-full w-full items-center justify-center gap-16 bg-canvas portrait:flex-col portrait:gap-10">
       {aside}
-      <div className="layered flex flex-col items-center gap-8 rounded-[40px] border-[3px] border-ink bg-white px-[72px] py-14 [--lb:3px] [--lx:14px]">
-        <span className="rounded-full border-2 border-ink bg-lavender px-[18px] py-2 text-xl font-bold">
+      <div className="flex flex-col items-center gap-8 rounded-[40px] border-2 border-hairline bg-surface px-[72px] py-14">
+        <span className="rounded-full border-2 border-hairline bg-sage-2 px-[18px] py-2 text-xl font-bold">
           {copy.crew.title}
         </span>
-        <h1 className="text-[52px] font-extrabold tracking-[-0.03em]">{title}</h1>
+        <h1 className="text-[52px] font-semibold tracking-[-0.03em]">{title}</h1>
         <div className="relative flex gap-[18px]" data-testid="pin-dots">
           {Array.from({ length: boxes }, (_, i) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: posisi digit tetap
               key={i}
-              className={`flex h-[84px] w-[72px] items-center justify-center rounded-[18px] border-ink font-mono text-[40px] font-medium ${
+              className={`flex h-[84px] w-[72px] items-center justify-center rounded-[18px] border-hairline font-mono text-[40px] font-medium ${
                 i < value.length
-                  ? "border-[2.5px] bg-paper"
+                  ? "border-2 bg-canvas"
                   : i === value.length
-                    ? "border-[3px] bg-white shadow-[0_0_0_5px_var(--mint)]"
-                    : "border-[2.5px] border-dashed bg-white"
+                    ? "border-2 bg-surface shadow-[0_0_0_5px_var(--mint)]"
+                    : "border-2 bg-surface"
               }`}
             >
               {i < value.length &&
-                (masked ? <span className="size-5 rounded-full bg-ink" /> : value[i])}
+                (masked ? <span className="size-5 rounded-full bg-graphite" /> : value[i])}
             </span>
           ))}
         </div>
@@ -95,8 +95,8 @@ export function DigitPad({
         <p
           className={`-mt-4 min-h-[56px] max-w-[560px] text-center text-xl font-semibold ${
             error
-              ? "rounded-[18px] border-[2.5px] border-ink bg-coral px-5 py-3 text-ink"
-              : "text-text-2"
+              ? "rounded-[18px] border-2 border-hairline bg-blush px-5 py-3 text-graphite"
+              : "text-graphite-2"
           }`}
           role="status"
         >
@@ -104,20 +104,20 @@ export function DigitPad({
         </p>
         <div className="grid grid-cols-[repeat(3,140px)] gap-[18px]">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(digit)}
-          <button type="button" className={`${key} bg-paper! text-2xl!`} onClick={onCancel}>
+          <button type="button" className={`${key} bg-canvas! text-2xl!`} onClick={onCancel}>
             {copy.crew.cancel}
           </button>
           {digit("0")}
           <button
             type="button"
             aria-label={copy.crew.del}
-            className={`${key} bg-paper!`}
+            className={`${key} bg-canvas!`}
             onClick={() => onChange(value.slice(0, -1))}
           >
             <Delete size={40} strokeWidth={2} />
           </button>
           <Button
-            className="col-span-3 h-[92px] rounded-[22px] text-[32px]"
+            className="col-span-3 h-[92px] rounded-full text-[32px]"
             disabled={locked || value.length < minBoxes}
             onClick={onSubmit}
           >

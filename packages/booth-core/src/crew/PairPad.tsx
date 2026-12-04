@@ -18,13 +18,13 @@ type View =
 /** Kartu tengah layar crew untuk status (sudah tersambung / berhasil). */
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="flex h-full w-full items-center justify-center bg-paper">
-      <div className="layered flex w-[880px] max-w-[calc(100%-96px)] flex-col items-center gap-7 rounded-[40px] border-[3px] border-ink bg-white px-[72px] py-14 text-center [--lb:3px] [--lx:14px]">
-        <span className="rounded-full border-2 border-ink bg-lavender px-[18px] py-2 text-xl font-bold">
+    <main className="flex h-full w-full items-center justify-center bg-canvas">
+      <div className="flex w-[880px] max-w-[calc(100%-96px)] flex-col items-center gap-7 rounded-[40px] border-2 border-hairline bg-surface px-[72px] py-14 text-center">
+        <span className="rounded-full border-2 border-hairline bg-sage-2 px-[18px] py-2 text-xl font-bold">
           {copy.crew.title}
         </span>
         <Done size={88} />
-        <h1 className="text-[52px] leading-tight font-extrabold tracking-[-0.03em]">{title}</h1>
+        <h1 className="text-[52px] leading-tight font-semibold tracking-[-0.03em]">{title}</h1>
         {children}
       </div>
     </main>
@@ -84,14 +84,14 @@ export function PairPad({
   const action = "h-24 w-full rounded-[22px] text-[30px]";
   switch (view.v) {
     case "loading":
-      return <main className="h-full w-full bg-paper" />;
+      return <main className="h-full w-full bg-canvas" />;
     case "already":
       return (
         <Card title={copy.crew.pairAlreadyTitle}>
           <p className="text-[34px] font-bold" data-testid="pair-device">
             {copy.crew.pairAlready(view.d.name, view.d.shortCode)}
           </p>
-          <p className="max-w-[680px] text-2xl leading-snug font-semibold text-text-2">
+          <p className="max-w-[680px] text-2xl leading-snug font-semibold text-graphite-2">
             {copy.crew.pairAgainWhy}
           </p>
           <div className="flex w-full flex-col gap-4">
@@ -110,7 +110,7 @@ export function PairPad({
           <p className="text-[34px] leading-snug font-bold" data-testid="pair-device">
             {copy.crew.pairDone(view.d.name, view.d.shortCode)}
           </p>
-          <p className="text-2xl font-semibold text-text-2">{copy.crew.pairDoneHint}</p>
+          <p className="text-2xl font-semibold text-graphite-2">{copy.crew.pairDoneHint}</p>
           <div className="flex w-full flex-col gap-4">
             <Button className={action} onClick={onNext}>
               {copy.crew.pairNext} <ArrowRight size={30} strokeWidth={2.5} />
@@ -142,20 +142,20 @@ export function PairPad({
             <section className="flex w-[620px] flex-col gap-7" aria-labelledby="pair-title">
               <h1
                 id="pair-title"
-                className="text-[56px] leading-[1.05] font-extrabold tracking-[-0.035em]"
+                className="text-[56px] leading-[1.05] font-semibold tracking-[-0.035em]"
               >
                 {copy.crew.pairTitle}
               </h1>
-              <p className="text-2xl leading-snug font-semibold text-text-2">
+              <p className="text-2xl leading-snug font-semibold text-graphite-2">
                 {copy.crew.pairPurpose}
               </p>
-              <h2 className="text-[30px] font-extrabold tracking-[-0.02em]">
+              <h2 className="text-[30px] font-semibold tracking-[-0.02em]">
                 {copy.crew.pairStepsTitle}
               </h2>
               <ol className="flex flex-col gap-5">
                 {copy.crew.pairSteps(host).map((s, i) => (
                   <li key={s} className="flex gap-4">
-                    <span className="flex size-12 flex-none items-center justify-center rounded-full border-[2.5px] border-ink bg-butter text-2xl font-extrabold">
+                    <span className="flex size-12 flex-none items-center justify-center rounded-full border-2 border-hairline bg-cream text-2xl font-semibold">
                       {i + 1}
                     </span>
                     <span className="pt-1.5 text-2xl leading-snug font-semibold">{s}</span>

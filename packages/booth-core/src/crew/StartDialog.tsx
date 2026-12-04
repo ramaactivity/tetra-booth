@@ -6,7 +6,7 @@ const t = copy.crew.go;
 
 function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-10 min-w-10 items-center justify-center rounded-[10px] border-2 border-b-[5px] border-ink bg-white px-2.5 font-mono text-lg font-bold">
+    <kbd className="inline-flex h-10 min-w-10 items-center justify-center rounded-[10px] border-2 border-b-[5px] border-hairline bg-surface px-2.5 font-mono text-lg font-bold">
       {children}
     </kbd>
   );
@@ -17,13 +17,13 @@ function CornerMap() {
   return (
     <span
       aria-hidden
-      className="relative block h-[66px] w-[104px] flex-none rounded-[10px] border-2 border-ink bg-paper"
+      className="relative block h-[66px] w-[104px] flex-none rounded-[10px] border-2 border-hairline bg-canvas"
     >
-      <span className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full border-2 border-ink bg-mint text-[11px] font-extrabold">
+      <span className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full border-2 border-hairline bg-sage text-[11px] font-semibold">
         5×
       </span>
-      <span className="absolute bottom-2 left-2 h-1.5 w-12 rounded-full bg-ink/20" />
-      <span className="absolute bottom-5 left-2 h-1.5 w-8 rounded-full bg-ink/20" />
+      <span className="absolute bottom-2 left-2 h-1.5 w-12 rounded-full bg-graphite/20" />
+      <span className="absolute bottom-5 left-2 h-1.5 w-8 rounded-full bg-graphite/20" />
     </span>
   );
 }
@@ -53,22 +53,19 @@ export function StartDialog({
       aria-modal
       aria-labelledby="go-title"
       data-testid="start-dialog"
-      className="fixed inset-0 z-20 flex items-center justify-center bg-ink/35"
+      className="fixed inset-0 z-20 flex items-center justify-center bg-graphite/35"
     >
-      <div className="layered flex w-[1280px] flex-col gap-8 rounded-[32px] border-[2.5px] border-ink bg-white p-12 [--lx:10px]">
+      <div className="flex w-[1280px] flex-col gap-8 rounded-[32px] border-2 border-hairline bg-surface p-12">
         <header className="flex items-start justify-between gap-8">
           <div>
-            <h2
-              id="go-title"
-              className="text-[52px] leading-none font-extrabold tracking-[-0.03em]"
-            >
+            <h2 id="go-title" className="text-[52px] leading-none font-semibold tracking-[-0.03em]">
               {state === "paused"
                 ? t.titlePaused
                 : state === "finished"
                   ? t.titleFinished
                   : t.title}
             </h2>
-            <p className="mt-4 text-2xl font-semibold text-text-2">
+            <p className="mt-4 text-2xl font-semibold text-graphite-2">
               {state === "paused" ? t.subPaused : state === "finished" ? t.subFinished : t.sub}
             </p>
           </div>
@@ -76,7 +73,7 @@ export function StartDialog({
             type="button"
             aria-label={t.close}
             onClick={onClose}
-            className="pressable flex size-16 flex-none items-center justify-center rounded-full border-[2.5px] border-ink bg-paper"
+            className="pressable flex size-16 flex-none items-center justify-center rounded-full border-2 border-hairline bg-canvas"
           >
             <X size={30} strokeWidth={2.5} />
           </button>
@@ -86,16 +83,16 @@ export function StartDialog({
           <button
             type="button"
             onClick={onStart}
-            className="pressable layered flex min-h-[184px] items-center gap-7 rounded-[26px] border-[2.5px] border-ink bg-butter px-9 text-left [--lx:8px] [--under:#fff]"
+            className="pressable flex min-h-[184px] items-center gap-7 rounded-[26px] border-2 border-hairline bg-butter px-9 text-left"
           >
-            <span className="flex size-24 flex-none items-center justify-center rounded-full border-[2.5px] border-ink bg-mint">
+            <span className="flex size-24 flex-none items-center justify-center rounded-full border-2 border-hairline bg-sage">
               <Play size={44} strokeWidth={2.5} />
             </span>
             <span>
-              <span className="block text-[40px] leading-tight font-extrabold tracking-[-0.02em]">
+              <span className="block text-[40px] leading-tight font-semibold tracking-[-0.02em]">
                 {resume ? t.resume : t.start}
               </span>
-              <span className="mt-1.5 block text-xl font-semibold text-text-3">
+              <span className="mt-1.5 block text-xl font-semibold text-graphite-2">
                 {resume ? t.resumeNote : t.startNote}
               </span>
             </span>
@@ -103,53 +100,55 @@ export function StartDialog({
           <button
             type="button"
             onClick={onTest}
-            className="pressable flex min-h-[184px] items-center gap-6 rounded-[26px] border-[2.5px] border-ink bg-paper px-8 text-left"
+            className="pressable flex min-h-[184px] items-center gap-6 rounded-[26px] border-2 border-hairline bg-canvas px-8 text-left"
           >
-            <span className="flex size-20 flex-none items-center justify-center rounded-full border-[2.5px] border-ink bg-white">
+            <span className="flex size-20 flex-none items-center justify-center rounded-full border-2 border-hairline bg-surface">
               <FlaskConical size={36} strokeWidth={2.25} />
             </span>
             <span>
-              <span className="block text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
+              <span className="block text-[34px] leading-tight font-semibold tracking-[-0.02em]">
                 {t.test}
               </span>
-              <span className="mt-1.5 block text-xl font-semibold text-text-3">{t.testNote}</span>
+              <span className="mt-1.5 block text-xl font-semibold text-graphite-2">
+                {t.testNote}
+              </span>
             </span>
           </button>
         </div>
 
         <section
           aria-label={t.guide}
-          className="flex flex-col gap-5 rounded-[24px] border-[2.5px] border-dashed border-ink px-8 py-6"
+          className="flex flex-col gap-5 rounded-[24px] border-2 border-hairline px-8 py-6"
         >
-          <h3 className="text-lg font-extrabold tracking-[0.04em] text-text-2 uppercase">
+          <h3 className="text-lg font-semibold tracking-[0.04em] text-graphite-2 uppercase">
             {t.guide}
           </h3>
           <div className="flex items-center gap-6" data-testid="crew-entry-guide">
             <CornerMap />
             <div className="flex flex-col gap-2">
-              <p className="text-2xl font-extrabold">{t.enter}</p>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xl font-semibold text-text-2">
-                <span className="text-ink">{t.corner}</span>
+              <p className="text-2xl font-semibold">{t.enter}</p>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xl font-semibold text-graphite-2">
+                <span className="text-graphite">{t.corner}</span>
                 <span>{t.hold}</span>
                 <span>{t.keys}</span>
-                <span className="flex items-center gap-1.5 text-ink">
+                <span className="flex items-center gap-1.5 text-graphite">
                   <Key>Ctrl</Key>+<Key>Shift</Key>+<Key>M</Key>
                 </span>
                 <span>{t.pin}</span>
               </p>
             </div>
           </div>
-          <ol className="grid grid-cols-3 gap-4 border-t-2 border-dashed border-ink/40 pt-5">
+          <ol className="grid grid-cols-3 gap-4 border-t-2 border-hairline/40 pt-5">
             {t.steps.map(([title, body], i) => {
               const Icon = STEP_ICON[i] ?? Play;
               return (
                 <li key={title} className="flex items-start gap-3.5">
-                  <span className="flex size-11 flex-none items-center justify-center rounded-full border-2 border-ink bg-paper">
+                  <span className="flex size-11 flex-none items-center justify-center rounded-full border-2 border-hairline bg-canvas">
                     <Icon size={20} strokeWidth={2.5} />
                   </span>
                   <span>
-                    <span className="block text-xl font-extrabold">{title}</span>
-                    <span className="mt-0.5 block text-lg leading-snug font-semibold text-text-2">
+                    <span className="block text-xl font-semibold">{title}</span>
+                    <span className="mt-0.5 block text-lg leading-snug font-semibold text-graphite-2">
                       {body}
                     </span>
                   </span>

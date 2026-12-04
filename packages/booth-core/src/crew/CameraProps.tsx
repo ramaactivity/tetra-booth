@@ -5,8 +5,8 @@ import { usePlatform } from "../PlatformContext";
 import type { CameraProp } from "../platform";
 
 const chip = (on: boolean) =>
-  `min-h-14 rounded-full border-2 border-ink px-5 font-mono text-lg ${on ? "bg-butter font-bold" : "bg-white"}`;
-const label = "text-lg font-bold text-text-2";
+  `min-h-14 rounded-full px-5 text-lg tabular-nums ${on ? "bg-sage-deep font-semibold text-[#f6f7f3]" : "bg-surface shadow-[inset_0_0_0_2px_var(--hairline)]"}`;
+const label = "text-lg font-bold text-graphite-2";
 
 /** Nama setelan & nilai kamera (bahasa Inggris dari kamera) dalam bahasa crew; nilai asli tetap dikirim ke kamera. */
 const HUMAN: Record<string, string> = {
@@ -32,7 +32,7 @@ const human = (s: string) => HUMAN[s] ?? s;
 /** Setelan dengan pilihan sebanyak ini (ISO, shutter, aperture) jadi tombol langkah ◀ nilai ▶, bukan chip. */
 const STEPPER_MIN = 8;
 const stepBtn =
-  "pressable flex size-16 shrink-0 items-center justify-center rounded-[16px] border-[2.5px] border-ink bg-white text-2xl font-bold disabled:opacity-30";
+  "pressable flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-hairline bg-surface text-2xl font-bold disabled:opacity-30";
 
 /** ◀ nilai ▶: satu ketukan = satu langkah (ISO 1600 → 2000), efeknya langsung terlihat di live view. */
 function Stepper({ x, onPick }: { x: CameraProp; onPick: (o: string) => void }) {
@@ -52,7 +52,7 @@ function Stepper({ x, onPick }: { x: CameraProp; onPick: (o: string) => void }) 
       >
         ◀
       </button>
-      <span className="flex h-16 min-w-0 flex-1 items-center justify-center rounded-[16px] border-[2.5px] border-ink bg-butter font-mono text-2xl font-bold">
+      <span className="flex h-16 min-w-0 flex-1 items-center justify-center rounded-[16px] border-2 border-hairline bg-cream font-mono text-2xl font-bold">
         {x.value ? human(x.value) : "—"}
       </span>
       <button
@@ -140,12 +140,12 @@ function MonitorBrightness({
           >
             ◀ {copy.crew.darker}
           </button>
-          <div className="flex h-16 min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-[16px] border-[2.5px] border-ink bg-white px-3">
+          <div className="flex h-16 min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-[16px] border-2 border-hairline bg-surface px-3">
             <div className="flex gap-1" aria-hidden>
               {levels.map((o, k) => (
                 <span
                   key={o}
-                  className={`h-4 flex-1 rounded-[3px] ${k <= i ? "bg-butter" : "bg-neutral"} ${k === i ? "outline-2 outline-ink" : ""}`}
+                  className={`h-4 flex-1 rounded-[3px] ${k <= i ? "bg-cream" : "bg-press"} ${k === i ? "outline-2 outline-ink" : ""}`}
                 />
               ))}
             </div>
@@ -172,7 +172,7 @@ function MonitorBrightness({
               {h} Hz
             </button>
           ))}
-          <span className="text-base text-text-2">{copy.crew.flickerHint}</span>
+          <span className="text-base text-graphite-2">{copy.crew.flickerHint}</span>
         </div>
       )}
     </div>
@@ -216,9 +216,9 @@ export function CameraProps({
     }
   };
 
-  if (props === null) return <p className="text-lg text-text-2">…</p>;
+  if (props === null) return <p className="text-lg text-graphite-2">…</p>;
   if (!props.length)
-    return showEmpty ? <p className="text-lg text-text-2">{copy.crew.noExposure}</p> : null;
+    return showEmpty ? <p className="text-lg text-graphite-2">{copy.crew.noExposure}</p> : null;
   const row = (x: CameraProp) => (
     <div key={x.name} className="flex flex-col gap-1.5" data-testid={`camera-prop-${x.name}`}>
       <span className={label}>
@@ -250,7 +250,7 @@ export function CameraProps({
   return (
     <>
       {battery && (
-        <p className="text-lg font-semibold text-text-2" data-testid="camera-prop-battery">
+        <p className="text-lg font-semibold text-graphite-2" data-testid="camera-prop-battery">
           {human(battery.label)} · <span className="font-mono">{battery.value}</span>
         </p>
       )}
@@ -264,11 +264,11 @@ export function CameraProps({
         return (
           <section
             key={g.title}
-            className="flex flex-col gap-4 border-t-2 border-dashed border-line-soft pt-5 first:border-0 first:pt-0"
+            className="flex flex-col gap-4 border-t-2 border-hairline pt-5 first:border-0 first:pt-0"
           >
             <div>
-              <h3 className="text-2xl font-extrabold">{g.title}</h3>
-              {g.hint && <p className="mt-1 text-lg text-text-2">{g.hint}</p>}
+              <h3 className="text-2xl font-semibold">{g.title}</h3>
+              {g.hint && <p className="mt-1 text-lg text-graphite-2">{g.hint}</p>}
             </div>
             {g.names.includes("iso") ? (
               <MonitorBrightness

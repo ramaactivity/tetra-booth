@@ -11,7 +11,7 @@ export function CrewHotspot({ onCrew }: { onCrew: OnCrew }) {
       type="button"
       aria-label="crew"
       data-testid="crew-hotspot"
-      className="absolute top-6 right-6 size-[72px] rounded-[14px] border-[1.5px] border-dashed border-ink/[0.08]"
+      className="absolute top-6 right-6 size-[72px] rounded-[14px] border-[1.5px] border-hairline/[0.08]"
       onClick={() => tap.current(Date.now()) && onCrew?.()}
     />
   );
