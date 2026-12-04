@@ -118,7 +118,7 @@ export const copy = {
     snap: "Cekrek!",
   },
   reveal: {
-    title: "Ini strip kalian.",
+    title: "Fotomu sudah jadi!",
     sub: "Cek dulu, lalu pilih mau cetak berapa.",
   },
   /** Layar hasil padu (#354, pola Mingle M13). */
@@ -201,6 +201,8 @@ export const copy = {
     offline: "Pembayaran belum bisa diproses, hubungi crew",
     creating: "Membuat QR…",
     title: "Scan untuk bayar",
+    sub: "Pakai e-wallet atau m-banking apa saja",
+    ready: "Siap-siap ya!",
     brand: "Tetra Photobooth",
     validFor: "QR berlaku",
     included: "Termasuk",
@@ -218,7 +220,7 @@ export const copy = {
     cancelWarn: "Sudah scan atau sudah bayar? Jangan batalkan, tunggu layar lanjut sendiri.",
     paidHelp: "Sudah bayar tapi layar belum lanjut? Panggil crew, uangmu aman.",
     success: "Pembayaran berhasil",
-    startsIn: "Sesi foto dimulai dalam",
+    startsIn: "Sesi foto dimulai sebentar lagi",
   },
   design: {
     chooseTitle: "Pilih desainnya",

@@ -1,12 +1,12 @@
 import type { PaymentCreateResponse } from "@tetra/shared";
 import { Check, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 import { errText } from "../errors";
 import { mmss, rupiah } from "../format";
 import { usePlatform } from "../PlatformContext";
 import { QrCode } from "../ui";
-import { Knob, Tri, V4Button } from "../v4";
+import { Tri, V4Button } from "../v4";
 import { PhotoboxSteps } from "./LayoutSelect";
 
 export const POLL_MS = 2000;
@@ -28,12 +28,15 @@ export function Payment({
   lines,
   onPaid,
   onCancel,
+  stage,
 }: {
   request: { eventId: string; sessionId: string; layoutId: string; extraPrints?: number };
   /** Rincian di atas total (A3): paket + "1 lembar cetak Termasuk", atau tambahan lembar. */
   lines: Line[];
   onPaid: (paymentId: string, amount: number) => void;
   onCancel: () => void;
+  /** Yang dibayar, di panggung sage kiri: frame pilihan (paket) atau cetakan asli (lembar tambahan). */
+  stage?: ReactNode;
 }) {
   const p = usePlatform();
   const [st, setSt] = useState<State>({ s: "creating" });
@@ -116,27 +119,9 @@ export function Payment({
 
   return (
     <main className="relative h-full w-full bg-canvas text-graphite">
-      {/* Panel kiri (kerangka v4, sama dengan pilih frame Cermin): QR di atas kertas putih. */}
-      <section className="absolute top-10 bottom-10 left-10 grid w-[660px] place-items-center rounded-[40px] bg-sage">
-        <div className="flex w-[560px] flex-col items-center rounded-[40px] bg-surface px-10 pt-10 pb-8 shadow-float">
-          <div className="flex w-full items-baseline justify-between">
-            <span className="text-[40px] font-semibold tracking-[-0.015em]">QRIS</span>
-            <span className="text-[24px] text-graphite-2">{t.brand}</span>
-          </div>
-          <div className="mt-6 grid h-[480px] place-items-center" data-testid="qris">
-            {bill ? (
-              <QrCode url={bill.qrString} size={480} />
-            ) : (
-              <div className="flex flex-col items-center gap-6">
-                <div className="size-[96px] animate-spin rounded-full border-[6px] border-hairline border-t-sage-deep motion-reduce:animate-none" />
-                <span className="text-[32px] text-graphite-2">{t.creating}</span>
-              </div>
-            )}
-          </div>
-          <p className="mt-6 h-10 text-[32px] font-medium tabular-nums">
-            {bill ? `${t.validFor} ${mmss(left)}` : ""}
-          </p>
-        </div>
+      {/* Panggung kiri = yang sedang dibayar (sama dengan pilih frame Cermin, jadi alurnya tidak terputus). */}
+      <section className="absolute top-10 bottom-10 left-10 grid w-[660px] place-items-center rounded-[40px] bg-sage p-8">
+        {stage}
       </section>
 
       <section className="absolute top-14 right-10 bottom-10 left-[740px] flex flex-col">
@@ -153,34 +138,60 @@ export function Payment({
           <PhotoboxSteps current={request.extraPrints ? 3 : 1} />
         </div>
 
-        <h1 className="mt-12 text-[56px] leading-[1.08] font-semibold tracking-[-0.025em]">
+        <h1 className="mt-10 text-[56px] leading-[1.08] font-semibold tracking-[-0.025em]">
           {t.title}
         </h1>
-        <div className="mt-8 rounded-[40px] bg-surface px-10 py-4 shadow-soft">
-          {lines.map((l, i) => (
-            <div
-              key={l.label}
-              className={`flex justify-between py-5 text-[32px] ${i ? "border-t border-hairline text-graphite-2" : "font-medium"}`}
-            >
-              <span>{l.label}</span>
-              <span className="tabular-nums">{l.value}</span>
+        <p className="mt-2 text-[32px] text-graphite-2">{t.sub}</p>
+
+        {/* Kartu tagihan: QR kiri, rincian & total kanan. */}
+        <div className="mt-8 flex overflow-hidden rounded-[40px] bg-surface shadow-float">
+          <div className="flex w-[460px] shrink-0 flex-col items-center px-8 pt-7 pb-6">
+            <div className="flex w-full items-baseline justify-between">
+              <span className="text-[32px] font-semibold tracking-[-0.015em]">QRIS</span>
+              <span className="text-[20px] text-graphite-2">{t.brand}</span>
             </div>
-          ))}
-          <div className="flex items-baseline justify-between border-t-2 border-hairline pt-6 pb-4">
-            <span className="text-[32px] font-medium">{t.total}</span>
+            <div className="mt-4 grid size-[380px] place-items-center" data-testid="qris">
+              {bill ? (
+                <QrCode url={bill.qrString} size={380} />
+              ) : (
+                <div className="flex flex-col items-center gap-6">
+                  <div className="size-[88px] animate-spin rounded-full border-[6px] border-hairline border-t-sage-deep motion-reduce:animate-none" />
+                  <span className="text-[24px] text-graphite-2">{t.creating}</span>
+                </div>
+              )}
+            </div>
             <span
-              data-testid="payment-total"
-              className="text-[56px] leading-none font-semibold tracking-[-0.025em] tabular-nums"
+              className={`mt-5 inline-flex h-12 items-center rounded-full px-5 text-[24px] font-medium tabular-nums ${bill && left <= 60_000 ? "bg-blush-soft text-blush-deep" : "bg-press"}`}
             >
-              {total === undefined ? "…" : rupiah(total)}
+              {bill ? `${t.validFor} ${mmss(left)}` : t.creating}
             </span>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col bg-press/60 px-10 py-8">
+            {lines.map((l, i) => (
+              <div
+                key={l.label}
+                className={`flex justify-between gap-6 py-4 text-[28px] ${i ? "text-graphite-2" : "font-medium"}`}
+              >
+                <span className="min-w-0">{l.label}</span>
+                <span className="shrink-0 tabular-nums">{l.value}</span>
+              </div>
+            ))}
+            <div className="mt-auto border-t-2 border-hairline pt-6">
+              <span className="block text-[24px] text-graphite-2">{t.total}</span>
+              <span
+                data-testid="payment-total"
+                className="mt-1 block text-[84px] leading-none font-semibold tracking-[-0.035em] tabular-nums"
+              >
+                {total === undefined ? "…" : rupiah(total)}
+              </span>
+            </div>
           </div>
         </div>
 
-        <ol className="mt-10 flex flex-col gap-5 text-[32px]">
+        <ol className="mt-8 flex gap-8 text-[24px] text-graphite-2">
           {t.steps.map((step, i) => (
-            <li key={step} className="flex items-center gap-6">
-              <span className="grid size-14 shrink-0 place-items-center rounded-full bg-press text-[24px] font-medium tabular-nums">
+            <li key={step} className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-press text-[20px] font-medium text-graphite tabular-nums">
                 {i + 1}
               </span>
               {step}
@@ -188,8 +199,8 @@ export function Payment({
           ))}
         </ol>
 
-        <div className="mt-auto flex flex-col gap-4">
-          <div className="flex items-center gap-5 text-[32px] font-medium" role="status">
+        <div className="mt-auto flex items-center justify-between gap-6">
+          <div className="flex items-center gap-4 text-[32px] font-medium" role="status">
             <span className="flex gap-2">
               {[0, 1, 2].map((i) => (
                 <span
@@ -202,7 +213,7 @@ export function Payment({
             {t.waiting}
           </div>
           <p
-            className={`rounded-[28px] px-8 py-5 text-[24px] leading-snug ${confirmCancel ? "bg-blush-soft text-blush-deep" : "bg-press text-graphite-2"}`}
+            className={`max-w-[560px] text-right text-[24px] leading-snug ${confirmCancel ? "text-blush-deep" : "text-graphite-2"}`}
           >
             {confirmCancel ? t.cancelWarn : t.paidHelp}
           </p>
@@ -212,31 +223,75 @@ export function Payment({
   );
 }
 
-/** Pembayaran berhasil (A4a); sesi mulai setelah hitung mundur. */
-export function Paid({ amount, name, seconds }: { amount: number; name: string; seconds: number }) {
+/** Pembayaran berhasil (A4a): panggung frame yang sama + hitung mundur cincin seperti saat foto. */
+export function Paid({
+  amount,
+  name,
+  seconds,
+  stage,
+}: {
+  amount: number;
+  name: string;
+  seconds: number;
+  stage?: ReactNode;
+}) {
   const [left, setLeft] = useState(seconds);
   useEffect(() => {
     const id = setInterval(() => setLeft((n) => Math.max(1, n - 1)), 1000);
     return () => clearInterval(id);
   }, []);
+  const r = 96;
+  const c = 2 * Math.PI * r;
   return (
-    <main className="grid h-full w-full place-items-center bg-canvas text-graphite">
-      <div className="flex w-[1040px] flex-col items-center rounded-[40px] bg-surface px-20 py-20 text-center shadow-soft">
-        <span className="grid size-[144px] place-items-center rounded-full bg-sage text-sage-deep">
-          <Check size={72} strokeWidth={2.25} />
+    <main className="relative h-full w-full bg-canvas text-graphite">
+      <section className="absolute top-10 bottom-10 left-10 grid w-[660px] place-items-center rounded-[40px] bg-sage p-8">
+        {stage}
+      </section>
+      <section className="absolute top-10 right-10 bottom-10 left-[740px] flex flex-col justify-center">
+        <span className="inline-flex h-[72px] items-center gap-3 self-start rounded-full bg-sage pr-8 pl-3 text-[32px] font-medium text-sage-deep">
+          <span className="grid size-12 place-items-center rounded-full bg-sage-deep text-[#f6f7f3]">
+            <Check size={28} strokeWidth={2.5} />
+          </span>
+          {rupiah(amount)}
         </span>
-        <h1 className="mt-10 text-[84px] leading-none font-semibold tracking-[-0.035em] whitespace-nowrap">
+        <h1 className="mt-8 text-[84px] leading-[1.02] font-semibold tracking-[-0.035em]">
           {t.success}
         </h1>
-        <p className="mt-6 text-[32px] text-graphite-2 tabular-nums">
-          {rupiah(amount)} · {name}
-        </p>
-        <Tri className="mt-10" />
-        <p className="mt-10 flex items-center justify-center gap-5 text-[32px] font-medium">
-          {t.startsIn}
-          <Knob left={left} total={seconds} />
-        </p>
-      </div>
+        <p className="mt-4 text-[32px] text-graphite-2">{name}</p>
+        <Tri className="mt-8" />
+        <div className="mt-14 flex items-center gap-10">
+          <div className="relative grid size-[216px] shrink-0 place-items-center rounded-full bg-surface shadow-soft">
+            <svg viewBox="0 0 216 216" aria-hidden className="absolute inset-0 -rotate-90">
+              <circle
+                cx="108"
+                cy="108"
+                r={r}
+                fill="none"
+                strokeWidth="12"
+                className="stroke-hairline"
+              />
+              <circle
+                cx="108"
+                cy="108"
+                r={r}
+                fill="none"
+                strokeWidth="12"
+                strokeLinecap="round"
+                strokeDasharray={c}
+                strokeDashoffset={c * (1 - left / seconds)}
+                className="stroke-sage-deep transition-[stroke-dashoffset] duration-1000 ease-linear"
+              />
+            </svg>
+            <span className="relative text-[120px] leading-none font-semibold tracking-[-0.05em] tabular-nums">
+              {left}
+            </span>
+          </div>
+          <div>
+            <p className="text-[40px] leading-tight font-semibold tracking-[-0.015em]">{t.ready}</p>
+            <p className="mt-2 text-[32px] text-graphite-2">{t.startsIn}</p>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

@@ -37,7 +37,7 @@ import { LiveView, slotAspect } from "./screens/LiveView";
 import { CameraError, Message } from "./screens/Message";
 import { Mirror, PauseControl } from "./screens/Mirror";
 import { Paid, Payment } from "./screens/Payment";
-import { PhotoboxSelect } from "./screens/PhotoboxSelect";
+import { PhotoboxSelect, Print } from "./screens/PhotoboxSelect";
 import { PhotoPreview } from "./screens/PhotoPreview";
 import { Qr } from "./screens/Qr";
 import { StripReveal } from "./screens/StripReveal";
@@ -701,11 +701,37 @@ export function SessionRunner({
               dispatch({ type: "PAID", paymentId });
             }}
             onCancel={send({ type: "PAYMENT_CANCEL" })}
+            stage={
+              extra && s.strip ? (
+                <img
+                  src={s.strip.url}
+                  alt=""
+                  className="max-h-full max-w-full min-h-0 rounded-md bg-print object-contain shadow-float"
+                />
+              ) : (
+                <Print d={pkg} src={previews[pkg.id]} className="max-h-full max-w-full min-h-0" />
+              )
+            }
           />
         );
       }
       case "paid":
-        return <Paid amount={paidAmount} name={chosen?.name ?? ""} seconds={PAID_SEC} />;
+        return (
+          <Paid
+            amount={paidAmount}
+            name={chosen?.name ?? ""}
+            seconds={PAID_SEC}
+            stage={
+              chosen && (
+                <Print
+                  d={chosen}
+                  src={previews[chosen.id]}
+                  className="max-h-full max-w-full min-h-0"
+                />
+              )
+            }
+          />
+        );
       case "mirror":
         return (
           <Mirror

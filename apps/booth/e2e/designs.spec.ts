@@ -246,7 +246,7 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     await expect(w.getByText("Oke gaya terakhir, cheers!")).toBeVisible({ timeout: 20_000 });
 
     // Momen strip (v4 #342) lalu cek foto dengan pilihan warna (#116: Normal + warna event).
-    await expect(w.getByRole("heading", { name: "Ini strip kalian." })).toBeVisible({
+    await expect(w.getByRole("heading", { name: "Fotomu sudah jadi!" })).toBeVisible({
       timeout: 30_000,
     });
     await w.waitForTimeout(800);

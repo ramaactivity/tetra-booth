@@ -44,12 +44,13 @@ function Mini({ layout, className = "" }: { layout: LayoutSpec; className?: stri
   );
 }
 
-function Print({
+/** Cetakan frame (pratinjau asli atau miniatur slot); juga panggung layar bayar & berhasil. */
+export function Print({
   d,
   src,
   className,
 }: {
-  d: PhotoboxLayout;
+  d: { layout: LayoutSpec };
   src: string | undefined;
   className: string;
 }) {
