@@ -26,7 +26,7 @@ const THUMB: Record<string, string> = { original: "thumb_original", strip: "thum
  *
  * Saringan = galeri PUBLIK (konten IG publik): tanpa sesi tes/disembunyikan/dihapus, tanpa sesi yang disembunyikan
  * tamunya sendiri (`private_at`), tanpa aset tersembunyi, Guest Cam hanya yang disetujui & sudah dibuka, tanpa ucapan
- * suara. Event yang sudah purge → tanpa foto. URL presigned 1 hari: ambil ulang, jangan disimpan.
+ * suara. Event yang sudah purge → hanya foto pilihan (`kept`, #379). URL presigned 1 hari: ambil ulang, jangan disimpan.
  * Halaman: `?cursor=<offset>&limit=1..500` (bawaan 200) atas daftar foto rata semua event, urut waktu sesi.
  */
 export async function GET(req: Request, ctx: { params: Promise<{ projectId: string }> }) {
@@ -64,6 +64,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ projectId: stri
       r2: string;
       thumb: string | null;
       idx: number;
+      kept: boolean;
     }[] = [];
     for (const ev of events ?? []) {
       const sessions = await allRows((from, to) =>
@@ -90,18 +91,23 @@ export async function GET(req: Request, ctx: { params: Promise<{ projectId: stri
         .map((s) => (Date.parse(s.completed_at as string) - Date.parse(s.started_at)) / 1000)
         .filter((d) => d > 0 && d <= 1800);
       const sources = ["booth", "mingle", "stage", ...(guestPhotosVisible(ev) ? ["guest"] : [])];
-      const shown = ev.purged_at
-        ? []
-        : sessions.filter((s) => !s.private_at && sources.includes(s.source));
+      // Setelah purge hanya baris aset foto pilihan (#379) yang tersisa, jadi query yang sama memberi foto pilihan saja.
+      const shown = sessions.filter((s) => !s.private_at && sources.includes(s.source));
       const meta = new Map(shown.map((s) => [s.id, s]));
       const ids = [...meta.keys()];
-      const assets: { session_id: string; kind: string; idx: number; r2_key: string }[] = [];
+      const assets: {
+        session_id: string;
+        kind: string;
+        idx: number;
+        r2_key: string;
+        kept_at: string | null;
+      }[] = [];
       for (let i = 0; i < ids.length; i += 200)
         assets.push(
           ...(await allRows((from, to) =>
             db
               .from("assets")
-              .select("session_id, kind, idx, r2_key")
+              .select("session_id, kind, idx, r2_key, kept_at")
               .eq("organization_id", org)
               .in("session_id", ids.slice(i, i + 200))
               .in("kind", [...FULL, "thumb_original", "thumb_strip"])
@@ -125,6 +131,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ projectId: stri
           r2: a.r2_key,
           thumb: byKey.get(`${a.session_id}:${THUMB[a.kind]}:${a.idx}`) ?? null,
           idx: a.idx,
+          kept: !!a.kept_at,
         });
       }
       const bundle = StoredBundle.safeParse(ev.bundle);
@@ -175,6 +182,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ projectId: stri
           idx: p.idx,
           url: await presignGet(key(p.r2), DAY),
           thumb_url: p.thumb ? await presignGet(key(p.thumb), DAY) : null,
+          kept: p.kept,
         })),
       ),
       next_cursor: cursor + limit < flat.length ? String(cursor + limit) : null,

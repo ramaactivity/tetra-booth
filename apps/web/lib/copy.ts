@@ -98,7 +98,7 @@ export const copy = {
    */
   privacy: {
     title: "Kebijakan Privasi",
-    updated: "Berlaku sejak 4 Desember 2026",
+    updated: "Berlaku sejak 4 Desember 2026, diperbarui 11 Desember 2026",
     intro:
       "Tetra Photobooth menyediakan jasa photobooth untuk acara dan layanan web di booth.tetraphoto.com: galeri foto untuk klien, halaman foto untuk tamu, dan aplikasi photobooth. Halaman ini menjelaskan data apa yang kami simpan, untuk apa, berapa lama, dan bagaimana fitur Simpan ke Google Drive bekerja.",
     sections: [
@@ -117,6 +117,7 @@ export const copy = {
           "Menampilkan galeri ke klien dan foto ke tamu, mencetak foto di lokasi, dan mengirim link galeri.",
           "Membantu klien atau tamu yang menghubungi kami.",
           "Menjaga keamanan layanan.",
+          "Menampilkan contoh hasil foto Tetra di media sosial dan materi promosi kami, hanya dari acara yang kliennya tidak menolak fotonya dipakai.",
         ],
         note: "Kami tidak menjual data pribadi dan tidak memakainya untuk iklan.",
       },
@@ -124,8 +125,11 @@ export const copy = {
         h: "Berapa lama disimpan",
         items: [
           "Foto disimpan selama masa galeri yang tertulis di halaman galeri (biasanya 3 bulan setelah acara), lalu dihapus otomatis dari server kami.",
+          "Pengecualian: dari setiap acara kami tetap menyimpan paling banyak 15 foto pilihan, bukan semua foto. Foto pilihan ini tetap bisa dilihat klien lewat link galeri yang sama setelah masa galeri berakhir, dan bisa kami pakai sebagai contoh hasil seperti dijelaskan di atas. Acara yang kliennya menolak fotonya dipakai tidak kami simpan.",
+          "Kalau klien sudah menyimpan galeri ke Google Drive, link galeri dan QR di cetakan diarahkan ke folder Drive tersebut setelah masa galeri berakhir.",
           "Klien bisa mencabut link galeri kapan saja; link yang dicabut tidak bisa dibuka lagi.",
-          "Tamu bisa menyembunyikan fotonya dari galeri acara dan layar slideshow lewat halaman fotonya.",
+          "Tamu bisa menyembunyikan fotonya dari galeri acara dan layar slideshow lewat halaman fotonya. Foto yang disembunyikan tidak kami pilih untuk disimpan atau dipakai sebagai contoh hasil.",
+          "Klien atau tamu yang tidak ingin fotonya disimpan atau dipakai bisa meminta penghapusan lewat WhatsApp atau email di bawah, termasuk untuk foto pilihan.",
         ],
       },
       {

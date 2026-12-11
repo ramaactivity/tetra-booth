@@ -31,8 +31,20 @@ export type GalleryPhoto = {
   download: string;
   favorite: boolean;
 };
+/** Foto pilihan yang tetap disimpan setelah galeri berakhir (#379). */
+export type KeptPhoto = {
+  id: string;
+  kind: "strip" | "original" | "animation";
+  thumb: string;
+  full: string;
+};
 export type Gallery =
-  | { state: "gone"; drive?: DriveArchive | null }
+  | {
+      state: "gone";
+      drive?: DriveArchive | null;
+      /** Galeri klien berakhir tanpa folder Drive: nama acara + foto pilihan (kosong = tidak ada). */
+      kept?: { name: string; date: string; photos: KeptPhoto[] } | null;
+    }
   | {
       state: "ok";
       eventId: string;
@@ -118,8 +130,50 @@ type GalleryEvent = Omit<
 export async function loadGallery(token: string): Promise<Gallery> {
   const ev = await findClientEvent(token);
   if (ev && live(ev)) return galleryOf(ev, true);
-  // Galeri berakhir tapi klien sudah menyimpannya ke Google Drive (#371): tampilkan jalan ke sana.
-  return { state: "gone", drive: ev ? await driveArchive(ev.id) : null };
+  if (!ev) return { state: "gone", drive: null };
+  // Galeri berakhir tapi klien sudah menyimpannya ke Google Drive (#371): arahkan ke sana. Kalau belum, tampilkan
+  // foto pilihan yang tetap disimpan (#379).
+  const drive = await driveArchive(ev.id);
+  return drive
+    ? { state: "gone", drive }
+    : {
+        state: "gone",
+        drive: null,
+        kept: { name: ev.name, date: ev.event_date, photos: await keptPhotos(ev) },
+      };
+}
+
+async function keptPhotos(ev: { id: string; organization_id: string }): Promise<KeptPhoto[]> {
+  const { data, error } = await createServiceClient()
+    .from("assets")
+    .select("id, session_id, kind, idx, r2_key, sessions!inner(started_at)")
+    .eq("organization_id", ev.organization_id)
+    .eq("sessions.event_id", ev.id)
+    .eq("sessions.is_test", false)
+    .is("sessions.hidden_at", null)
+    .is("sessions.deleted_at", null)
+    .not("kept_at", "is", null)
+    .is("hidden_at", null)
+    .in("kind", ["original", "strip", "animation", "thumb_original", "thumb_strip"]);
+  if (error) throw error;
+  const rows = data ?? [];
+  const KIND = { original: "original", strip: "strip", animation: "animation" } as const;
+  const THUMB: Record<string, string> = { original: "thumb_original", strip: "thumb_strip" };
+  const byKey = new Map(rows.map((a) => [`${a.session_id}:${a.kind}:${a.idx}`, a]));
+  return Promise.all(
+    rows
+      .filter((a): a is typeof a & { kind: keyof typeof KIND } => a.kind in KIND)
+      .sort((x, y) => x.sessions.started_at.localeCompare(y.sessions.started_at) || x.idx - y.idx)
+      .map(async (a) => {
+        const thumb = byKey.get(`${a.session_id}:${THUMB[a.kind]}:${a.idx}`) ?? a;
+        return {
+          id: a.id,
+          kind: KIND[a.kind],
+          thumb: await presignGet(key(thumb.r2_key), 6 * 3600),
+          full: await presignGet(key(a.r2_key), 6 * 3600),
+        };
+      }),
+  );
 }
 
 /** Galeri publik dari halaman tamu: hanya kalau klien mengaktifkannya dan halaman tamu masih berlaku. */

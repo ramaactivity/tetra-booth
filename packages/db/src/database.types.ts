@@ -89,6 +89,7 @@ export type Database = {
           hidden_at: string | null
           id: string
           idx: number
+          kept_at: string | null
           kind: string
           organization_id: string
           r2_key: string
@@ -103,6 +104,7 @@ export type Database = {
           hidden_at?: string | null
           id?: string
           idx?: number
+          kept_at?: string | null
           kind: string
           organization_id: string
           r2_key: string
@@ -117,6 +119,7 @@ export type Database = {
           hidden_at?: string | null
           id?: string
           idx?: number
+          kept_at?: string | null
           kind?: string
           organization_id?: string
           r2_key?: string

@@ -7,7 +7,7 @@ export const maxDuration = 60;
 
 /**
  * Retensi harian (TSD §9, Vercel Cron 02.00 WIB): event dengan purge_at lewat → hapus semua objek R2 di
- * prefix event + baris aset, isi purged_at. Idempoten; kalau CRON_SECRET diisi, wajib header Vercel Cron.
+ * prefix event + baris aset (kecuali foto pilihan `kept_at`, #379), isi purged_at. Idempoten; kalau CRON_SECRET diisi, wajib header Vercel Cron.
  */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
@@ -30,7 +30,6 @@ export async function GET(req: Request) {
         if (r.error) throw r.error;
         return r;
       };
-      await deleteObjects(await listKeys(`${ev.organization_id}/${ev.id}/`));
       const sessions = await allRows((from, to) =>
         db
           .from("sessions")
@@ -41,13 +40,31 @@ export async function GET(req: Request) {
           .range(from, to),
       );
       const ids = sessions.map((s) => s.id);
+      // Foto pilihan (#379) tetap disimpan: objek & barisnya dilewati, sisanya dihapus.
+      const kept = new Set<string>();
+      for (let i = 0; i < ids.length; i += 200)
+        for (const a of await allRows((from, to) =>
+          db
+            .from("assets")
+            .select("r2_key")
+            .eq("organization_id", ev.organization_id)
+            .in("session_id", ids.slice(i, i + 200))
+            .not("kept_at", "is", null)
+            .order("r2_key")
+            .range(from, to),
+        ))
+          kept.add(a.r2_key.split("#")[0] ?? a.r2_key);
+      await deleteObjects(
+        (await listKeys(`${ev.organization_id}/${ev.id}/`)).filter((k) => !kept.has(k)),
+      );
       for (let i = 0; i < ids.length; i += 200)
         ok(
           await db
             .from("assets")
             .delete()
             .eq("organization_id", ev.organization_id)
-            .in("session_id", ids.slice(i, i + 200)),
+            .in("session_id", ids.slice(i, i + 200))
+            .is("kept_at", null),
         );
       // Data pribadi tamu ikut dihapus bersama foto (UU PDP).
       ok(
