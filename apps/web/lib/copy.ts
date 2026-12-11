@@ -125,7 +125,7 @@ export const copy = {
         h: "Berapa lama disimpan",
         items: [
           "Foto disimpan selama masa galeri yang tertulis di halaman galeri (biasanya 3 bulan setelah acara), lalu dihapus otomatis dari server kami.",
-          "Pengecualian: dari setiap acara kami tetap menyimpan paling banyak 15 foto pilihan, bukan semua foto. Foto pilihan ini tetap bisa dilihat klien lewat link galeri yang sama setelah masa galeri berakhir, dan bisa kami pakai sebagai contoh hasil seperti dijelaskan di atas. Acara yang kliennya menolak fotonya dipakai tidak kami simpan.",
+          "Pengecualian: dari setiap acara kami tetap menyimpan paling banyak 15 foto pilihan, bukan semua foto. Foto pilihan ini tetap bisa dilihat lewat link galeri yang sama setelah masa galeri berakhir (galeri klien, dan galeri acara untuk tamu kalau klien membukanya), dan bisa kami pakai sebagai contoh hasil seperti dijelaskan di atas. Acara yang kliennya menolak fotonya dipakai tidak kami simpan.",
           "Kalau klien sudah menyimpan galeri ke Google Drive, link galeri dan QR di cetakan diarahkan ke folder Drive tersebut setelah masa galeri berakhir.",
           "Klien bisa mencabut link galeri kapan saja; link yang dicabut tidak bisa dibuka lagi.",
           "Tamu bisa menyembunyikan fotonya dari galeri acara dan layar slideshow lewat halaman fotonya. Foto yang disembunyikan tidak kami pilih untuk disimpan atau dipakai sebagai contoh hasil.",

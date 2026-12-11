@@ -130,28 +130,36 @@ type GalleryEvent = Omit<
 export async function loadGallery(token: string): Promise<Gallery> {
   const ev = await findClientEvent(token);
   if (ev && live(ev)) return galleryOf(ev, true);
-  if (!ev) return { state: "gone", drive: null };
-  // Galeri berakhir tapi klien sudah menyimpannya ke Google Drive (#371): arahkan ke sana. Kalau belum, tampilkan
-  // foto pilihan yang tetap disimpan (#379).
+  return ev ? ended(ev, false) : { state: "gone", drive: null };
+}
+
+type EndedEvent = { id: string; organization_id: string; name: string; event_date: string };
+
+/**
+ * Galeri berakhir (klien atau publik tamu): klien sudah menyimpannya ke Google Drive (#371) → arahkan ke sana; kalau
+ * belum, foto pilihan yang tetap disimpan (#379). Galeri publik tanpa foto yang disembunyikan tamunya sendiri.
+ */
+async function ended(ev: EndedEvent, pub: boolean): Promise<Gallery> {
   const drive = await driveArchive(ev.id);
   return drive
     ? { state: "gone", drive }
     : {
         state: "gone",
         drive: null,
-        kept: { name: ev.name, date: ev.event_date, photos: await keptPhotos(ev) },
+        kept: { name: ev.name, date: ev.event_date, photos: await keptPhotos(ev, pub) },
       };
 }
 
-async function keptPhotos(ev: { id: string; organization_id: string }): Promise<KeptPhoto[]> {
-  const { data, error } = await createServiceClient()
+async function keptPhotos(ev: EndedEvent, pub: boolean): Promise<KeptPhoto[]> {
+  const q = createServiceClient()
     .from("assets")
     .select("id, session_id, kind, idx, r2_key, sessions!inner(started_at)")
     .eq("organization_id", ev.organization_id)
     .eq("sessions.event_id", ev.id)
     .eq("sessions.is_test", false)
     .is("sessions.hidden_at", null)
-    .is("sessions.deleted_at", null)
+    .is("sessions.deleted_at", null);
+  const { data, error } = await (pub ? q.is("sessions.private_at", null) : q)
     .not("kept_at", "is", null)
     .is("hidden_at", null)
     .in("kind", ["original", "strip", "animation", "thumb_original", "thumb_strip"]);
@@ -189,9 +197,8 @@ export async function loadPublicGallery(sessionId: string): Promise<Gallery> {
   if (sError) throw sError;
   const ev = s?.events;
   const until = ev?.guest_expires_at ?? ev?.client_expires_at;
-  if (!s || !ev?.public_gallery || ev.purged_at || s.hidden_at || s.deleted_at)
-    return { state: "gone" };
-  if (until && new Date(until) <= new Date()) return { state: "gone" };
+  if (!s || !ev?.public_gallery || s.hidden_at || s.deleted_at) return { state: "gone" };
+  if (ev.purged_at || (until && new Date(until) <= new Date())) return ended(ev, true);
   return galleryOf(ev, false);
 }
 
@@ -209,8 +216,8 @@ export async function loadPublicGalleryByLive(token: string): Promise<Gallery> {
     .maybeSingle();
   if (evError) throw evError;
   const until = ev?.guest_expires_at ?? ev?.client_expires_at;
-  if (!ev?.public_gallery || ev.purged_at || (until && new Date(until) <= new Date()))
-    return { state: "gone" };
+  if (!ev?.public_gallery) return { state: "gone" };
+  if (ev.purged_at || (until && new Date(until) <= new Date())) return ended(ev, true);
   return galleryOf(ev, false);
 }
 
