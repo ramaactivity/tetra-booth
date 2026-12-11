@@ -610,6 +610,7 @@ export const copy = {
       "Galeri di Tetra sudah berakhir, tapi semua foto acara ini sudah disimpan penyelenggara ke Google Drive.",
     driveMine: "Lihat foto kamu",
     driveAll: "Semua foto acara",
+    keptLink: "Lihat foto pilihan acara",
     expiredBody: (d: string) =>
       `Masa simpan foto sesi ini sudah berakhir pada ${d}. Kalau masih butuh fotonya, chat kami, nanti kami bantu cek.`,
     removedBody:

@@ -407,6 +407,17 @@ export default async function GuestPage({ params }: { params: Promise<{ sessionI
         <p className="text-sm leading-[1.55] text-pretty text-text-2">
           {g.state === "expired" ? t.expiredBody(shortDate(g.expiredAt)) : t.removedBody}
         </p>
+        {g.state === "expired" && g.kept && (
+          // Foto pilihan acara (#379) tetap ada di galeri tamu setelah masa simpan berakhir.
+          <a
+            href={`/s/${sessionId}/galeri`}
+            data-testid="kept-link"
+            className="pressable flex h-12 w-full max-w-xs items-center justify-center gap-2.5 rounded-full bg-graphite px-5 text-[15px] font-semibold whitespace-nowrap text-[#f6f7f3] no-underline"
+          >
+            <ImageIcon size={18} strokeWidth={2} aria-hidden />
+            {t.keptLink}
+          </a>
+        )}
         <HelpLink className="w-full max-w-xs" />
       </div>
       <section className="mx-5 mb-7 flex flex-col gap-3.5 rounded-[18px] border-[1.5px] border-dashed border-ink bg-peach p-[18px]">

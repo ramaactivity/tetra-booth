@@ -150,7 +150,11 @@ async function ended(ev: EndedEvent, pub: boolean): Promise<Gallery> {
       };
 }
 
-async function keptPhotos(ev: EndedEvent, pub: boolean): Promise<KeptPhoto[]> {
+/** Foto pilihan event (#379); `pub` = untuk galeri tamu (tanpa sesi yang disembunyikan tamunya sendiri). */
+export async function keptPhotos(
+  ev: { id: string; organization_id: string },
+  pub: boolean,
+): Promise<KeptPhoto[]> {
   const q = createServiceClient()
     .from("assets")
     .select("id, session_id, kind, idx, r2_key, sessions!inner(started_at)")

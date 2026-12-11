@@ -2,6 +2,7 @@ import "server-only";
 import { SESSION_ID_PATTERN } from "@tetra/shared";
 import { type DriveArchive, driveArchive } from "@/lib/drive-archive";
 import type { EventBranding } from "@/lib/event-bundle";
+import { keptPhotos } from "@/lib/gallery";
 import { type LeadField, leadCapture } from "@/lib/leads";
 import { presignDownload, presignGet } from "@/lib/r2";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -28,6 +29,8 @@ export type GuestState =
       expiredAt: string;
       /** Penyelenggara menyimpan galeri ke Google Drive-nya (#371): tamu diarahkan ke sana. */
       drive: DriveArchive | null;
+      /** Galeri tamu menyala dan ada foto pilihan (#379) → tombol "Lihat foto pilihan acara". */
+      kept: boolean;
     }
   | {
       state: "pending";
@@ -85,6 +88,9 @@ export async function loadGuest(sessionId: string, now = new Date()): Promise<Gu
       event,
       expiredAt: e.purged_at ?? expiresAt ?? now.toISOString(),
       drive: await driveArchive(e.id, s.id),
+      kept:
+        e.public_gallery &&
+        (await keptPhotos({ id: e.id, organization_id: s.organization_id }, true)).length > 0,
     };
 
   const cfg = leadCapture(e.lead_capture);
