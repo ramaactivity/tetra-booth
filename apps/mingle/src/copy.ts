@@ -1,4 +1,6 @@
 /** Semua teks UI Tetra Mingle (Bahasa Indonesia, satu file per app). */
+import { copy as boothCopy } from "@tetra/booth-core";
+
 export const copy = {
   brand: "Mingle",
   steps: ["Akun", "Acara", "Kamera"],
@@ -156,6 +158,11 @@ export const copy = {
     pending: (n: number) => `${n} menunggu unggah`,
     offline: (n: number) => `${n} belum terunggah`,
     composing: "Menyusun fotomu…",
+    /** Layar jepret & jeda antar foto: sama dengan booth (Capturing/PhotoPreview), satu sumber kalimat. */
+    snap: boothCopy.countdown.snap,
+    slow: boothCopy.countdown.waiting,
+    savedOf: (n: number, of: number) => `Foto ${n} dari ${of} beres`,
+    cheers: boothCopy.prompts.after,
     shotOf: (n: number, of: number) => `Foto ${n} dari ${of}`,
     retakeOf: (n: number) => `Ulang foto ${n}`,
     gallery: "Galeri foto",

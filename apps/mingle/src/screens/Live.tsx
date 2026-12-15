@@ -1,4 +1,12 @@
-import { ArrowUp, Camera as CameraIcon, RotateCcw, SwitchCamera, UserCog, X } from "lucide-react";
+import {
+  ArrowUp,
+  Camera as CameraIcon,
+  Check,
+  RotateCcw,
+  SwitchCamera,
+  UserCog,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
 import type { MingleCamera } from "../camera";
@@ -8,6 +16,8 @@ import { screenSize, usePortrait } from "../ui";
 import { EventLayer } from "./EventText";
 
 const t = copy.live;
+/** Lama foto barusan tampil sebelum slot berikutnya (sama dengan shotDelaySec bawaan booth). */
+const SAVED_SEC = 2;
 
 /**
  * M04: live view penuh layar menghadap tamu (mockup v4 Lembut #342, tata letak M17): penanda slot kiri atas,
@@ -19,6 +29,7 @@ export function Live({
   event,
   recent,
   composing,
+  busy,
   shot,
   onCancel,
   onShoot,
@@ -38,6 +49,8 @@ export function Live({
   /** Foto pertama sesi terakhir (tombol galeri), terbaru dulu. */
   recent: string[];
   composing: boolean;
+  /** Foto sedang dijepret / diproses: layar "Cekrek!" menutup live view, tombol jepret terkunci. */
+  busy: boolean;
   /** Di tengah sesi banyak slot ("Foto 2 dari 3") atau sedang Ulang foto dari layar hasil (#353); null = siap. */
   shot: { n: number; of: number } | { retake: number } | null;
   onCancel: () => void;
@@ -71,12 +84,15 @@ export function Live({
   const ratioRef = useRef(camRatio);
 
   // Alur tablet: tombol di layar → Ngaca dulu (foto pertama sesi saja) → hitung mundur → jepret. Rana kamera tidak
-  // lewat sini (langsung jepret, diatur App). Frame > 1 slot: hitung mundur berikutnya jalan sendiri (mockup M08j).
-  const [phase, setPhase] = useState<{ kind: "mirror" | "count"; left: number } | null>(null);
+  // lewat sini (langsung jepret, diatur App). Frame > 1 slot: foto barusan tampil dulu (`saved`, pola PhotoPreview
+  // booth), lalu hitung mundur berikutnya jalan sendiri kalau tamu memulai dari tablet (mockup M08j).
+  const [phase, setPhase] = useState<{ kind: "mirror" | "count" | "saved"; left: number } | null>(
+    null,
+  );
   const auto = useRef(false);
-  const slotKey = shot ? ("retake" in shot ? `r${shot.retake}` : `n${shot.n}`) : "none";
+  const slotKey = shot ? ("retake" in shot ? `r${shot.retake}` : `s${shot.n}`) : "none";
   const startFlow = () => {
-    if (phase || composing) return;
+    if (phase || composing || busy) return;
     auto.current = true;
     setPhase(
       !shot && flow.mirrorSec > 0
@@ -88,6 +104,8 @@ export function Live({
     if (!phase) return;
     if (phase.left <= 0) {
       if (phase.kind === "mirror") setPhase({ kind: "count", left: flow.countdownSec });
+      else if (phase.kind === "saved")
+        setPhase(auto.current ? { kind: "count", left: flow.countdownSec } : null);
       else {
         setPhase(null);
         onShoot();
@@ -98,20 +116,28 @@ export function Live({
     const id = setTimeout(() => setPhase((p) => p && { ...p, left: p.left - 1 }), 1000);
     return () => clearTimeout(id);
   }, [phase, flow.countdownSec, flow.sound, onShoot]);
-  // Foto masuk (dari tablet atau rana kamera yang mengambil alih): hitung mundur berjalan dihentikan, lalu slot
-  // berikutnya dimulai lagi otomatis kalau tamu memulai dari tablet.
-  // Hanya bergantung pada slotKey: objek `shot` baru tiap render akan membatalkan jeda 1,5 dtk (uji emulator 1 Des).
+  // Foto masuk ke slot berikutnya (dari tablet atau rana kamera): tampilkan foto barusan SAVED_SEC detik.
+  // Hanya bergantung pada slotKey: objek `shot` baru tiap render akan membatalkan jedanya (uji emulator 1 Des).
   const lastKey = useRef(slotKey);
-  const countRef = useRef(flow.countdownSec);
-  countRef.current = flow.countdownSec;
   useEffect(() => {
     if (lastKey.current === slotKey) return;
     lastKey.current = slotKey;
-    setPhase(null);
-    if (!auto.current || !slotKey.startsWith("n")) return;
-    const id = setTimeout(() => setPhase({ kind: "count", left: countRef.current }), 1500);
-    return () => clearTimeout(id);
+    setPhase(slotKey.startsWith("s") ? { kind: "saved", left: SAVED_SEC } : null);
   }, [slotKey]);
+  // Foto sedang diambil/diproses (termasuk rana kamera yang mengambil alih): hitung mundur & jeda berhenti. Dulu
+  // hitung mundur di slot terakhir tetap jalan setelah fotonya masuk, lalu menjepret foto ke-4 yang memotong layar
+  // hasil (laporan Rama 15 Des).
+  useEffect(() => {
+    if (busy) setPhase(null);
+  }, [busy]);
+  // Jepret dari layar yang lama (AF DSLR 3–5 dtk, 05-KAMERA K8): beri tahu tamu foto belum selesai.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!busy) return;
+    const id = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(id);
+  }, [busy]);
   const cancelFlow = () => {
     auto.current = false;
     setPhase(null);
@@ -162,6 +188,29 @@ export function Live({
       >
         <EventLayer event={event} look={look} size={{ W, H }} />
       </div>
+      {phase?.kind === "saved" && shot && "n" in shot && filled[slotIdx - 1] && (
+        // Foto barusan utuh di atas live view (pola PhotoPreview booth): tanda foto sudah masuk sebelum slot berikut.
+        // Di bawah penanda slot & Batal (z-10), di atas tombol lain: satu hal dalam satu waktu.
+        <div
+          data-testid="saved"
+          className="absolute inset-0 z-[5] animate-[fade_200ms_ease-out] bg-graphite"
+        >
+          <img
+            src={filled[slotIdx - 1]}
+            alt=""
+            className="absolute inset-0 size-full object-contain"
+          />
+          <div className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-surface pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-graphite shadow-over">
+            <span className="grid size-11 place-items-center rounded-full bg-sage text-sage-deep">
+              <Check size={22} strokeWidth={2.6} />
+            </span>
+            {t.savedOf(slotIdx, shot.of)}
+          </div>
+          <p className="absolute bottom-9 left-1/2 flex h-[72px] -translate-x-1/2 animate-[tick_300ms_ease-out] items-center rounded-full bg-cream px-9 text-[32px] font-semibold tracking-[-0.025em] whitespace-nowrap text-graphite shadow-soft">
+            {t.cheers[(slotIdx - 1) % t.cheers.length]}
+          </p>
+        </div>
+      )}
 
       {test && !shot && (
         <div
@@ -270,10 +319,32 @@ export function Live({
         </div>
       )}
 
-      {composing && (
-        <span className="absolute top-1/2 left-1/2 flex h-[60px] -translate-1/2 items-center rounded-full bg-surface px-7 text-[21px] font-semibold tracking-[-0.02em] text-graphite shadow-over">
-          {t.composing}
-        </span>
+      {busy && (
+        // Layar putih = tanda jepret seperti flash (pola Capturing booth); slot terakhir lanjut "Menyusun fotomu…".
+        <div
+          data-testid="snap"
+          className="absolute inset-0 z-20 grid animate-[fade_120ms_ease-out] place-items-center bg-surface text-graphite"
+        >
+          <span className="absolute top-[22px] left-1/2 grid size-[120px] -translate-x-1/2 place-items-center rounded-full bg-sage text-sage-deep">
+            {composing ? (
+              <Check size={60} strokeWidth={2.4} />
+            ) : (
+              <CameraIcon size={52} strokeWidth={2.2} />
+            )}
+          </span>
+          {composing ? (
+            <p className="text-[52px] font-semibold tracking-[-0.035em]">{t.composing}</p>
+          ) : (
+            <p className="animate-[tick_300ms_ease-out] text-[132px] leading-none font-semibold tracking-[-0.045em] portrait:text-[104px]">
+              {t.snap}
+            </p>
+          )}
+          {slow && !composing && (
+            <p className="absolute bottom-10 left-1/2 flex h-[60px] -translate-x-1/2 animate-[fade_200ms_ease-out] items-center rounded-full bg-press px-7 text-[21px] font-medium whitespace-nowrap text-graphite-2">
+              {t.slow}
+            </p>
+          )}
+        </div>
       )}
 
       {onFlip && !shot && !phase && !composing && (
@@ -290,7 +361,7 @@ export function Live({
         type="button"
         aria-label={t.shoot}
         onClick={startFlow}
-        disabled={composing || !!phase}
+        disabled={composing || busy || !!phase}
         className="absolute top-1/2 right-6 grid size-[92px] -translate-y-1/2 place-items-center rounded-full bg-surface shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-60"
       >
         <span className="size-[66px] rounded-full bg-graphite shadow-[inset_0_0_0_4px_var(--graphite),inset_0_0_0_7px_var(--surface)]" />

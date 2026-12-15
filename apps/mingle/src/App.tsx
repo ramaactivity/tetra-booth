@@ -97,6 +97,14 @@ export function App() {
   const [recent, setRecent] = useState<{ id: string; url: string }[]>([]);
   const [_count, setCount] = useState(0);
   const [composing, setComposing] = useState(false);
+  /**
+   * Foto yang sedang dijepret / diproses (jepret dari layar yang belum kembali + jepretan yang belum masuk slot).
+   * Selama > 0 live view menampilkan layar "Cekrek!" dan tombol jepret terkunci (audit 15 Des: tamu menekan lagi
+   * karena tidak ada tanda foto sedang diambil).
+   */
+  const [busy, setBusy] = useState(0);
+  /** Waktu layar hasil terakhir dibuka: jepretan yang datang sebelum itu milik sesi yang sudah lengkap. */
+  const resultAt = useRef(0);
   /** Timer acara (Backstage, #357) & setelan acara yang diubah crew di tablet ini. */
   const [run, setRunState] = useState<Run>({ state: "idle", pausedMs: 0, ticks: {} });
   const [ov, setOv] = useState<Overrides>({});
@@ -203,9 +211,15 @@ export function App() {
   }, []);
 
   const process = useCallback(
-    async (raw: Blob) => {
+    async (raw: Blob, at: number, release: () => void) => {
       let s = screenRef.current;
       if (s.name !== "live" && s.name !== "result") return;
+      // Rana ditekan dua kali / jepretan sisa di slot terakhir: foto itu tiba sebelum layar hasil terbuka, jadi
+      // bukan tamu berikutnya. Dulu foto ini memotong layar hasil dan membuka sesi baru (laporan Rama 15 Des).
+      if (s.name === "result" && at < resultAt.current) {
+        console.warn("jepretan sisa sesi sebelumnya dibuang");
+        return;
+      }
       // Mode portrait: DSLR tegak biasanya menandai putaran lewat EXIF; foto yang tetap mendatar diputar di sini.
       // Kamera tablet sudah mengikuti arah layar (sama dengan live view-nya), jadi tidak diputar.
       const o = ovRef.current;
@@ -257,7 +271,10 @@ export function App() {
       const url = URL.createObjectURL(piece);
       const { draft: _d, retake: _r, ...base } = live;
       setScreen({ ...base, name: "result", session, url, shots, used, index });
+      resultAt.current = Date.now();
       setComposing(false);
+      // Layar "Cekrek!" selesai di sini, bukan setelah simpan ke disk (live view bisa dibuka lagi sebelum itu).
+      release();
       saving.current = saveSession(
         session,
         shots.map((x) => x.blob),
@@ -294,18 +311,32 @@ export function App() {
   );
   const shoot = useCallback(
     (photo: Blob) => {
+      const at = Date.now();
+      let held = true;
+      const release = () => {
+        if (held) setBusy((n) => n - 1);
+        held = false;
+      };
+      setBusy((n) => n + 1);
       queue.current = queue.current
-        .then(() => process(photo))
+        .then(() => process(photo, at, release))
         .catch((e: unknown) => {
           setComposing(false);
           console.error("jepretan gagal diproses", e);
-        });
+        })
+        .finally(release);
     },
     [process],
   );
   useEffect(() => (shooting ? camera.onShutter(shoot) : undefined), [camera, shooting, shoot]);
   /** Jepret dari tablet (akhir hitung mundur): satu fungsi stabil supaya timer hitung mundur tidak diulang. */
-  const capture = useCallback(() => void camera.capture().then(shoot), [camera, shoot]);
+  const capture = useCallback(() => {
+    setBusy((n) => n + 1);
+    void camera
+      .capture()
+      .then(shoot, (e: unknown) => console.error("jepret dari layar gagal", e))
+      .finally(() => setBusy((n) => n - 1));
+  }, [camera, shoot]);
 
   /** Selesai (tombol / waktu habis): sesi dilepas ke unggah & cetak, kembali ke live view. */
   const done = useCallback(() => {
@@ -392,6 +423,7 @@ export function App() {
           event={screen.event}
           recent={recent.map((x) => x.url)}
           composing={composing}
+          busy={busy > 0}
           shot={
             screen.retake
               ? { retake: screen.retake.index + 1 }
