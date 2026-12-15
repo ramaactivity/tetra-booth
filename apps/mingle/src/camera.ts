@@ -80,7 +80,7 @@ export function createSimulatedCamera(opts: { stageMs?: number } = {}): MingleCa
   return {
     async connect(onStage) {
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-      for (const s of ["cable", "mode", "permission"] as const) {
+      for (const s of ["cable", "permission", "mode"] as const) {
         onStage(s);
         await wait(opts.stageMs ?? 700);
       }

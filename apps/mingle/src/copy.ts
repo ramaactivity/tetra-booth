@@ -85,7 +85,6 @@ export const copy = {
     } as Record<string, string>,
   },
   camera: {
-    step: (n: number) => `Langkah ${n} dari 3`,
     /** Sumber foto per tablet (#363, mockup M20). */
     source: { dslr: "Kamera DSLR", tablet: "Kamera tablet" },
     tablet: {
@@ -106,8 +105,27 @@ export const copy = {
       title: "Colok kabel USB ke kamera dan tablet",
       why: "Pakai kabel data, bukan kabel cas. Nyalakan kamera setelah kabel terpasang.",
     },
-    /** Tablet Huawei (HarmonyOS 4.3, uji 30 Nov): Galeri membuka diri saat kamera dicolok dan memegang USB-nya. */
-    busy: "Kalau Galeri atau aplikasi lain terbuka sendiri saat kamera dicolok, tutup aplikasi itu dari daftar aplikasi terbaru.",
+    /**
+     * Bantuan bertahap setelah 20 dtk tertahan di satu tahap (audit 15 Des: dulu layar diam selamanya). Tablet Huawei
+     * (HarmonyOS 4.3, uji 30 Nov): Galeri membuka diri saat kamera dicolok dan memegang USB-nya.
+     */
+    stuck: {
+      title: "Masih menunggu?",
+      cable: [
+        "Pakai kabel data. Kabel cas biasa tidak membawa data.",
+        "Colok langsung ke tablet, tanpa hub atau adaptor tambahan.",
+        "Matikan kamera 5 detik, lalu nyalakan lagi.",
+      ],
+      permission: [
+        "Jendela izin tidak muncul? Cabut kabel, tunggu 3 detik, colok lagi.",
+        "Kalau Galeri atau aplikasi lain terbuka sendiri, tutup dari daftar aplikasi terbaru.",
+      ],
+      mode: [
+        "Matikan kamera 5 detik, lalu nyalakan lagi.",
+        "Kalau Galeri atau aplikasi lain terbuka sendiri, tutup dari daftar aplikasi terbaru.",
+        "Cek lagi setelan di atas, lalu cabut dan colok kabelnya.",
+      ],
+    },
     permission: {
       title: "Izinkan akses USB",
       why: "Di jendela Android yang muncul, centang Selalu, lalu tekan OK.",
@@ -125,13 +143,13 @@ export const copy = {
       },
       canon: {
         label: "Canon",
-        title: "Matikan Wi-Fi kamera",
+        title: "Setel kamera Canon",
         paths: [
           ["MENU", "Wi-Fi/NFC", "Nonaktif"],
           ["MENU", "Mati otomatis", "Nonaktif"],
           ["Lensa", "MF", "Fokus ±1,5–2 m"],
         ],
-        why: "Wi-Fi yang menyala membuat kabel USB tidak terbaca. Fokus manual: AF lewat tablet lambat (3–5 detik). Masih menunggu? Matikan lalu nyalakan kamera.",
+        why: "Wi-Fi yang menyala membuat kabel USB tidak terbaca. Fokus manual karena AF lewat tablet lambat (3–5 detik).",
       },
       lumix: {
         label: "Lumix",
@@ -152,7 +170,7 @@ export const copy = {
         why: "Matikan Bluetooth kamera kalau koneksi USB putus-putus.",
       },
     },
-    checks: { cable: "Kabel tersambung", mode: "Mode kamera", permission: "Izinkan akses USB" },
+    checks: { cable: "Kabel tersambung", permission: "Izinkan akses USB", mode: "Mode kamera" },
     done: "Selesai",
     waiting: "Menunggu",
     tested: "Teruji Tetra",
@@ -160,7 +178,6 @@ export const copy = {
     detecting: "Mencari kamera…",
     battery: "Live view menguras baterai kamera. Siapkan baterai cadangan.",
     back: "Kembali",
-    wait: "Menunggu kamera",
     auto: "Live view terbuka sendiri begitu kamera siap.",
   },
   live: {

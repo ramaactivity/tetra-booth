@@ -3,7 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
-  BatteryLow,
+  Battery,
   Camera as CameraIcon,
   Check,
   ChevronRight,
@@ -14,10 +14,14 @@ import {
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import type { CameraBrand, CameraInfo, CameraSource, CameraStage, MingleCamera } from "../camera";
 import { copy } from "../copy";
-import { Btn, TopBar } from "../ui";
+import { Ask, Btn, TopBar } from "../ui";
 
 const t = copy.camera;
-const STAGES: CameraStage[] = ["cable", "mode", "permission"];
+/** Urutan asli plugin Android: kabel → izin USB → mode kamera (mode hanya muncul kalau kamera gagal dibuka). Dulu
+ * layar menampilkan mode sebelum izin, jadi "Mode kamera: Selesai" dicentang palsu lalu progres mundur. */
+const STAGES: CameraStage[] = ["cable", "permission", "mode"];
+/** Lama tertahan di satu tahap sebelum bantuan "Masih menunggu?" muncul. */
+const STUCK_MS = 20_000;
 const BRANDS = Object.keys(t.brands) as CameraBrand[];
 
 /** M03: pandu crew menyambungkan kamera per merek; live view terbuka sendiri begitu kamera siap. */
@@ -40,6 +44,14 @@ export function Camera({
   const [brand, setBrand] = useState<CameraBrand>("sony");
   const [stage, setStage] = useState<CameraStage>("cable");
   const [info, setInfo] = useState<CameraInfo | null>(null);
+  const [stuck, setStuck] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: stage sengaja jadi pemicu — hitungan 20 dtk mulai ulang tiap tahap berganti.
+  useEffect(() => {
+    setStuck(false);
+    if (info || source !== "dslr") return;
+    const id = setTimeout(() => setStuck(true), STUCK_MS);
+    return () => clearTimeout(id);
+  }, [stage, info, source]);
 
   useEffect(() => {
     // Kamera tablet tidak lewat langkah kabel/USB: dipilih & dipakai di TabletPick.
@@ -86,8 +98,7 @@ export function Camera({
     <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="camera">
       <TopBar step={2} device={device} />
       <div className="absolute top-[122px] left-12 w-[700px]">
-        <p className="text-base font-semibold text-graphite-2">{t.step(Math.min(idx + 1, 3))}</p>
-        <h1 className="mt-2.5 text-[44px] leading-[1.04] font-semibold tracking-[-0.042em] text-balance">
+        <h1 className="text-[44px] leading-[1.04] font-semibold tracking-[-0.042em] text-balance">
           {head.title}
         </h1>
         {stage === "mode" &&
@@ -110,11 +121,14 @@ export function Camera({
           ))}
         <p className="mt-[26px] flex max-w-[560px] gap-3 text-[17px] leading-[1.45] font-medium text-graphite-2">
           <Info size={22} className="mt-px shrink-0 text-graphite" />
-          <span>
-            {head.why}
-            {stage === "mode" && ` ${t.busy}`}
-          </span>
+          <span>{head.why}</span>
         </p>
+        {stuck && (
+          <div data-testid="camera-stuck" className="mt-6 animate-[fade_300ms_ease-out]">
+            <b className="text-lg font-semibold tracking-[-0.015em]">{t.stuck.title}</b>
+            <Ask items={t.stuck[stage]} small />
+          </div>
+        )}
       </div>
       <div className="absolute top-28 right-10 w-[476px] rounded-[40px] bg-surface px-6 pt-[22px] pb-6 shadow-soft">
         <SourceSwitch tablet={false} onSource={onSource} />
@@ -173,18 +187,14 @@ export function Camera({
             </div>
           ))}
         </div>
-        <div className="mt-[18px] flex h-[68px] w-full items-center justify-center gap-3.5 rounded-full text-[19px] font-semibold text-graphite-2 shadow-[inset_0_0_0_2px_var(--hairline)]">
-          <Spin size={26} />
-          {t.wait}
-        </div>
-        <p className="mt-3 text-center text-sm font-medium text-graphite-2">{t.auto}</p>
+        <p className="mt-4 text-center text-sm font-medium text-graphite-2">{t.auto}</p>
       </div>
       <div className="absolute bottom-8 left-10 flex items-center gap-[22px]">
         <Btn icon={<ArrowLeft size={21} />} onClick={onBack}>
           {t.back}
         </Btn>
         <p className="flex items-center gap-[9px] text-[15px] font-medium text-graphite-2">
-          <BatteryLow size={19} />
+          <Battery size={19} />
           {t.battery}
         </p>
       </div>
