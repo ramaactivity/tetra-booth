@@ -1,6 +1,6 @@
 import { files } from "@tetra/platform-capacitor";
 import { QrCode } from "@tetra/ui";
-import { ArrowLeft, Copy, Printer, QrCode as QrIcon, X } from "lucide-react";
+import { ArrowLeft, Images, Printer, QrCode as QrIcon, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
 import { copy } from "../copy";
@@ -15,7 +15,7 @@ import {
   type SessionManifest,
 } from "../sessions";
 import { Tri, usePortrait } from "../ui";
-import { GUEST_BASE, Result } from "./Result";
+import { GUEST_BASE, Queued, Result } from "./Result";
 
 const t = copy.gallery;
 type Shot = { m: SessionManifest; print: PrintState };
@@ -41,6 +41,9 @@ export function Pic({ path, className = "" }: { path: string; className?: string
   }, [path]);
   return url ? <img src={url} alt="" draggable={false} className={className} /> : null;
 }
+
+/** Galeri ditinggal terbuka: kembali sendiri ke kamera, sama dengan Selesai otomatis layar hasil (60 dtk). */
+const IDLE_MS = 60_000;
 
 const WIB = { timeZone: "Asia/Jakarta" } as const;
 const clock = (iso: string) =>
@@ -73,6 +76,20 @@ export function Gallery({
   const [qr, setQr] = useState(false);
   const [hour, setHour] = useState<string | null>(null);
   const grid = useRef<HTMLDivElement>(null);
+  const back = useRef(onBack);
+  back.current = onBack;
+  useEffect(() => {
+    let id = setTimeout(() => back.current(), IDLE_MS);
+    const touch = () => {
+      clearTimeout(id);
+      id = setTimeout(() => back.current(), IDLE_MS);
+    };
+    window.addEventListener("pointerdown", touch);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener("pointerdown", touch);
+    };
+  }, []);
 
   // Dibaca ulang tiap 5 dtk: sesi baru dan hasil cetak datang dari belakang layar.
   const load = useCallback(async () => {
@@ -205,7 +222,7 @@ export function Gallery({
                 <span className="flex items-center justify-between px-2 pt-2.5 pb-1">
                   <b className="text-2xl font-semibold">{clock(s.m.createdAt)}</b>
                   <span className="flex items-center gap-2 text-lg font-medium text-graphite-2">
-                    <Copy size={19} />
+                    <Images size={19} />
                     {t.photos(s.m.shots)}
                   </span>
                 </span>
@@ -236,6 +253,10 @@ export function Gallery({
   );
 }
 
+/** Sama dengan tombol Cetak layar hasil (#385): bergaris tepi, bukan blok abu yang tampak mati. */
+const reprintCls =
+  "flex h-[72px] items-center gap-3 rounded-full bg-surface px-8 text-[21px] font-semibold shadow-[inset_0_0_0_2px_var(--hairline)] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-50";
+
 /** Detail sesi = layar hasil M13 tanpa hitung mundur & Ulang; panel kanan = QR sesi + Cetak lagi (#355). */
 function Detail({
   shot,
@@ -252,6 +273,19 @@ function Detail({
 }) {
   const [urls, setUrls] = useState<{ photos: string[]; piece: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Baru masuk antrean: tombol diganti tanda hijau sebentar supaya tidak ditekan berulang (tiap tekan = 1 lembar).
+  const [queued, setQueued] = useState(false);
+  useEffect(() => {
+    if (!queued) return;
+    const id = setTimeout(() => setQueued(false), 4000);
+    return () => clearTimeout(id);
+  }, [queued]);
+  const reprint = () => {
+    setBusy(true);
+    void onReprint()
+      .then(() => setQueued(true))
+      .finally(() => setBusy(false));
+  };
   const portrait = usePortrait();
   useEffect(() => {
     let live = true;
@@ -265,16 +299,17 @@ function Detail({
   }, [shot.m]);
 
   const p = shot.print;
+  // Belum pernah dicetak = tanpa keterangan (dulu "Ambil di meja cetak" padahal belum ada yang dicetak).
   const status =
-    p.kind === "done"
-      ? t.done(printJobs(shot.m).length)
-      : p.kind === "failed"
-        ? t.failedSub(p.error)
-        : p.kind === "sent"
-          ? t.sent
-          : p.kind === "waiting"
-            ? t.waiting
-            : t.pickup;
+    queued || p.kind === "none"
+      ? null
+      : p.kind === "done"
+        ? t.done(printJobs(shot.m).length)
+        : p.kind === "failed"
+          ? t.failedSub(p.error)
+          : p.kind === "sent"
+            ? t.sent
+            : t.waiting;
   if (!urls) return <section className="absolute inset-0 bg-canvas" />;
   return (
     <Result
@@ -283,6 +318,7 @@ function Detail({
       layout={event.layout}
       photos={urls.photos}
       start={0}
+      reveal
       panel={
         portrait ? (
           // M19: panel mendatar di bawah kotak foto — QR, keterangan + status cetak, Cetak lagi & kembali.
@@ -292,7 +328,7 @@ function Detail({
               <h1 className="text-[22px] leading-[1.25] font-semibold tracking-[-0.025em]">
                 {t.scanSession}
               </h1>
-              {print && (
+              {print && status && (
                 <p
                   className={`text-base font-medium ${p.kind === "failed" ? "text-blush-deep" : "text-graphite-2"}`}
                 >
@@ -301,21 +337,21 @@ function Detail({
               )}
             </div>
             <div className="grid flex-none gap-2.5">
-              {print && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setBusy(true);
-                    void onReprint().finally(() => setBusy(false));
-                  }}
-                  data-testid="gallery-reprint"
-                  className="flex h-[72px] items-center gap-3 rounded-full bg-canvas px-8 text-[21px] font-semibold transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-50"
-                >
-                  <Printer size={22} />
-                  {shot.m.print === "queued" ? t.reprint : t.print}
-                </button>
-              )}
+              {print &&
+                (queued ? (
+                  <Queued next={t.pickup} />
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={reprint}
+                    data-testid="gallery-reprint"
+                    className={reprintCls}
+                  >
+                    <Printer size={22} />
+                    {shot.m.print === "queued" ? t.reprint : t.print}
+                  </button>
+                ))}
               <button
                 type="button"
                 onClick={onBack}
@@ -345,24 +381,29 @@ function Detail({
             {print && (
               <>
                 <span className="mt-6 h-px w-full bg-hairline" />
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setBusy(true);
-                    void onReprint().finally(() => setBusy(false));
-                  }}
-                  data-testid="gallery-reprint"
-                  className="mt-6 flex h-[72px] items-center gap-3 rounded-full bg-canvas px-8 text-[21px] font-semibold transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-50"
-                >
-                  <Printer size={22} />
-                  {shot.m.print === "queued" ? t.reprint : t.print}
-                </button>
-                <p
-                  className={`mt-3 text-base font-medium ${p.kind === "failed" ? "text-blush-deep" : "text-graphite-2"}`}
-                >
-                  {status}
-                </p>
+                <div className="mt-6">
+                  {queued ? (
+                    <Queued next={t.pickup} />
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={reprint}
+                      data-testid="gallery-reprint"
+                      className={reprintCls}
+                    >
+                      <Printer size={22} />
+                      {shot.m.print === "queued" ? t.reprint : t.print}
+                    </button>
+                  )}
+                </div>
+                {status && (
+                  <p
+                    className={`mt-3 text-base font-medium ${p.kind === "failed" ? "text-blush-deep" : "text-graphite-2"}`}
+                  >
+                    {status}
+                  </p>
+                )}
               </>
             )}
           </div>

@@ -174,8 +174,10 @@ export function App() {
     })();
   }, []);
 
-  // Layar tetap menyala selama live view & hasil (02-DESIGN-NOTES aturan 7).
-  const shooting = screen.name === "live" || screen.name === "result";
+  // Layar tetap menyala & rana kamera didengar selama live view, hasil, dan galeri tamu (02-DESIGN-NOTES aturan 7).
+  // Galeri ikut sejak audit 15 Des: dulu rana di galeri tidak didengar, fotonya ditahan plugin lalu tiba-tiba masuk
+  // sebagai "Foto 1" saat kembali ke kamera.
+  const shooting = screen.name === "live" || screen.name === "result" || screen.name === "gallery";
   // Mode portrait (#353): layar acara (foto, hasil, galeri, Backstage) ikut orientasi acara; pasang tablet, pilih
   // acara, dan sambung kamera tetap mendatar.
   const portrait =
@@ -213,7 +215,7 @@ export function App() {
   const process = useCallback(
     async (raw: Blob, at: number, release: () => void) => {
       let s = screenRef.current;
-      if (s.name !== "live" && s.name !== "result") return;
+      if (s.name !== "live" && s.name !== "result" && s.name !== "gallery") return;
       // Rana ditekan dua kali / jepretan sisa di slot terakhir: foto itu tiba sebelum layar hasil terbuka, jadi
       // bukan tamu berikutnya. Dulu foto ini memotong layar hasil dan membuka sesi baru (laporan Rama 15 Des).
       if (s.name === "result" && at < resultAt.current) {
@@ -234,6 +236,8 @@ export function App() {
         finish(s.session, s.shots);
         s = { ...s, name: "live", draft: [] };
       }
+      // Rana ditekan saat tamu melihat galeri: kembali ke kamera, foto ini jadi foto pertama sesi baru.
+      if (s.name === "gallery") s = { ...s, name: "live" };
       const live = s;
       const slots = Math.max(1, live.event.layout.slots.length);
       let shots: Shot[];

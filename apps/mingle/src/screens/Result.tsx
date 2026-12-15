@@ -298,15 +298,13 @@ export function Result({
  * Cetak sudah ditekan. Cetakan baru dikirim setelah tamu menekan Selesai (ditahan supaya Ulang foto ikut tercetak),
  * jadi tamu diberi tahu langkah berikutnya dan tempat mengambilnya (audit 6 hukum 15 Des, Peak-End).
  */
-function Queued() {
+export function Queued({ next = t.printedNext }: { next?: string }) {
   return (
     <p className="flex items-center gap-3 rounded-[24px] bg-sage px-4 py-3 text-left">
       <Check size={21} strokeWidth={2.6} className="flex-none text-sage-deep" />
       <span className="grid gap-0.5">
         <b className="text-lg leading-tight font-semibold">{t.printed}</b>
-        <small className="text-[15px] leading-snug font-medium text-graphite-2">
-          {t.printedNext}
-        </small>
+        <small className="text-[15px] leading-snug font-medium text-graphite-2">{next}</small>
       </span>
     </p>
   );
