@@ -69,8 +69,15 @@ export const copy = {
     ok: "OK",
     busy: "…",
     back: "Kembali",
-    current: (name: string) => `Tersambung ke ${name}`,
+    /** Status asli dari pemantau meja cetak (dulu "Tersambung ke …" hanya karena pernah disimpan). */
+    current: (name: string, status: string) => `${name} · ${status}`,
+    saved: "Tersimpan",
     forget: "Lepas",
+    forgetAsk: "Lepas meja cetak?",
+    pickTitle: "Pilih laptop printer",
+    pickHint: "Ketuk laptop printer di kiri",
+    pickBody:
+      "Setelah dipilih, ketik Kode printer 4 angka di sini. Laptop tidak ada di daftar? Ketuk Ketik alamat.",
     errors: {
       badkey: "Kode printer salah. Lihat lagi di halaman Printer laptop printer.",
       unreachable:

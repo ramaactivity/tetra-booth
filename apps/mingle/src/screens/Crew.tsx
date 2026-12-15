@@ -276,6 +276,7 @@ export function Crew({
   onReprint,
   onRetryUpload,
   onGallery,
+  page0,
 }: {
   device: string;
   deviceToken: string;
@@ -313,9 +314,11 @@ export function Crew({
   onReprint: () => void;
   onRetryUpload: () => void;
   onGallery: () => void;
+  /** Halaman pembuka (kembali dari layar meja cetak = Meja cetak). */
+  page0?: "desk" | undefined;
 }) {
   const [open, setOpen] = useState(unlocked);
-  const [page, setPage] = useState<Page>(run.state === "finished" ? "rekap" : "ring");
+  const [page, setPage] = useState<Page>(page0 ?? (run.state === "finished" ? "rekap" : "ring"));
   // Rana kamera di Backstage = foto tes (tidak disimpan): pindah ke halaman Kamera dan tampilkan (Jakob: crew DSLR
   // mengetes dengan rana). Belum buka PIN = dibuang. App tidak memasukkannya ke sesi tamu.
   const [shutter, setShutter] = useState<string | null>(null);

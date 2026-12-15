@@ -57,7 +57,12 @@ type Screen =
   | { name: "boot" }
   | { name: "pair" }
   | { name: "events"; device: PairResponse }
-  | { name: "desk"; device: PairResponse }
+  | {
+      name: "desk";
+      device: PairResponse;
+      /** Dibuka dari Backstage: kembali ke Backstage (acara & kamera tetap), bukan ke Pilih acara. */
+      from?: { event: MingleEvent; info: CameraInfo };
+    }
   | { name: "camera"; device: PairResponse; event: MingleEvent }
   | {
       name: "live";
@@ -140,6 +145,8 @@ export function App() {
   const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
   const uploader = useRef<ReturnType<typeof startUploader> | null>(null);
   const [desk, setDesk] = useState<DeskState>({ target: null, check: null, pending: 0 });
+  /** Kembali dari layar meja cetak ke Backstage: buka halaman Meja cetak lagi (sekali pakai). */
+  const crewPage = useRef<"desk" | null>(null);
   const printer = useRef<ReturnType<typeof startDesk> | null>(null);
   const deviceName = "device" in screen ? screen.device.name : null;
   // Antrean unggah jalan sejak tablet terpasang, terpisah dari layar (MG4, TSD §4.2).
@@ -187,6 +194,9 @@ export function App() {
       screen.name === "crew") &&
     eff(screen.event).orientation === "portrait";
   useEffect(() => void setPortrait(portrait).catch(() => {}), [portrait]);
+  useEffect(() => {
+    if (screen.name === "crew") crewPage.current = null;
+  }, [screen.name]);
   useEffect(() => {
     if (!shooting) return;
     void KeepAwake.keepAwake().catch(() => {});
@@ -420,9 +430,16 @@ export function App() {
       {screen.name === "desk" && (
         <Desk
           device={screen.device.name}
+          desk={desk}
           onDone={() => {
             printer.current?.kick();
-            setScreen({ name: "events", device: screen.device });
+            const f = screen.from;
+            if (f) crewPage.current = "desk";
+            setScreen(
+              f
+                ? { name: "crew", device: screen.device, ...f }
+                : { name: "events", device: screen.device },
+            );
           }}
         />
       )}
@@ -557,7 +574,14 @@ export function App() {
             setScreen({ ...screen, name: "live" });
           }}
           onEvents={() => setScreen({ name: "events", device: screen.device })}
-          onDesk={() => setScreen({ name: "desk", device: screen.device })}
+          onDesk={() =>
+            setScreen({
+              name: "desk",
+              device: screen.device,
+              from: { event: screen.event, info: screen.info },
+            })
+          }
+          page0={crewPage.current ?? undefined}
           onReprint={() => printer.current?.kick()}
           onRetryUpload={() => uploader.current?.kick()}
           onGallery={() => setScreen({ ...screen, name: "gallery" })}
