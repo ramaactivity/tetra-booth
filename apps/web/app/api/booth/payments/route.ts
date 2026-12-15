@@ -1,9 +1,7 @@
-import { PaymentCreateRequest } from "@tetra/shared";
+import { PAYMENT_EXPIRES_MS, PaymentCreateRequest } from "@tetra/shared";
 import { apiError, authDevice, deviceEvents, parseBody } from "@/lib/booth";
 import { type PhotoboxSettings, paymentProvider, priceFor } from "@/lib/payments";
 import { createServiceClient } from "@/lib/supabase/service";
-
-const EXPIRES_MS = 5 * 60_000;
 
 /** Buat tagihan QRIS (TSD §8): harga dihitung dari pengaturan event, QR berlaku 5 menit. */
 export async function POST(req: Request) {
@@ -23,7 +21,7 @@ export async function POST(req: Request) {
   const provider = paymentProvider();
   if (!provider) return apiError("payment_unavailable", 503);
 
-  const expiresAt = new Date(Date.now() + EXPIRES_MS);
+  const expiresAt = new Date(Date.now() + PAYMENT_EXPIRES_MS);
   const { data: pay, error } = await db
     .from("payments")
     .insert({

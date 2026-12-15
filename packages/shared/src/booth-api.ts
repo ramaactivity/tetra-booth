@@ -382,6 +382,9 @@ export type PaymentCreateRequest = z.infer<typeof PaymentCreateRequest>;
 export const PaymentStatus = z.enum(["pending", "paid", "expired", "failed"]);
 export type PaymentStatus = z.infer<typeof PaymentStatus>;
 
+/** Masa berlaku QRIS (TSD §8). Satu sumber untuk server (expiresAt) dan hitung mundur booth (jam laptop bisa meleset). */
+export const PAYMENT_EXPIRES_MS = 5 * 60_000;
+
 export const PaymentCreateResponse = z.object({
   paymentId: z.uuid(),
   qrString: z.string().min(1),

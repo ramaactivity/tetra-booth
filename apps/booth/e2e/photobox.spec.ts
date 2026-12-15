@@ -157,7 +157,7 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     await w.waitForTimeout(1000);
 
     await w.getByRole("button", { name: /tap untuk mulai/i }).click();
-    // Cermin (v4 #352): tab ukuran → petak frame (tanpa nama, aria-label) → Pilih frame ini → konfirmasi.
+    // Cermin (v4 #352): tab ukuran → petak frame (tanpa nama, aria-label) → Lanjut bayar langsung ke QR (#392).
     await expect(w.getByRole("heading", { name: "Pilih frame" })).toBeVisible();
     await expect(w.getByTestId("layout-card")).toHaveCount(1);
     await w.getByRole("button", { name: "4R", exact: true }).click();
@@ -169,12 +169,10 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     // Cermin: live view kamera (simulasi) mengisi slot frame di panggung.
     await expect(w.getByTestId("live-stage")).toBeVisible({ timeout: 10_000 });
     await w.screenshot({ path: "test-results/photobox-A2-layout.png" });
-    await w.getByRole("button", { name: /Pilih frame ini/ }).click();
-    await expect(w.getByRole("dialog", { name: "Pakai frame ini?" })).toBeVisible();
-    await w.screenshot({ path: "test-results/photobox-A2b-confirm.png" });
-    await w.getByRole("button", { name: /Ya, lanjut bayar/ }).click();
+    await w.getByRole("button", { name: /Lanjut bayar/ }).click();
 
     await expect(w.getByTestId("payment-total")).toHaveText("Rp 35.000");
+    await expect(w.getByTestId("photobox-steps")).toBeVisible();
     await expect(w.getByText(/QR berlaku 0[45]:/)).toBeVisible();
     await w.waitForTimeout(400);
     await w.screenshot({ path: "test-results/photobox-A3-qris.png" });
@@ -193,6 +191,8 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
 
     // Layar hasil padu (#354) versi photobox: 1 lembar termasuk paket, tambahan dibayar QRIS.
     await expect(w.getByText("1 lembar termasuk paket")).toBeVisible({ timeout: 30_000 });
+    // Jam sesi dijeda di layar hasil (#392): pil "Sisa waktu" tidak menutupi judul QR.
+    await expect(w.getByTestId("time-left")).toHaveCount(0);
     await w.getByRole("button", { name: "Tambah" }).click();
     await expect(w.getByTestId("extra-total")).toContainText("Rp 10.000");
     // Semua isi A7b muat di kanvas 1080 px (tombol tidak terpotong di layar booth).
@@ -207,6 +207,11 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     await w.screenshot({ path: "test-results/photobox-A7b-print.png" });
     await w.getByRole("button", { name: /Bayar & cetak/ }).click();
     await expect(w.getByTestId("payment-total")).toHaveText("Rp 10.000");
+    // Tagihan tambahan: "batal" = cetak 1 lembar paket, tanpa garis langkah (#392).
+    await expect(w.getByRole("button", { name: "Cetak 1 lembar saja" })).toBeVisible();
+    await expect(w.getByTestId("photobox-steps")).toHaveCount(0);
+    await w.waitForTimeout(900);
+    await w.screenshot({ path: "test-results/photobox-A7c-extra-qris.png" });
     await expect(w.getByText(/2 lembar/)).toBeVisible({ timeout: 15_000 });
     await w.screenshot({ path: "test-results/photobox-A8-print.png" });
 
@@ -230,11 +235,12 @@ test("photobox: layout → QRIS → foto dengan timer → tambah lembar → QRIS
     await w.waitForTimeout(1000); // tombol mulai aktif setelah START_GUARD_MS
     await w.getByRole("button", { name: /tap untuk mulai/i }).click();
     await w.getByTestId("layout-card").first().click();
-    await w.getByRole("button", { name: /Pilih frame ini/ }).click();
-    await w.getByRole("button", { name: /Ya, lanjut bayar/ }).click();
+    await w.getByRole("button", { name: /Lanjut bayar/ }).click();
     await expect(
       w.getByRole("heading", { name: "Pembayaran belum bisa diproses, hubungi crew" }),
     ).toBeVisible();
+    await w.waitForTimeout(900);
+    await w.screenshot({ path: "test-results/photobox-A5-offline.png" });
     await w.getByRole("button", { name: "Batalkan" }).click();
     await expect(w.getByRole("heading", { name: "Pilih frame" })).toBeVisible();
   } finally {

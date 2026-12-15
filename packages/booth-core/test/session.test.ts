@@ -110,6 +110,12 @@ describe("sessionReducer", () => {
     expect(sessionReducer(retake, { type: "RETAKE", index: 0 }).phase).toBe("countdown");
   });
 
+  it("retake photobox: jam sesi yang dijeda di layar hasil diganti sisa waktunya (#392)", () => {
+    const review = run([start, ...shootAll]);
+    expect(sessionReducer(review, { type: "RETAKE", index: 0, deadline: 123 }).deadline).toBe(123);
+    expect(sessionReducer(review, { type: "RETAKE", index: 0 }).deadline).toBe(review.deadline);
+  });
+
   it("retake di luar batas index diabaikan", () => {
     const review = run([start, ...shootAll]);
     expect(sessionReducer(review, { type: "RETAKE", index: 5 })).toBe(review);

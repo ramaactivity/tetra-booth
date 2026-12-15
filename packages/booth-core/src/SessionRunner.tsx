@@ -60,7 +60,11 @@ const REVEAL_MS = 2500;
 /** Layar "Pembayaran berhasil" sebelum sesi foto mulai (A4a). */
 const PAID_SEC = 3;
 /** Fase yang dibatasi timer sesi photobox. */
-const TIMED = new Set(["countdown", "capture", "preview", "camera_error", "review", "reveal"]);
+// Layar hasil tidak dihitung (audit 15 Des, DECISIONS #392): sesi foto sudah selesai dan layar itu punya hitung mundur
+// sendiri; dulu pil "Sisa waktu" menutupi judul QR dan waktu habis memotong pilihan jumlah cetak.
+const TIMED = new Set(["countdown", "capture", "preview", "camera_error", "reveal"]);
+/** Sisa waktu sesi di bawah ini = "Ulang foto" disembunyikan (satu hitung mundur + jepret tidak sempat). */
+const RETAKE_MIN_MS = 8000;
 /** Mode demo: jeda "tamu" di layar yang butuh sentuhan (dipersingkat di mode cepat stress test). */
 const DEMO_TAP_MS = 1500;
 const FAST_TAP_MS = 150;
@@ -118,6 +122,12 @@ export function SessionRunner({
   const cfg = ev.settings;
   const [paidAmount, setPaidAmount] = useState(0);
   const [now, setNow] = useState(Date.now());
+  // Photobox: sisa waktu sesi saat masuk layar hasil (jam dijeda di sana, jalan lagi kalau tamu ulang foto).
+  const reviewLeft = useMemo(
+    () =>
+      s.phase === "review" && s.deadline !== null ? Math.max(0, s.deadline - Date.now()) : null,
+    [s.phase, s.deadline],
+  );
   const urls = useRef<string[]>([]);
   /** Percobaan sambung ulang kamera yang gagal, untuk layar A10. */
   const [reconnects, setReconnects] = useState(0);
@@ -701,6 +711,11 @@ export function SessionRunner({
               dispatch({ type: "PAID", paymentId });
             }}
             onCancel={send({ type: "PAYMENT_CANCEL" })}
+            // Ditinggal di layar QR habis / gagal: paket → layar awal untuk tamu berikutnya; tambahan → cetak 1 lembar.
+            onIdle={() => {
+              dispatch({ type: "PAYMENT_CANCEL" });
+              if (!extra) dispatch({ type: "BACK" });
+            }}
             stage={
               extra && s.strip ? (
                 <img
@@ -780,8 +795,14 @@ export function SessionRunner({
             stripUrl={stripView}
             qrUrl={`${guestBaseUrl}/s/${s.sessionId}`}
             retakesUsed={s.retakesUsed}
-            retakeMax={s.retakeMax}
-            onRetake={(index) => dispatch({ type: "RETAKE", index })}
+            retakeMax={reviewLeft !== null && reviewLeft < RETAKE_MIN_MS ? 0 : s.retakeMax}
+            onRetake={(index) =>
+              dispatch({
+                type: "RETAKE",
+                index,
+                ...(reviewLeft !== null && { deadline: Date.now() + reviewLeft }),
+              })
+            }
             filters={cfg.filters}
             filter={s.filter ?? "normal"}
             onFilter={(filter) => dispatch({ type: "FILTER_CHOSEN", filter })}

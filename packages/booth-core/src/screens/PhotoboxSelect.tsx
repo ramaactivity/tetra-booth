@@ -11,8 +11,6 @@ import { V4Button } from "../v4";
 import { LAYOUT_IDLE_MS, PhotoboxSteps } from "./LayoutSelect";
 
 const t = copy.photobox;
-/** Dialog konfirmasi ditinggal diam = tertutup (tidak pernah lanjut bayar sendiri). */
-const CONFIRM_IDLE_MS = 30_000;
 
 /** Kolom grid menurut bentuk potongan: strip sempit 7, tegak 6, landscape 4. */
 const colsFor = (l: LayoutSpec) => {
@@ -137,7 +135,8 @@ export function LiveStage({
 /**
  * Photobox: pilih ukuran → frame → konfirmasi (mockup v4 "Cermin", docs/design/booth-v4/photobox/pilih-desain-5,
  * DECISIONS #352). Panggung kiri = frame terpilih besar; kanan = tab ukuran + petak frame (tanpa nama, hingga 30 per
- * ukuran, digulir). "Pilih frame ini" membuka konfirmasi; baru "Ya, lanjut bayar" memulai pembayaran.
+ * ukuran, digulir). "Lanjut bayar" langsung membuka QR (audit 15 Des, DECISIONS #392: dialog konfirmasi dihapus — layar QR
+ * sudah jadi konfirmasi, belum ada uang berpindah dan ada Batalkan).
  */
 export function PhotoboxSelect({
   event,
@@ -158,19 +157,14 @@ export function PhotoboxSelect({
   const list = layouts.filter((l) => l.layout.paper === paper);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const chosen = list.find((l) => l.id === picked[paper ?? ""]) ?? list[0];
-  const [confirm, setConfirm] = useState(false);
 
   const back = useRef(onBack);
   back.current = onBack;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: tiap ketukan tamu (ukuran, frame, dialog) me-reset timer diam
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tiap ketukan tamu (ukuran, frame) me-reset timer diam
   useEffect(() => {
-    if (confirm) {
-      const id = setTimeout(() => setConfirm(false), CONFIRM_IDLE_MS);
-      return () => clearTimeout(id);
-    }
     const id = setTimeout(() => back.current(), LAYOUT_IDLE_MS);
     return () => clearTimeout(id);
-  }, [paper, picked, confirm]);
+  }, [paper, picked]);
 
   if (!chosen) return null;
   const prices = list.map((l) => l.price);
@@ -202,9 +196,10 @@ export function PhotoboxSelect({
             <h1 className="text-[56px] leading-[1.08] font-semibold tracking-[-0.025em]">
               {t.chooseTitle}
             </h1>
+            {/* Harga sama = cukup sekali di bawah (Miller); beda-beda = "mulai Rp…" membantu memilih. */}
             <p className="mt-2 text-[32px] text-graphite-2">
-              {t.frames(list.length)} ·{" "}
-              {same ? rupiahShort(prices[0] ?? 0) : t.from(rupiahShort(Math.min(...prices)))}
+              {t.frames(list.length)}
+              {!same && ` · ${t.from(rupiahShort(Math.min(...prices)))}`}
             </p>
           </div>
           {papers.length > 1 && (
@@ -253,50 +248,12 @@ export function PhotoboxSelect({
               {size} · {gets}
             </div>
           </div>
-          <V4Button className="h-24! px-10! text-[32px]!" onClick={() => setConfirm(true)}>
+          <V4Button className="h-24! px-10! text-[32px]!" onClick={() => onChoose(chosen.id)}>
             {t.choose}
             <ArrowRight size={32} strokeWidth={2} />
           </V4Button>
         </div>
       </section>
-
-      {confirm && (
-        <div
-          role="dialog"
-          aria-modal
-          aria-label={t.confirmTitle}
-          className="absolute inset-0 z-40 grid place-items-center bg-graphite/90"
-        >
-          <div className="flex w-[1000px] gap-12 rounded-[40px] bg-surface p-6 shadow-float">
-            <div className="grid h-[400px] w-[260px] shrink-0 place-items-center rounded-[30px] bg-sage p-6">
-              <Print
-                d={chosen}
-                src={preview[chosen.id]}
-                className="max-h-full max-w-full min-h-0"
-              />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col py-6 pr-4">
-              <h2 className="text-[56px] leading-[1.08] font-semibold tracking-[-0.025em]">
-                {t.confirmTitle}
-              </h2>
-              <p className="mt-4 text-[32px] leading-[1.4] text-graphite-2">
-                {size} · {gets}
-                <br />
-                {rupiah(chosen.price)}, {t.confirmPay}
-              </p>
-              <div className="mt-auto flex justify-end gap-5 pt-10">
-                <V4Button kind="secondary" onClick={() => setConfirm(false)}>
-                  {t.change}
-                </V4Button>
-                <V4Button onClick={() => onChoose(chosen.id)}>
-                  {t.confirmGo}
-                  <ArrowRight size={36} strokeWidth={2} />
-                </V4Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

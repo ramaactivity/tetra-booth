@@ -1,5 +1,5 @@
-import type { PaymentCreateResponse } from "@tetra/shared";
-import { Check, X } from "lucide-react";
+import { PAYMENT_EXPIRES_MS, type PaymentCreateResponse } from "@tetra/shared";
+import { Check, Printer, TimerOff, WifiOff, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 import { errText } from "../errors";
@@ -10,12 +10,17 @@ import { Tri, V4Button } from "../v4";
 import { PhotoboxSteps } from "./LayoutSelect";
 
 export const POLL_MS = 2000;
+/** Layar "QR habis" / "hubungi crew" ditinggal tamu → tutup sendiri (audit 15 Des: dulu menunggu selamanya). */
+export const PAY_IDLE_MS = 60_000;
+/** QR lewat masa berlaku tanpa status akhir (mis. internet putus) → dianggap habis setelah jeda ini. */
+const LATE_MS = 60_000;
 const t = copy.payment;
 
 type Line = { label: string; value: string };
 type State =
   | { s: "creating" }
-  | { s: "waiting"; bill: PaymentCreateResponse }
+  /** `until` = batas QR menurut jam booth (sejak tagihan diterima), bukan `expiresAt` server: jam laptop bisa meleset. */
+  | { s: "waiting"; bill: PaymentCreateResponse; until: number }
   | { s: "expired" }
   | { s: "error" };
 
@@ -28,6 +33,7 @@ export function Payment({
   lines,
   onPaid,
   onCancel,
+  onIdle = onCancel,
   stage,
 }: {
   request: { eventId: string; sessionId: string; layoutId: string; extraPrints?: number };
@@ -35,6 +41,8 @@ export function Payment({
   lines: Line[];
   onPaid: (paymentId: string, amount: number) => void;
   onCancel: () => void;
+  /** Layar habis/gagal ditinggal tamu (bawaan = onCancel). */
+  onIdle?: () => void;
   /** Yang dibayar, di panggung sage kiri: frame pilihan (paket) atau cetakan asli (lembar tambahan). */
   stage?: ReactNode;
 }) {
@@ -51,13 +59,17 @@ export function Payment({
   const req = useRef(request);
   const paid = useRef(onPaid);
   paid.current = onPaid;
+  const idle = useRef(onIdle);
+  idle.current = onIdle;
+  // Tagihan lembar tambahan: "batal" berarti cetak 1 lembar yang sudah dibayar, bukan membatalkan apa pun.
+  const extraBill = !!request.extraPrints;
 
   const create = useCallback(() => {
     setSt({ s: "creating" });
     p.payments.create(req.current).then(
       (bill) => {
         console.info(`[payment] ${bill.paymentId} dibuat Rp${bill.amount}`);
-        setSt({ s: "waiting", bill });
+        setSt({ s: "waiting", bill, until: Date.now() + PAYMENT_EXPIRES_MS });
       },
       (e: unknown) => {
         console.warn(`[payment] gagal membuat QRIS: ${errText(e)}`);
@@ -67,11 +79,19 @@ export function Payment({
   }, [p]);
   useEffect(create, [create]);
 
-  const bill = st.s === "waiting" ? st.bill : null;
+  const wait = st.s === "waiting" ? st : null;
+  const bill = wait?.bill ?? null;
+  const until = wait?.until ?? 0;
   useEffect(() => {
     if (!bill) return;
     let live = true;
-    const tick = setInterval(() => setNow(Date.now()), 1000);
+    const tick = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() > until + LATE_MS) {
+        console.warn(`[payment] ${bill.paymentId} lewat masa berlaku tanpa status akhir`);
+        setSt({ s: "expired" });
+      }
+    }, 1000);
     const poll = setInterval(() => {
       p.payments.status(bill.paymentId).then(
         (status) => {
@@ -89,9 +109,17 @@ export function Payment({
       clearInterval(tick);
       clearInterval(poll);
     };
-  }, [p, bill]);
+  }, [p, bill, until]);
 
-  const left = bill ? new Date(bill.expiresAt).getTime() - now : 0;
+  useEffect(() => {
+    if (st.s !== "expired" && st.s !== "error") return;
+    const id = setTimeout(() => idle.current(), PAY_IDLE_MS);
+    return () => clearTimeout(id);
+  }, [st.s]);
+
+  // `now` baru diperbarui tiap detik: batasi supaya tidak sempat tampil "05:01".
+  const left = bill ? Math.min(PAYMENT_EXPIRES_MS, until - now) : 0;
+  const Bye = extraBill ? Printer : X;
   const total = bill?.amount;
 
   if (st.s === "expired" || st.s === "error") {
@@ -99,8 +127,12 @@ export function Payment({
     return (
       <main className="grid h-full w-full place-items-center bg-canvas text-graphite">
         <div className="flex w-[1040px] flex-col items-center rounded-[40px] bg-surface px-20 py-20 text-center shadow-soft">
-          <span className="grid size-[120px] place-items-center rounded-full bg-blush-soft text-[56px] font-semibold text-blush-deep">
-            !
+          <span className="grid size-[120px] place-items-center rounded-full bg-blush-soft text-blush-deep">
+            {expired ? (
+              <TimerOff size={56} strokeWidth={2} />
+            ) : (
+              <WifiOff size={56} strokeWidth={2} />
+            )}
           </span>
           <h1 className="mt-10 text-[56px] leading-[1.08] font-semibold tracking-[-0.025em] text-balance">
             {expired ? t.expired : t.offline}
@@ -108,7 +140,7 @@ export function Payment({
           {expired && <p className="mt-4 text-[32px] text-graphite-2">{t.expiredBody}</p>}
           <div className="mt-14 flex gap-5">
             <V4Button kind="secondary" onClick={onCancel}>
-              {t.cancel}
+              {extraBill ? t.printOne : t.cancel}
             </V4Button>
             <V4Button onClick={create}>{expired ? t.retry : t.tryAgain}</V4Button>
           </div>
@@ -132,10 +164,17 @@ export function Payment({
             className={confirmCancel ? "bg-blush-soft! text-blush-deep! shadow-none!" : ""}
             onClick={() => (confirmCancel ? onCancel() : setConfirmCancel(true))}
           >
-            <X size={26} strokeWidth={2} />
-            {confirmCancel ? t.cancelSure : t.cancel}
+            <Bye size={26} strokeWidth={2} />
+            {extraBill
+              ? confirmCancel
+                ? t.printOneSure
+                : t.printOne
+              : confirmCancel
+                ? t.cancelSure
+                : t.cancel}
           </V4Button>
-          <PhotoboxSteps current={request.extraPrints ? 3 : 1} />
+          {/* Langkah hanya di jalur paket (pilih frame → bayar); tagihan tambahan di akhir sesi tidak "Langkah 4". */}
+          {!extraBill && <PhotoboxSteps current={1} />}
         </div>
 
         <h1 className="mt-10 text-[56px] leading-[1.08] font-semibold tracking-[-0.025em]">
@@ -215,7 +254,7 @@ export function Payment({
           <p
             className={`max-w-[560px] text-right text-[24px] leading-snug ${confirmCancel ? "text-blush-deep" : "text-graphite-2"}`}
           >
-            {confirmCancel ? t.cancelWarn : t.paidHelp}
+            {confirmCancel ? (extraBill ? t.printOneWarn : t.cancelWarn) : t.paidHelp}
           </p>
         </div>
       </section>

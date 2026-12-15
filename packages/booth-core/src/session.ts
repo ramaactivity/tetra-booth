@@ -106,7 +106,8 @@ export type SessionEvent =
   | { type: "CAPTURE_FAILED" }
   | { type: "CAMERA_READY" }
   | { type: "PREVIEW_DONE" }
-  | { type: "RETAKE"; index: number }
+  /** `deadline`: photobox — jam sesi yang dijeda di layar hasil jalan lagi dari sisanya (DECISIONS #392). */
+  | { type: "RETAKE"; index: number; deadline?: number }
   /** Layar hasil (#354, pola Mingle M13): selesai dari cek foto dengan jumlah cetak pilihan tamu (0 = tanpa cetak). */
   | { type: "CONTINUE"; prints: number }
   | { type: "COMPOSED"; strip: Strip }
@@ -281,6 +282,7 @@ export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
         retaking: true,
         retakesUsed: s.retakesUsed.with(e.index, (s.retakesUsed[e.index] ?? 0) + 1),
         held: false,
+        deadline: e.deadline ?? s.deadline,
       };
     case "CONTINUE":
       if (s.phase !== "review" || e.prints < 0) return s;
