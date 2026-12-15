@@ -81,7 +81,7 @@ function Stepper({
       </button>
       <span
         data-testid="print-count"
-        className="w-20 text-[84px] leading-none font-semibold tracking-[-0.035em] tabular-nums"
+        className="w-20 text-[84px] leading-none font-semibold tracking-[-0.035em]"
       >
         {value}
       </span>

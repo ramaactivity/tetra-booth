@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { renderEvent } from "./compose";
 import { copy } from "./copy";
+import { useCrewKeys } from "./crew/CrewEntry";
 import { errText } from "./errors";
 import type { BoothEvent } from "./event";
 import { ORIGINAL_LONG_SIDE, THUMB_LONG_SIDE } from "./finalize";
@@ -104,12 +105,14 @@ export function StageRunner({
 }: {
   event: BoothEvent;
   guestBaseUrl: string;
-  onCrew: () => void;
+  /** Sama dengan mode Event/Photobox: tombol Backstage + Ctrl+Shift+M; Ctrl+Shift+Q = tutup aplikasi lewat PIN. */
+  onCrew: (intent?: "exit") => void;
   /** Tarik bundle event terbaru dari cloud + muat ulang (desain cetak baru dari admin, 17 Okt). */
   onRefresh?: (() => Promise<void>) | undefined;
 }) {
   const p = usePlatform();
   const stage = p.stage;
+  useCrewKeys(onCrew);
   const [s, dispatch] = useReducer(stageReducer, null, () =>
     initialStage(loadGap(event.settings.stageGapSec)),
   );
@@ -852,7 +855,7 @@ export function StageRunner({
         </button>
         <button
           type="button"
-          onClick={onCrew}
+          onClick={() => onCrew()}
           className="pressable h-[52px] flex-none rounded-full border-2 border-hairline bg-surface px-[22px] text-lg font-bold"
         >
           {t.crew}

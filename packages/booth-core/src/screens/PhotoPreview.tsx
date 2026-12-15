@@ -26,7 +26,6 @@ export function PhotoPreview({
       <ShotProgress
         index={index}
         total={total}
-        taken
         className="absolute top-14 left-1/2 z-10 -translate-x-1/2"
       />
       {cheer && (

@@ -12,17 +12,15 @@ import { LIVE_WAIT_MS, liveMissed, waitsForLive } from "./LiveView";
 export function ShotProgress({
   index,
   total,
-  taken = false,
   className = "absolute top-[94px] left-[calc(50%+132px)]",
 }: {
   index: number;
   total: number;
-  /** Foto `index` sudah diambil (preview): segmennya terisi. */
-  taken?: boolean;
   /** Posisi; bawaan = kanan cincin hitung mundur. */
   className?: string;
 }) {
-  const current = taken ? index + 1 : index;
+  // Segmen gelap = foto yang disebut pill, juga saat jepret & sorakan (audit 15 Des: dulu "Foto 1 dari 3" + segmen 2).
+  const current = index;
   return (
     <Pill className={className}>
       {copy.countdown.progress(index + 1, total)}
@@ -63,7 +61,7 @@ function Ring({ left, total }: { left: number; total: number }) {
       </svg>
       <span
         key={left}
-        className="relative -mt-2.5 animate-[tick_300ms_ease-out] text-[148px] leading-none font-semibold tracking-[-0.05em] tabular-nums"
+        className="relative -mt-2.5 animate-[tick_300ms_ease-out] text-[148px] leading-none font-semibold tracking-[-0.05em]"
       >
         {left}
       </span>

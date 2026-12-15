@@ -419,7 +419,7 @@ function Ring({
   const len = 2 * Math.PI * r;
   return (
     <span
-      className={`relative grid place-items-center rounded-full font-semibold tabular-nums ${small ? "bg-sage text-xl" : "bg-surface text-[112px] leading-none tracking-[-0.04em] shadow-over"}`}
+      className={`relative grid place-items-center rounded-full font-semibold ${small ? "bg-sage text-xl" : "bg-surface text-[112px] leading-none tracking-[-0.04em] shadow-over"}`}
       style={{ width: size, height: size }}
     >
       <svg

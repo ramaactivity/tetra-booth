@@ -98,7 +98,7 @@ export const copy = {
     hint: "Kamera ada di atas layar. Hasil cetak nggak kebalik.",
     pause: "Tunggu dulu",
     paused: "Oke, kami tunggu",
-    pausedSub: "Siapin gaya berikutnya, lalu tekan Lanjut",
+    pausedSub: "Rapihin gayamu, lalu tekan Lanjut",
     resume: "Lanjut",
   },
   cancel: {
@@ -564,7 +564,8 @@ export const copy = {
     reset: "Kembalikan",
     done: "Selesai",
     noPhoto: "Jepret satu foto tes dulu untuk melihat hasilnya.",
-    crew: "Crew",
+    /** Sama dengan mode Event & Photobox (Rama 15 Des: crew di ketiga mode tetap familiar). */
+    crew: "Backstage",
     setupOpen: "Persiapan",
     keys: "⏎ rombongan baru · Spasi jeda/lanjut",
     next: "Berikutnya:",

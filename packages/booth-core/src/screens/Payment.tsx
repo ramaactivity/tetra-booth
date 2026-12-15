@@ -321,7 +321,7 @@ export function Paid({
                 className="stroke-sage-deep transition-[stroke-dashoffset] duration-1000 ease-linear"
               />
             </svg>
-            <span className="relative text-[120px] leading-none font-semibold tracking-[-0.05em] tabular-nums">
+            <span className="relative text-[120px] leading-none font-semibold tracking-[-0.05em]">
               {left}
             </span>
           </div>

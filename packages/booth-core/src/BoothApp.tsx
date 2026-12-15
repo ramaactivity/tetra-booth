@@ -222,7 +222,10 @@ export function BoothApp({
             key={event.id}
             event={event}
             guestBaseUrl={guestBaseUrl}
-            onCrew={() => setCrewOpen(true)}
+            onCrew={(intent) => {
+              setExitIntent(intent === "exit");
+              setCrewOpen(true);
+            }}
             onRefresh={async () => {
               await p.crew.syncEvents();
               await reload();

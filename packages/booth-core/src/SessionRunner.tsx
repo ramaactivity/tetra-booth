@@ -574,6 +574,8 @@ export function SessionRunner({
         !s.photobox &&
         (canCancel(s) || s.phase === "capture") &&
         s.phase !== "review" &&
+        // Saat jeda, dialog sudah punya "Batalkan sesi": jangan dua tombol batal di satu layar (Hick).
+        !s.paused &&
         !asking && <CancelButton disabled={s.phase === "capture"} onClick={askCancel} />}
       {asking && (
         <CancelConfirm

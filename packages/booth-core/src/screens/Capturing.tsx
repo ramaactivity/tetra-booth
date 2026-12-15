@@ -18,7 +18,7 @@ export function Capturing({ index, total }: { index: number; total: number }) {
       <div className="absolute top-[22px] left-1/2 grid size-[216px] -translate-x-1/2 place-items-center rounded-full bg-sage">
         <Check size={96} strokeWidth={2.25} className="text-sage-deep" />
       </div>
-      <ShotProgress index={index} total={total} taken />
+      <ShotProgress index={index} total={total} />
       <p className="animate-[tick_300ms_ease-out] text-[176px] leading-[0.94] font-semibold tracking-[-0.045em] portrait:text-[128px]">
         {copy.countdown.snap}
       </p>
