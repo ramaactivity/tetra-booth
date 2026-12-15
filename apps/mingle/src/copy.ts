@@ -172,6 +172,7 @@ export const copy = {
     testHint: "Foto tidak dihitung",
     endTest: "Selesai tes",
     cancel: "Batal",
+    discard: (n: number) => `Buang ${n} foto?`,
     lost: "Kamera terlepas. Colok lagi kabelnya.",
     desk: {
       ok: (left: number) => (left ? `Mengirim ${left} cetak` : "Cetak siap"),

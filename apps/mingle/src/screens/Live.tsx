@@ -118,12 +118,22 @@ export function Live({
   }, [phase, flow.countdownSec, flow.sound, onShoot]);
   // Foto masuk ke slot berikutnya (dari tablet atau rana kamera): tampilkan foto barusan SAVED_SEC detik.
   // Hanya bergantung pada slotKey: objek `shot` baru tiap render akan membatalkan jedanya (uji emulator 1 Des).
+  // Batal di tengah sesi membuang foto yang sudah jadi: ketukan pertama hanya bertanya ("Buang 2 foto?"), ketukan
+  // kedua dalam 3 dtk baru membuang (audit 6 hukum 15 Des: dulu sekali ketuk, foto hilang tanpa bisa kembali).
+  const [armed, setArmed] = useState(false);
   const lastKey = useRef(slotKey);
   useEffect(() => {
     if (lastKey.current === slotKey) return;
     lastKey.current = slotKey;
+    setArmed(false);
     setPhase(slotKey.startsWith("s") ? { kind: "saved", left: SAVED_SEC } : null);
   }, [slotKey]);
+  useEffect(() => {
+    if (!armed) return;
+    const id = setTimeout(() => setArmed(false), 3000);
+    return () => clearTimeout(id);
+  }, [armed]);
+  const kept = shot && "n" in shot ? shot.n - 1 : 0;
   // Foto sedang diambil/diproses (termasuk rana kamera yang mengambil alih): hitung mundur & jeda berhenti. Dulu
   // hitung mundur di slot terakhir tetap jalan setelah fotonya masuk, lalu menjepret foto ke-4 yang memotong layar
   // hasil (laporan Rama 15 Des).
@@ -262,18 +272,21 @@ export function Live({
       {(shot || phase) && (
         <button
           type="button"
+          data-testid="cancel"
           onClick={() => {
             cancelFlow();
+            if (kept > 0 && !armed) return setArmed(true);
+            setArmed(false);
             if (shot) onCancel();
           }}
-          className="absolute bottom-6 left-6 z-10 flex h-[60px] items-center gap-2.5 rounded-full bg-surface pr-[22px] pl-4 text-lg font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+          className={`absolute bottom-6 left-6 z-10 flex h-[60px] items-center gap-2.5 rounded-full pr-[22px] pl-4 text-lg font-semibold shadow-over transition-[transform,background-color] duration-150 ease-[var(--ease-soft)] active:scale-[0.97] ${armed ? "bg-blush-deep text-[#fcfcfa]" : "bg-surface text-graphite"}`}
         >
           <X size={22} />
-          {t.cancel}
+          {armed ? t.discard(kept) : t.cancel}
         </button>
       )}
 
-      {recent.length > 0 && !shot && (
+      {recent.length > 0 && !shot && !phase && (
         // Ketuk tumpukan foto = galeri seragam tamu & crew (#355).
         <button
           type="button"
@@ -315,7 +328,7 @@ export function Live({
       )}
       {phase?.kind === "count" && (
         <div className="absolute top-[22px] left-1/2 z-10 -translate-x-1/2" data-testid="countdown">
-          <Ring frac={phase.left / flow.countdownSec} size={120} label={String(phase.left)} />
+          <Ring frac={phase.left / flow.countdownSec} size={200} label={String(phase.left)} />
         </div>
       )}
 
@@ -357,10 +370,12 @@ export function Live({
           <SwitchCamera size={26} />
         </button>
       )}
+      {/* Selama Ngaca dulu / hitung mundur cukup satu ajakan ("Foto sekarang"), bukan tombol pudar kedua (Hick). */}
       <button
         type="button"
         aria-label={t.shoot}
         onClick={startFlow}
+        hidden={!!phase}
         disabled={composing || busy || !!phase}
         className="absolute top-1/2 right-6 grid size-[92px] -translate-y-1/2 place-items-center rounded-full bg-surface shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-60"
       >
@@ -404,7 +419,7 @@ function Ring({
   const len = 2 * Math.PI * r;
   return (
     <span
-      className={`relative grid place-items-center rounded-full font-semibold tabular-nums ${small ? "bg-sage text-xl" : "bg-surface text-[64px] shadow-over"}`}
+      className={`relative grid place-items-center rounded-full font-semibold tabular-nums ${small ? "bg-sage text-xl" : "bg-surface text-[112px] leading-none tracking-[-0.04em] shadow-over"}`}
       style={{ width: size, height: size }}
     >
       <svg
@@ -499,12 +514,13 @@ export function MiniMap({
         return (
           <span
             key={s.id}
-            className={`grid place-items-center rounded-[10px] bg-cover bg-center text-lg font-semibold text-[#fcfcfa] [text-shadow:0_1px_3px_rgb(0_0_0/0.45)] ${
+            // Slot sekarang putih penuh berangka gelap: satu-satunya yang beda, langsung tertangkap mata (Von Restorff).
+            className={`grid place-items-center rounded-[10px] bg-cover bg-center text-lg font-semibold ${
               url
                 ? "shadow-over outline-2 outline-[#fcfcfa]/90"
                 : i === idx
-                  ? "bg-[#fcfcfa]/25 outline-[3px] outline-[#fcfcfa]"
-                  : "bg-[#fcfcfa]/10 outline-2 outline-[#fcfcfa]/70"
+                  ? "bg-[#fcfcfa] text-graphite shadow-over"
+                  : "bg-[#fcfcfa]/10 text-[#fcfcfa] outline-2 outline-[#fcfcfa]/70 [text-shadow:0_1px_3px_rgb(0_0_0/0.45)]"
             }`}
             style={{ width: W, height: h, ...(url && { backgroundImage: `url(${url})` }) }}
           >
