@@ -707,12 +707,6 @@ export function Crew({
           <div className="grid content-start gap-4">
             <Group title={b.groups.guests}>
               <Item
-                icon={<SlidersHorizontal size={22} />}
-                title={b.setGuests}
-                sub={b.setGuestsSub(settings.resultSec, settings.retakeMax)}
-                onClick={() => setPage("acara")}
-              />
-              <Item
                 icon={<Printer size={22} />}
                 title={t.printPkg.title}
                 sub={settings.print ? t.printPkg.on : t.printPkg.off}
@@ -784,9 +778,9 @@ export function Crew({
             )}
           </button>
         ))}
-        <InfoBox model={info.model} sessions={shots.length} photos={photos} device={device} />
+        <InfoBox device={device} />
       </nav>
-      <PortraitHead event={event} model={info.model} />
+      <PortraitHead event={event} />
 
       <div className="absolute top-6 right-6 bottom-[112px] left-[280px] flex flex-col gap-4 portrait:top-[192px] portrait:right-5 portrait:left-5 portrait:overflow-y-auto portrait:px-1 portrait:pb-2">
         {main}
@@ -1140,7 +1134,7 @@ function LookPage({
 }
 
 /** Kepala Backstage tegak (M19g): judul + acara kiri, kamera & baterai sebagai chip kecil di kanan. */
-function PortraitHead({ event, model }: { event: MingleEvent; model: string }) {
+function PortraitHead({ event }: { event: MingleEvent }) {
   const battery = useBattery();
   const chip =
     "flex h-10 items-center gap-2 rounded-full bg-surface px-3.5 text-[15px] font-semibold text-graphite-2 shadow-soft";
@@ -1151,10 +1145,6 @@ function PortraitHead({ event, model }: { event: MingleEvent; model: string }) {
         <small className="block truncate text-base font-medium text-graphite-2">
           {event.name} · {event.date}
         </small>
-      </span>
-      <span className={chip}>
-        <CameraIcon size={17} className="text-sage-deep" />
-        <span className="max-w-[160px] truncate">{model}</span>
       </span>
       {battery !== null && (
         <span className={chip}>
@@ -1169,26 +1159,15 @@ function PortraitHead({ event, model }: { event: MingleEvent; model: string }) {
   );
 }
 
-/** Kotak info di bawah menu (masukan Rama 1 Des): kamera, baterai, jumlah foto — dipindah dari layar foto. */
-function InfoBox({
-  model,
-  sessions,
-  photos,
-  device,
-}: {
-  model: string;
-  sessions: number;
-  photos: number;
-  device: string;
-}) {
+/**
+ * Kotak info di bawah menu (masukan Rama 1 Des): baterai & nama tablet. Kamera dan jumlah foto tidak diulang di sini,
+ * sudah ada di Ringkasan (audit 6 hukum 15 Des, Miller).
+ */
+function InfoBox({ device }: { device: string }) {
   const battery = useBattery();
   const row = "flex items-center gap-2.5 text-[15px] font-medium text-graphite";
   return (
     <div className="mt-auto grid gap-2.5 rounded-[22px] bg-canvas px-4 py-3.5 portrait:hidden">
-      <span className={row}>
-        <CameraIcon size={17} className="flex-none text-sage-deep" />
-        <span className="truncate">{model}</span>
-      </span>
       {battery !== null && (
         <span className={row}>
           <BatteryMedium
@@ -1198,10 +1177,6 @@ function InfoBox({
           {b.info.battery(battery)}
         </span>
       )}
-      <span className={row}>
-        <Images size={17} className="flex-none text-sage-deep" />
-        {b.info.photos(sessions, photos)}
-      </span>
       <span className="flex items-center gap-2 border-t border-hairline pt-2.5 text-sm font-medium text-graphite-2">
         <Tablet size={15} className="flex-none" />
         <span className="truncate">{device}</span>
@@ -1252,7 +1227,7 @@ function Flow({ run }: { run: Run }) {
         return (
           <li
             key={label}
-            className={`flex h-16 items-center gap-3 rounded-[22px] px-[18px] text-lg font-semibold ${now ? "bg-sage" : "bg-surface shadow-soft"}`}
+            className={`flex h-16 items-center gap-3 rounded-[22px] px-[18px] text-lg font-semibold ${now ? "bg-sage" : done ? "" : "text-graphite-2"}`}
           >
             <span
               className={`grid size-8 flex-none place-items-center rounded-full text-[15px] ${done ? "bg-sage text-sage-deep" : now ? "bg-surface" : "bg-canvas text-graphite-2"}`}

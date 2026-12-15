@@ -352,9 +352,6 @@ export const copy = {
     deskOk: (n: number) => (n ? `Tersambung · ${n} antre` : "Tersambung"),
     failedOne: (code: string, at: string) => `Cetakan ${code} gagal · ${at}`,
     failedHint: "Cek kertas & printer, lalu cetak lagi",
-    setGuests: "Setelan tamu",
-    setGuestsSub: (sec: number, retake: number) =>
-      `Layar hasil ${sec} dtk · ulang ${retake}× per foto`,
     gallerySub: (n: number) => `${n} sesi · cari foto, QR, cetak lagi`,
     run: {
       title: "Timer acara",
@@ -431,7 +428,6 @@ export const copy = {
     battery: "Baterai tablet",
     info: {
       battery: (n: number) => `Baterai tablet ${n}%`,
-      photos: (s: number, p: number) => `${s} sesi · ${p} foto`,
     },
     switchSub: "Pilih acara lain di tablet ini",
     rk: {
