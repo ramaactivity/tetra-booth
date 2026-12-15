@@ -263,7 +263,10 @@ export function App() {
         ? { ...r.session, retakes: r.session.retakes + 1 }
         : newManifest(live.event.id, pickupCode, {
             // Cetak otomatis (setelan acara): antre ke meja cetak setelah tamu selesai (`held`).
-            autoPrint: ovRef.current.autoPrint ?? live.event.settings.autoPrint,
+            // Paket tanpa cetak (soft file) tidak pernah dicetak otomatis, walau sakelarnya pernah dinyalakan.
+            autoPrint:
+              (ovRef.current.print ?? live.event.settings.print) &&
+              (ovRef.current.autoPrint ?? live.event.settings.autoPrint),
             paper: printPaper(live.event.layout.paper),
             shots: slots,
             test: testRef.current,

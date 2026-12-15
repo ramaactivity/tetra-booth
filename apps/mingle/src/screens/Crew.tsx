@@ -148,13 +148,15 @@ function Stepper({
 }) {
   const btn =
     "grid size-10 place-items-center rounded-full bg-surface shadow-soft active:scale-[0.95] disabled:opacity-40";
+  // Nilai dari dashboard bisa di luar kelipatan (Ngaca 2 dtk, langkah 5): ketukan berikutnya kembali ke kelipatan.
+  const snap = (v: number) => Math.round(v / step) * step;
   return (
     <span className="inline-flex h-12 flex-none items-center gap-1 rounded-full bg-canvas px-1">
       <button
         type="button"
         aria-label={b.less}
         disabled={value <= min}
-        onClick={() => onChange(Math.max(min, value - step))}
+        onClick={() => onChange(Math.max(min, snap(value - step)))}
         className={btn}
       >
         <Minus size={18} />
@@ -164,7 +166,7 @@ function Stepper({
         type="button"
         aria-label={b.more}
         disabled={value >= max}
-        onClick={() => onChange(Math.min(max, value + step))}
+        onClick={() => onChange(Math.min(max, snap(value + step)))}
         className={btn}
       >
         <Plus size={18} />
@@ -344,6 +346,8 @@ export function Crew({
   const sheets = shots.reduce((n, s) => n + printJobs(s.m).length, 0);
   const deskName = desk.target?.name ?? null;
   const deskBad = !desk.target || !desk.check || desk.check === "badkey";
+  // Paket cetak menyala tapi meja cetak belum siap = masalah, walau belum pernah dipasang (audit 15 Des).
+  const deskWarn = deskBad && (!!desk.target || settings.print);
   const now = new Date().toISOString();
 
   if (!open)
@@ -363,12 +367,7 @@ export function Crew({
   const nav: [Page, string, ReactNode, boolean][] = [
     ["ring", b.nav.ring, <LayoutDashboard key="r" size={21} />, false],
     ["cam", b.nav.cam, <CameraIcon key="c" size={21} />, false],
-    [
-      "desk",
-      b.nav.desk,
-      <Printer key="d" size={21} />,
-      failed.length > 0 || (!!desk.target && deskBad),
-    ],
+    ["desk", b.nav.desk, <Printer key="d" size={21} />, failed.length > 0 || deskWarn],
     ["acara", b.nav.acara, <SlidersHorizontal key="a" size={21} />, false],
     ["look", b.nav.look, <Type key="l" size={21} />, false],
     ["tab", b.nav.tab, <Tablet key="t" size={21} />, false],
@@ -434,10 +433,10 @@ export function Crew({
           <Group title={b.groups.desk}>
             <Item
               icon={<Printer size={22} />}
-              warn={!!desk.target && deskBad}
+              warn={deskWarn}
               title={deskName ?? t.desk.none}
               sub={deskSub}
-              action={<Act onClick={onDesk}>{t.desk.change}</Act>}
+              action={<Act onClick={onDesk}>{desk.target ? t.desk.change : t.desk.connect}</Act>}
             />
           </Group>
           {failed.length > 0 && (
@@ -612,21 +611,23 @@ export function Crew({
                     </span>
                   }
                 />
-                <Item
-                  icon={<Printer size={22} />}
-                  title={b.set.autoPrint}
-                  sub={b.set.autoPrintSub}
-                  action={
-                    <span className="flex items-center gap-3">
-                      {dot("autoPrint")}
-                      <Toggle
-                        on={settings.autoPrint}
-                        label={b.set.autoPrint}
-                        onChange={(v) => set({ ...overrides, autoPrint: v })}
-                      />
-                    </span>
-                  }
-                />
+                {settings.print && (
+                  <Item
+                    icon={<Printer size={22} />}
+                    title={b.set.autoPrint}
+                    sub={b.set.autoPrintSub}
+                    action={
+                      <span className="flex items-center gap-3">
+                        {dot("autoPrint")}
+                        <Toggle
+                          on={settings.autoPrint}
+                          label={b.set.autoPrint}
+                          onChange={(v) => set({ ...overrides, autoPrint: v })}
+                        />
+                      </span>
+                    }
+                  />
+                )}
               </Group>
             </div>
           </div>
@@ -664,6 +665,18 @@ export function Crew({
                     </Act>
                   }
                 />
+              ) : deskWarn ? (
+                <Item
+                  icon={<Printer size={22} />}
+                  warn
+                  title={b.deskWarn}
+                  sub={b.deskWarnSub(deskSub)}
+                  action={
+                    <Act dark onClick={onDesk}>
+                      {desk.target ? t.desk.change : t.desk.connect}
+                    </Act>
+                  }
+                />
               ) : (
                 <Item icon={<CircleCheck size={22} />} title={b.allGood} sub={b.allGoodSub} />
               )}
@@ -677,7 +690,7 @@ export function Crew({
               />
               <Item
                 icon={<Printer size={22} />}
-                warn={!!desk.target && deskBad}
+                warn={deskWarn}
                 title={b.nav.desk}
                 sub={deskName ? `${deskName} · ${deskSub}` : deskSub}
                 onClick={() => setPage("desk")}
@@ -1399,6 +1412,7 @@ function CamPage({
             )}
           </Group>
           <p className="px-2 pt-2 text-[15px] leading-relaxed font-medium text-graphite-2">
+            {source === "dslr" && `${b.cam.mfTip} `}
             {b.cam.tip}
           </p>
         </div>
@@ -1478,7 +1492,8 @@ function Rekap({
     { k: "print", done: failed === 0 && queued === 0 },
     { k: "galeri", done: !!ticked("galeri") },
     { k: "paket", done: overMin === null || overMin <= 0 || !!ticked("paket") },
-  ];
+    // Tanpa paket di Ops durasinya tidak bisa dicek: tidak dihitung sebagai beres (audit 15 Des).
+  ].filter((x) => x.k !== "paket" || overMin !== null);
   const doneN = items.filter((x) => x.done).length;
   const share = typeof navigator.share === "function" && event.publicUrl;
   const doneTag = (
@@ -1551,7 +1566,7 @@ function Rekap({
               />
               <Item
                 icon={
-                  overMin && overMin > 0 && !ticked("paket") ? (
+                  overMin === null || (overMin > 0 && !ticked("paket")) ? (
                     <Timer size={22} />
                   ) : (
                     <Check size={22} />
@@ -1574,6 +1589,10 @@ function Rekap({
                     <Act dark onClick={() => tickNow("paket")}>
                       {b.rk.tick}
                     </Act>
+                  ) : overMin === null ? (
+                    <span className="inline-flex h-11 flex-none items-center rounded-full bg-canvas px-4 text-base font-semibold text-graphite-2">
+                      {b.rk.skip}
+                    </span>
                   ) : (
                     doneTag
                   )

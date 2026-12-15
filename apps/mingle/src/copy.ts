@@ -217,6 +217,7 @@ export const copy = {
       off: "Tidak terjangkau",
       badkey: "Kode printer salah",
       change: "Ubah",
+      connect: "Sambungkan",
     },
     upload: {
       done: "Semua foto sudah di galeri tamu",
@@ -342,7 +343,10 @@ export const copy = {
     flowNow: "Sekarang",
     flowNext: "Nanti",
     allGood: "Semua aman",
-    allGoodSub: "Tidak ada cetakan gagal",
+    allGoodSub: "Cetakan lancar, tidak ada yang gagal",
+    /** Paket cetak menyala tapi meja cetak belum siap: tamu yang menekan Cetak hanya antre. */
+    deskWarn: "Meja cetak belum siap",
+    deskWarnSub: (state: string) => `${state} · cetakan tamu antre sampai tersambung`,
     upload: "Unggah",
     retry: "Kirim ulang",
     deskOk: (n: number) => (n ? `Tersambung · ${n} antre` : "Tersambung"),
@@ -409,6 +413,9 @@ export const copy = {
       lastSub: (at: string, n: number) => `${at} · ${n} foto acara ini`,
       none: "Belum ada foto",
       tip: "Live view macet atau kamera tidak menjawab? Matikan kamera 5 detik, nyalakan lagi. Foto yang sudah masuk tetap aman.",
+      /** Uji 60D (05-KAMERA K8): AF lewat tablet 3–5 dtk, MF ±1,1 dtk. */
+      mfTip:
+        "Jepretan terasa lambat? Setel lensa ke MF dan fokuskan ke jarak tamu (±1,5–2 m). Autofokus lewat tablet butuh 3–5 detik.",
       rotate: "Putar gambar kamera",
       rotateSub: "Kamera tegak: kalau gambar terbalik, ketuk Putar sekali.",
       rotateBtn: "Putar",
@@ -431,6 +438,7 @@ export const copy = {
       title: "Serah terima",
       progress: (d: number, n: number) => `${d} dari ${n} beres`,
       done: "Beres",
+      skip: "Tidak dicek",
       tick: "Tandai beres",
       tickedAt: (at: string) => `Ditandai crew · ${at}`,
       upload: "Unggah ke galeri",
