@@ -508,6 +508,7 @@ export const copy = {
     scan: "Scan untuk simpan semua fotomu",
     printBtn: "Cetak",
     printed: "Masuk antrean cetak",
+    printedNext: "Tekan Selesai, lalu ambil di meja cetak",
     photo: "Foto",
     print: "Cetakan",
     printView: "Hasil cetak",

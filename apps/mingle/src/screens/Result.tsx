@@ -25,6 +25,7 @@ export function Result({
   used = [],
   retakeMax = 0,
   start,
+  reveal = false,
   seconds,
   print,
   onPrint,
@@ -41,6 +42,11 @@ export function Result({
   used?: number[];
   retakeMax?: number;
   start: number;
+  /**
+   * Buka di tampilan Cetakan (audit 6 hukum 15 Des, Peak-End): tamu pertama kali melihat hasil jadi berbingkai, sama
+   * dengan booth. Setelah Ulang foto, layar dibuka di foto yang diulang.
+   */
+  reveal?: boolean;
   /** Tanpa `seconds` = tanpa hitung mundur (detail galeri, #355). */
   seconds?: number;
   /** Paket dengan cetak (#353): off = soft file saja (tanpa tombol), queued = sudah ditekan / cetak otomatis. */
@@ -53,7 +59,9 @@ export function Result({
   panel?: ReactNode;
 }) {
   const portrait = usePortrait();
-  const [view, setView] = useState<"photo" | "print">("photo");
+  const [view, setView] = useState<"photo" | "print">(
+    reveal && photos.length > 1 ? "print" : "photo",
+  );
   const [i, setI] = useState(Math.min(start, photos.length - 1));
   const [left, setLeft] = useState(seconds ?? 0);
   useEffect(() => {
@@ -245,18 +253,13 @@ export function Result({
                   type="button"
                   onClick={onPrint}
                   data-testid="result-print-btn"
-                  className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-canvas text-lg font-semibold text-graphite transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+                  className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-surface text-lg font-semibold text-graphite shadow-[inset_0_0_0_2px_var(--hairline)] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
                 >
                   <Printer size={20} />
                   {t.printBtn}
                 </button>
               )}
-              {print === "queued" && (
-                <p className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-sage text-base font-semibold text-graphite">
-                  <Check size={20} strokeWidth={2.6} className="text-sage-deep" />
-                  {t.printed}
-                </p>
-              )}
+              {print === "queued" && <Queued />}
             </div>
             <DoneButton left={left} seconds={seconds} onDone={onDone} />
           </div>
@@ -271,17 +274,16 @@ export function Result({
                 type="button"
                 onClick={onPrint}
                 data-testid="result-print-btn"
-                className="mt-6 flex h-[72px] w-full items-center justify-center gap-3 rounded-full bg-canvas text-[21px] font-semibold text-graphite transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+                className="mt-6 flex h-[72px] w-full items-center justify-center gap-3 rounded-full bg-surface text-[21px] font-semibold text-graphite shadow-[inset_0_0_0_2px_var(--hairline)] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
               >
                 <Printer size={22} />
                 {t.printBtn}
               </button>
             )}
             {print === "queued" && (
-              <p className="mt-6 flex h-[72px] w-full items-center justify-center gap-2.5 rounded-full bg-sage text-lg font-semibold text-graphite">
-                <Check size={21} strokeWidth={2.6} className="text-sage-deep" />
-                {t.printed}
-              </p>
+              <div className="mt-6 w-full">
+                <Queued />
+              </div>
             )}
             <span className="flex-1" />
             <span className="mb-5 h-px w-full bg-hairline" />
@@ -289,6 +291,24 @@ export function Result({
           </div>
         ))}
     </section>
+  );
+}
+
+/**
+ * Cetak sudah ditekan. Cetakan baru dikirim setelah tamu menekan Selesai (ditahan supaya Ulang foto ikut tercetak),
+ * jadi tamu diberi tahu langkah berikutnya dan tempat mengambilnya (audit 6 hukum 15 Des, Peak-End).
+ */
+function Queued() {
+  return (
+    <p className="flex items-center gap-3 rounded-[24px] bg-sage px-4 py-3 text-left">
+      <Check size={21} strokeWidth={2.6} className="flex-none text-sage-deep" />
+      <span className="grid gap-0.5">
+        <b className="text-lg leading-tight font-semibold">{t.printed}</b>
+        <small className="text-[15px] leading-snug font-medium text-graphite-2">
+          {t.printedNext}
+        </small>
+      </span>
+    </p>
   );
 }
 

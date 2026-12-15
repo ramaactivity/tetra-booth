@@ -557,6 +557,7 @@ export function App() {
           used={screen.used}
           retakeMax={eff(screen.event).retakeMax}
           start={screen.index}
+          reveal={screen.session.retakes === 0 && screen.index === 0}
           seconds={eff(screen.event).resultSec}
           print={
             eff(screen.event).print
