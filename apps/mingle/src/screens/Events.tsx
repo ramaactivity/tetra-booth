@@ -18,6 +18,17 @@ type Dl =
 
 const day = (iso: string | undefined, opt: Intl.DateTimeFormatOptions) =>
   iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("id-ID", { timeZone: "UTC", ...opt }) : "";
+/** Tanggal hari ini WIB (YYYY-MM-DD), pembanding tanggal acara. */
+const todayWib = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+/** Hari ini / sudah lewat / akan datang: acara lewat dulu tampak sama persis dengan acara hari ini (audit 15 Des). */
+const when = (date: string | undefined) =>
+  !date ? "soon" : date === todayWib() ? "today" : date < todayWib() ? "past" : "soon";
+
+const detailDate = (date: string) => {
+  const d = day(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const w = when(date);
+  return w === "today" ? t.todayDate(d) : w === "past" ? t.pastDate(d) : d;
+};
 
 /** M02: pilih acara yang ditugaskan; frame diunduh ke tablet supaya acara jalan tanpa internet. */
 export function Events({
@@ -38,10 +49,9 @@ export function Events({
   const [offline, setOffline] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const running = useRef(false);
+  const [loading, setLoading] = useState(false);
 
-  const refresh = useCallback(async () => {
-    if (running.current) return;
-    running.current = true;
+  const load = useCallback(async () => {
     // Daftar terakhir dulu (offline), lalu yang terbaru dari server.
     let list: Ev[] = JSON.parse((await kv.get("events")) ?? "[]");
     try {
@@ -52,7 +62,7 @@ export function Events({
       setOffline(true);
     }
     // Hari ini & yang akan datang dulu (terdekat di atas), acara yang sudah lewat di bawah (terbaru dulu).
-    const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10); // WIB
+    const today = todayWib();
     const past = (e: Ev) => (e.date ?? "") < today;
     list.sort((a, b) =>
       past(a) !== past(b)
@@ -80,8 +90,20 @@ export function Events({
         setDl((d) => ({ ...d, [e.id]: { state: "failed" } }));
       }
     }
-    running.current = false;
   }, [device.token]);
+
+  const refresh = useCallback(async () => {
+    if (running.current) return;
+    running.current = true;
+    setLoading(true);
+    // Selalu dilepas walau ada error, supaya Muat ulang tidak macet sampai aplikasi ditutup.
+    try {
+      await load();
+    } finally {
+      running.current = false;
+      setLoading(false);
+    }
+  }, [load]);
 
   useEffect(() => {
     void refresh();
@@ -107,6 +129,7 @@ export function Events({
   }, [sel, ready]);
 
   const cur = events?.find((e) => e.id === sel);
+  const curDl = sel ? dl[sel]?.state : undefined;
   return (
     <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="events">
       <TopBar step={1} />
@@ -115,15 +138,20 @@ export function Events({
           <h1 className="text-[42px] leading-[1.04] font-semibold tracking-[-0.042em]">
             {t.title}
           </h1>
-          {events && (
+          {events && !(offline && events.length === 0) && (
             <span className="text-[15px] font-medium text-graphite-2">
               {t.count(events.length)}
             </span>
           )}
         </div>
         {events?.length === 0 && (
-          <p className="mt-6 rounded-[30px] bg-surface px-6 py-5 text-base leading-[1.45] font-medium text-graphite-2 shadow-soft">
-            {t.empty(device.name)}
+          // Tanpa internet & belum ada daftar tersimpan: masalahnya internet, bukan admin (dulu "Minta admin…").
+          <p
+            role="status"
+            className="mt-6 flex items-center gap-3 rounded-[30px] bg-surface px-6 py-5 text-base leading-[1.45] font-medium text-graphite-2 shadow-soft"
+          >
+            {offline && <WifiOff size={20} className="shrink-0 text-graphite" />}
+            {offline ? t.offline : t.empty(device.name)}
           </p>
         )}
         <div
@@ -134,6 +162,7 @@ export function Events({
           {events?.map((e) => {
             const s = dl[e.id] ?? { state: "missing" };
             const on = e.id === sel;
+            const w = when(e.date);
             return (
               <button
                 key={e.id}
@@ -141,7 +170,7 @@ export function Events({
                 role="option"
                 aria-selected={on}
                 onClick={() => setSel(e.id)}
-                className={`grid h-[114px] shrink-0 grid-cols-[72px_minmax(0,1fr)] items-center gap-[18px] rounded-[30px] pr-[22px] pl-[18px] text-left transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.98] ${on ? "bg-sage shadow-[inset_0_0_0_2.5px_var(--sage-deep)]" : "bg-surface shadow-soft"}`}
+                className={`grid h-[114px] shrink-0 grid-cols-[72px_minmax(0,1fr)] items-center gap-[18px] rounded-[30px] pr-[22px] pl-[18px] text-left transition-[transform,opacity] duration-150 ease-[var(--ease-soft)] active:scale-[0.98] ${on ? "bg-sage shadow-[inset_0_0_0_2.5px_var(--sage-deep)]" : "bg-surface shadow-soft"} ${w === "past" && !on ? "opacity-60" : ""}`}
               >
                 <span
                   className={`grid h-20 content-center justify-items-center rounded-[20px] leading-none ${on ? "bg-surface" : "bg-canvas"}`}
@@ -157,8 +186,17 @@ export function Events({
                   </small>
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[21px] font-semibold tracking-[-0.025em]">
-                    {e.name}
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="min-w-0 truncate text-[21px] font-semibold tracking-[-0.025em]">
+                      {e.name}
+                    </span>
+                    {w !== "soon" && (
+                      <span
+                        className={`flex h-7 flex-none items-center rounded-full px-3 text-[13px] font-semibold ${w === "today" ? "bg-graphite text-[#f6f7f3]" : "bg-press text-graphite-2"}`}
+                      >
+                        {w === "today" ? t.today : t.past}
+                      </span>
+                    )}
                   </span>
                   <span
                     className={`mt-0.5 block truncate text-[15px] font-medium ${on ? "text-[#4a5a51]" : "text-graphite-2"}`}
@@ -169,7 +207,7 @@ export function Events({
                         `${e.start.replace(":", ".")}${e.end ? `-${e.end.replace(":", ".")}` : ""}`,
                     ]
                       .filter(Boolean)
-                      .join(". ")}
+                      .join(" · ")}
                   </span>
                   <span className="mt-[9px] flex items-center gap-2 text-[15px] font-semibold">
                     {s.state === "ready" && (
@@ -207,13 +245,22 @@ export function Events({
         </div>
       </div>
       <div className="absolute bottom-8 left-10 flex items-center gap-[18px]">
-        <Btn icon={<RefreshCw size={21} />} onClick={() => void refresh()}>
+        <Btn
+          icon={<RefreshCw size={21} className={loading ? "animate-spin" : ""} />}
+          onClick={() => void refresh()}
+        >
           {t.reload}
         </Btn>
-        <p className="flex max-w-[300px] items-center gap-2 text-[15px] leading-[1.4] font-medium text-graphite-2">
-          <WifiOff size={18} className="shrink-0" />
-          {t.offlineNote}
-        </p>
+        {/* Daftar kosong: kartu daftar sudah menulis pesan offline, jangan dobel. */}
+        {offline && !!events?.length && (
+          <p
+            role="status"
+            className="flex max-w-[300px] items-center gap-2 text-[15px] leading-[1.4] font-semibold text-graphite"
+          >
+            <WifiOff size={18} className="shrink-0" />
+            {t.offlineSaved}
+          </p>
+        )}
       </div>
       <div className="absolute top-[88px] right-8 bottom-8 left-[632px] flex flex-col rounded-[44px] bg-sage px-8 pt-[30px] pb-6">
         {cur && (
@@ -223,16 +270,7 @@ export function Events({
                 {cur.name}
               </b>
               <small className="mt-1.5 block text-[15px] font-medium text-[#4a5a51]">
-                {cur.date
-                  ? t.detail(
-                      day(cur.date, {
-                        weekday: "long",
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      }),
-                    )
-                  : t.detailNoDate}
+                {cur.date ? t.detail(detailDate(cur.date)) : t.detailNoDate}
               </small>
             </div>
             <div className="grid min-h-0 flex-1 place-items-center py-4">
@@ -243,7 +281,9 @@ export function Events({
                   className="max-h-[400px] max-w-[500px] rounded-md bg-print shadow-float"
                 />
               ) : (
-                <span className="text-base font-medium text-[#4a5a51]">{t.previewWait}</span>
+                <span className="max-w-[360px] text-center text-base font-medium text-[#4a5a51]">
+                  {curDl === "missing" || curDl === "failed" ? t.previewMissing : t.previewWait}
+                </span>
               )}
             </div>
           </>
@@ -268,11 +308,6 @@ export function Events({
           </Btn>
         </div>
       </div>
-      {offline && (
-        <span className="sr-only" role="status">
-          {copy.pair.errors.offline}
-        </span>
-      )}
     </section>
   );
 }

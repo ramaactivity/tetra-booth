@@ -36,9 +36,16 @@ export const copy = {
     reload: "Muat ulang",
     use: "Pakai acara ini",
     detail: (date: string) => `${date}. Contoh hasil cetak acara ini`,
+    today: "Hari ini",
+    past: "Sudah lewat",
+    todayDate: (date: string) => `Hari ini, ${date}`,
+    pastDate: (date: string) => `${date} (sudah lewat)`,
     detailNoDate: "Contoh hasil cetak acara ini",
     previewWait: "Menyiapkan contoh cetak…",
-    offlineNote: "Acara yang sudah tersimpan tetap jalan tanpa internet.",
+    previewMissing: "Frame belum terunduh. Sambungkan internet, lalu Muat ulang.",
+    /** Hanya tampil saat server tidak terjangkau (dulu ikon Wi-Fi dicoret selalu tampil walau online). */
+    offline: "Tidak ada internet. Sambungkan Wi-Fi, lalu Muat ulang.",
+    offlineSaved: "Tidak ada internet. Daftar dari simpanan terakhir.",
     desk: (name: string | null) => (name ? `Meja cetak: ${name}` : "Pasang meja cetak"),
   },
   desk: {
