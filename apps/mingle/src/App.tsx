@@ -335,7 +335,19 @@ export function App() {
     },
     [process],
   );
-  useEffect(() => (shooting ? camera.onShutter(shoot) : undefined), [camera, shooting, shoot]);
+  // Rana kamera didengar di SEMUA layar selama kamera tersambung (audit 15 Des): plugin menahan jepretan saat tidak
+  // ada pendengar lalu menumpahkan semuanya sekaligus, jadi tes rana 3× di Backstage dulu menjadi satu sesi tamu
+  // penuh (terunggah, bahkan tercetak otomatis). Layar foto → sesi tamu; Backstage menampilkannya sendiri sebagai
+  // foto tes (Crew); layar lain (pilih acara, meja cetak, sambung kamera) → dibuang.
+  const route = useCallback(
+    (photo: Blob) => {
+      const n = screenRef.current.name;
+      if (n === "live" || n === "result" || n === "gallery") shoot(photo);
+      else if (n !== "crew") console.warn("jepretan rana di luar layar foto dibuang", n);
+    },
+    [shoot],
+  );
+  useEffect(() => camera.onShutter(route), [camera, route]);
   /** Jepret dari tablet (akhir hitung mundur): satu fungsi stabil supaya timer hitung mundur tidak diulang. */
   const capture = useCallback(() => {
     setBusy((n) => n + 1);

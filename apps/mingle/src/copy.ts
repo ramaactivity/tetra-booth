@@ -406,6 +406,8 @@ export const copy = {
       backLive: "Kembali ke live view",
       shooting: "Menjepret…",
       testNote: "Foto tes tidak disimpan dan tidak masuk galeri.",
+      shutterNote:
+        "Dari rana kamera. Foto tes tidak disimpan. Tutup Backstage untuk memotret tamu.",
       usb: "Kabel USB",
       last: "Jepretan terakhir",
       lastSub: (at: string, n: number) => `${at} · ${n} foto acara ini`,

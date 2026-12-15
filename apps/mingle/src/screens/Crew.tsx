@@ -316,6 +316,20 @@ export function Crew({
 }) {
   const [open, setOpen] = useState(unlocked);
   const [page, setPage] = useState<Page>(run.state === "finished" ? "rekap" : "ring");
+  // Rana kamera di Backstage = foto tes (tidak disimpan): pindah ke halaman Kamera dan tampilkan (Jakob: crew DSLR
+  // mengetes dengan rana). Belum buka PIN = dibuang. App tidak memasukkannya ke sesi tamu.
+  const [shutter, setShutter] = useState<string | null>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(
+    () =>
+      camera.onShutter((blob) => {
+        if (!openRef.current) return;
+        setShutter(URL.createObjectURL(blob));
+        setPage("cam");
+      }),
+    [camera],
+  );
   const [shots, setShots] = useState<Shot[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [, tick] = useState(0);
@@ -425,6 +439,8 @@ export function Crew({
           onRotate={(camRotate) => onOverrides({ ...overrides, camRotate })}
           source={source}
           onSource={onSource}
+          shutter={shutter}
+          onShutterSeen={() => setShutter(null)}
         />
       );
     if (page === "desk")
@@ -1257,6 +1273,8 @@ function CamPage({
   onRotate,
   source,
   onSource,
+  shutter,
+  onShutterSeen,
 }: {
   camera: MingleCamera;
   info: CameraInfo;
@@ -1267,11 +1285,21 @@ function CamPage({
   onRotate: (r: 90 | 270) => void;
   source: CameraSource;
   onSource: (s: CameraSource) => void;
+  /** Jepretan rana kamera selama Backstage terbuka (object URL), ditampilkan sebagai foto tes. */
+  shutter: string | null;
+  onShutterSeen: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const tall = usePortrait() && rotate !== 0;
   const [testUrl, setTestUrl] = useState<string | null>(null);
+  const [fromShutter, setFromShutter] = useState(false);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!shutter) return;
+    setTestUrl(shutter);
+    setFromShutter(true);
+    onShutterSeen();
+  }, [shutter, onShutterSeen]);
   useEffect(() => {
     const c = ref.current;
     const g = c?.getContext("2d");
@@ -1317,6 +1345,7 @@ function CamPage({
               dark
               onClick={() => {
                 if (busy) return;
+                setFromShutter(false);
                 if (testUrl) return setTestUrl(null);
                 setBusy(true);
                 void camera
@@ -1329,7 +1358,11 @@ function CamPage({
               <CameraIcon size={20} />
               {busy ? b.cam.shooting : testUrl ? b.cam.backLive : b.cam.test}
             </Act>
-            <span className="text-[15px] font-medium text-graphite-2">{b.cam.testNote}</span>
+            <span
+              className={`text-[15px] font-medium ${fromShutter && testUrl ? "text-graphite" : "text-graphite-2"}`}
+            >
+              {fromShutter && testUrl ? b.cam.shutterNote : b.cam.testNote}
+            </span>
           </div>
         </div>
         <div className="flex flex-col gap-2">
