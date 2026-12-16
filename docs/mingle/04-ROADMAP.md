@@ -65,7 +65,7 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 - [x] Peringatan crew di layar foto saat laptop printer hilang dengan cetakan menunggu / baterai tablet < 20%; antrean cetak & unggah tidak lagi membaca ulang semua sesi tiap 5 dtk. _(16 Des 2026)_
 - [x] Salinan soft file ke laptop printer: Gambar › Tetra Mingle › acara › nomor ambil (foto asli resolusi penuh, desain, cetakan), jalan setelah cetak. _(16 Des 2026: endpoint laptop diuji otomatis; butuh rilis booth + APK)_
 - [ ] Uji jalur asli sebelum Sabtu 19 Des: Pad 6 + 60D + laptop printer + DNP RX1HS — sesi cepat beruntun, cetak 3–4 lembar, cabut Wi-Fi, DNP dibuat error, folder salinan di laptop, baterai 1 jam.
-- [ ] Setelah Sabtu: jalankan `SessionRunner` booth-core penuh di tablet (apps/booth-mobile) supaya Mode Event tablet = booth desktop persis.
+- ~~Jalankan `SessionRunner` booth-core penuh di tablet~~ — dibatalkan 16 Des: Rama "gak harus persis sama 100%, beda device, tentu ada penyesuaian". Mode Event tablet cukup menyamai inti alur (− n +, Cetak & selesai, QR) dengan penyesuaian tablet. _(APK 0.1.16: keterangan QR panel tegak, laptop printer lama tidak ditanya tiap 5 dtk)_
 
 ## MG6 — Uji semua kamera Rama & acara percontohan
 - [ ] Jalankan matriks `05-KAMERA.md` untuk delapan kamera; ubah statusnya jadi "Teruji Tetra" satu per satu.
