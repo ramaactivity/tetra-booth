@@ -448,6 +448,10 @@ export function App() {
           device={screen.device}
           desk={desk.target?.name ?? null}
           onDesk={() => setScreen({ name: "desk", device: screen.device })}
+          onRepair={() =>
+            // Hanya kunci tablet yang dilupakan: sesi, foto, meja cetak, dan setelan acara tetap di tablet.
+            void kv.remove("device").then(() => setScreen({ name: "pair" }))
+          }
           onUse={async (e) => {
             await kv.set("activeEvent", e.id);
             const event = await loadMingleEvent(e.id);

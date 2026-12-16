@@ -1,8 +1,8 @@
 import { kv } from "@tetra/platform-capacitor";
 import type { BoothEventsResponse, PairResponse } from "@tetra/shared";
-import { ArrowRight, CircleCheck, Printer, RefreshCw, WifiOff } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Printer, RefreshCw, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "../api";
+import { ApiError, api } from "../api";
 import { downloadBundle, previewUrl, savedVersion } from "../bundle";
 import { copy } from "../copy";
 import { Btn, TopBar } from "../ui";
@@ -36,13 +36,17 @@ export function Events({
   desk,
   onDesk,
   onUse,
+  onRepair,
 }: {
   device: PairResponse;
   /** Nama meja cetak terpasang (MG5); null = belum. */
   desk: string | null;
   onDesk: () => void;
   onUse: (e: Ev) => void;
+  /** Tablet dihapus / dicabut di admin: sambungkan lagi dengan kode baru (foto di tablet tidak dihapus). */
+  onRepair: () => void;
 }) {
+  const [gone, setGone] = useState(false);
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [dl, setDl] = useState<Record<string, Dl>>({});
   const [sel, setSel] = useState<string | null>(null);
@@ -58,8 +62,11 @@ export function Events({
       list = (await api.events(device.token)).events;
       await kv.set("events", JSON.stringify(list));
       setOffline(false);
-    } catch {
-      setOffline(true);
+      setGone(false);
+    } catch (e) {
+      // Server menolak kunci tablet = tablet sudah dilepas di admin, bukan masalah internet (dulu tampil "offline").
+      if (e instanceof ApiError && e.code === "unauthorized") setGone(true);
+      else setOffline(true);
     }
     // Hari ini & yang akan datang dulu (terdekat di atas), acara yang sudah lewat di bawah (terbaru dulu).
     const today = todayWib();
@@ -138,13 +145,32 @@ export function Events({
           <h1 className="text-[42px] leading-[1.04] font-semibold tracking-[-0.042em]">
             {t.title}
           </h1>
-          {events && !(offline && events.length === 0) && (
+          {events && !gone && !(offline && events.length === 0) && (
             <span className="text-[15px] font-medium text-graphite-2">
               {t.count(events.length)}
             </span>
           )}
         </div>
-        {events?.length === 0 && (
+        {gone && (
+          <div
+            role="alert"
+            className="mt-6 grid gap-4 rounded-[30px] bg-blush-soft px-6 py-5 text-graphite"
+          >
+            <p className="flex items-start gap-3 text-base leading-[1.45] font-semibold">
+              <CircleAlert size={22} className="mt-0.5 shrink-0 text-blush-deep" />
+              <span>
+                {t.gone}
+                <small className="mt-1 block text-[15px] font-medium text-graphite-2">
+                  {t.goneSub}
+                </small>
+              </span>
+            </p>
+            <Btn primary onClick={onRepair}>
+              {t.repair}
+            </Btn>
+          </div>
+        )}
+        {!gone && events?.length === 0 && (
           // Tanpa internet & belum ada daftar tersimpan: masalahnya internet, bukan admin (dulu "Minta admin…").
           <p
             role="status"

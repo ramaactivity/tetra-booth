@@ -45,6 +45,10 @@ export const copy = {
     previewMissing: "Frame belum terunduh. Sambungkan internet, lalu Muat ulang.",
     /** Hanya tampil saat server tidak terjangkau (dulu ikon Wi-Fi dicoret selalu tampil walau online). */
     offline: "Tidak ada internet. Sambungkan Wi-Fi, lalu Muat ulang.",
+    gone: "Tablet ini sudah dilepas dari akun Tetra.",
+    goneSub:
+      "Foto di tablet tetap aman. Buat kode baru di admin → Booth → Tablet Mingle, lalu sambungkan lagi.",
+    repair: "Sambungkan lagi",
     offlineSaved: "Tidak ada internet. Daftar dari simpanan terakhir.",
     desk: (name: string | null) => (name ? `Meja cetak: ${name}` : "Pasang meja cetak"),
   },
