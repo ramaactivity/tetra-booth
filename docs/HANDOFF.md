@@ -293,6 +293,7 @@ Selesai: kata sandi admin, CORS R2, `CRON_SECRET` (cron menolak tanpa secret: 40
 
 | Tanggal | Mesin | Catatan |
 |---|---|---|
+| 2026-12-16 | Mac | **Booth 0.6.56 dirilis ke semua booth** (general.json 0.6.55 → 0.6.56, tercatat di Riwayat; /download/booth → 0.6.56). |
 | 2026-12-16 | Mac | **Booth 0.6.56 dirilis** (9e317c6, CI hijau, installer 5,6 mnt): Photo Stage audit 6 hukum (#394) — "Persiapan" pindah dari header operator ke Ringkasan Backstage (langkah 6, hanya laptop stage), saklar pisah otomatis terlihat, tes cetak bergaris + hasil di kotak printer, panel TV dua kelompok, fokus HP crew sage-deep. 0.6.55 sudah dipromosikan ke semua booth (general.json) 15 Des; 0.6.56 baru ke booth pilot (#314). Belum diuji di laptop Windows asli. |
 | 2026-12-15 | Mac | **Booth 0.6.55 dirilis** (f2afee0, CI hijau, installer 5,2 mnt): mode Event audit 6 hukum + crew sama di Event/Photobox/Stage (#393) — pill foto tidak menyorot segmen berikutnya, angka "1" tanpa kaki, dialog jeda satu tombol batal, Photo Stage pakai "Backstage" + Ctrl+Shift+M/Q. Rilis ke booth pilot dulu (#314). Belum diuji di laptop Windows asli. |
 | 2026-12-15 | Mac | **Booth 0.6.54 dirilis** (36444b8, CI hijau, installer 5,3 mnt): photobox audit 6 hukum (#392) — layar QR habis/gagal menutup sendiri 60 dtk, jam sesi dijeda di layar hasil, "Lanjut bayar" langsung ke QR, tagihan tambahan "Cetak 1 lembar saja". Rilis ke booth pilot dulu (#314). Belum diuji di laptop Windows asli. |
