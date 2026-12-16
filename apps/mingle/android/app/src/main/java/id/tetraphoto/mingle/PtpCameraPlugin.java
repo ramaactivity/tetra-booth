@@ -58,6 +58,8 @@ public class PtpCameraPlugin extends Plugin {
     /** Perintah setelan dari JS, dijalankan di thread kamera di sela live view (libgphoto2 tidak thread-safe). */
     private final ConcurrentLinkedQueue<Runnable> jobs = new ConcurrentLinkedQueue<>();
     private String lastState = "";
+    /** Model kamera yang sedang terbuka (null = belum/tidak tersambung). */
+    private volatile String model;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
@@ -107,7 +109,31 @@ public class PtpCameraPlugin extends Plugin {
         lastState = "";
         main.removeCallbacks(watch);
         main.post(watch);
+        // Sudah tersambung (mis. dibuka dulu dari Backstage): tick() tidak mengirim apa-apa, jadi "ready" dikirim
+        // ulang supaya connect() di layar sambung kamera tidak menunggu selamanya.
+        if (running && model != null) ready(model, lastCaps);
         call.resolve();
+    }
+
+    /** Status kamera saat ini untuk layar yang baru dibuka: {state, model?} (event "state" hanya mengirim perubahan). */
+    @PluginMethod
+    public void status(PluginCall call) {
+        JSObject o = new JSObject();
+        String m = model;
+        o.put("state", running && m != null ? "ready" : lastState.isEmpty() ? "cable" : lastState);
+        if (running && m != null) o.put("model", m);
+        call.resolve(o);
+    }
+
+    private volatile int lastCaps;
+
+    private void ready(String m, int caps) {
+        JSObject o = new JSObject();
+        o.put("state", "ready");
+        o.put("model", m);
+        o.put("caps", caps);
+        lastState = "ready";
+        notifyListeners("state", o, true);
     }
 
     @PluginMethod
@@ -219,13 +245,11 @@ public class PtpCameraPlugin extends Plugin {
         }
         int caps = PtpNative.caps();
         Log.i(TAG, "kamera " + model + " caps=" + caps);
-        JSObject o = new JSObject();
-        o.put("state", "ready");
-        o.put("model", model);
-        o.put("caps", caps);
-        lastState = "ready";
-        notifyListeners("state", o, true);
+        lastCaps = caps;
+        this.model = model;
+        ready(model, caps);
         loop(model.startsWith("Canon"), (caps & 2) != 0);
+        this.model = null;
     }
 
     private void loop(boolean canon, boolean canPreview) {

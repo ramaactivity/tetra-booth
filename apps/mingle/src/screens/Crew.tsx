@@ -35,12 +35,19 @@ import {
   Timer,
   Trash2,
   Type,
+  Unplug,
   Volume2,
   X,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
-import type { CameraInfo, CameraSource, CamProp, MingleCamera } from "../camera";
+import {
+  type CameraInfo,
+  type CameraSource,
+  type CamProp,
+  camValue,
+  type MingleCamera,
+} from "../camera";
 import { copy } from "../copy";
 import { hasPin, setPin, verifyPin } from "../crew";
 import { type DeskState, type PrintState, sessionPrint } from "../desk";
@@ -1351,7 +1358,7 @@ function Step({ p, onPick }: { p: CamProp; onPick: (v: string) => void }) {
         <ChevronLeft size={20} />
       </button>
       <span className="w-[124px] truncate text-center text-[17px] font-semibold tabular-nums">
-        {p.value === "" ? b.cam.sameAsLive : p.value}
+        {camValue(p.name, p.value)}
       </span>
       <button
         type="button"
@@ -1457,6 +1464,10 @@ function CamPage({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const tall = usePortrait() && rotate !== 0;
+  /** undefined = sedang dicek, null = belum/putus, info = tersambung. */
+  const [conn, setConn] = useState<CameraInfo | null | undefined>(undefined);
+  useEffect(() => (source === "dslr" ? camera.watch?.(setConn) : undefined), [camera, source]);
+  const brand = (source === "dslr" && conn?.brand) || info.brand;
   const [testUrl, setTestUrl] = useState<string | null>(null);
   const [fromShutter, setFromShutter] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1485,7 +1496,7 @@ function CamPage({
   }, [camera, tall, rotate]);
   useEffect(() => () => void (testUrl && URL.revokeObjectURL(testUrl)), [testUrl]);
   return (
-    <Page title={b.nav.cam} sub={info.model}>
+    <Page title={b.nav.cam} sub={(source === "dslr" && conn?.model) || info.model}>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 portrait:grid-cols-[360px_minmax(0,1fr)]">
         <div className="flex flex-col gap-3.5 self-start rounded-[30px] bg-surface p-5 shadow-soft">
           <div className="relative overflow-hidden rounded-[24px] bg-graphite">
@@ -1534,7 +1545,13 @@ function CamPage({
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pb-2">
           <Group title={b.groups.status}>
             {source === "dslr" && (
-              <Item icon={<Check size={22} />} title={b.cam.usb} sub={t.camera} />
+              // Status asli dari kamera, bukan teks tetap (Rama 16 Des: kamera dimatikan tapi tertulis tersambung).
+              <Item
+                icon={conn ? <Check size={22} /> : <Unplug size={22} />}
+                warn={conn === null}
+                title={conn ? b.cam.connOk : conn === null ? b.cam.connOff : b.cam.connCheck}
+                sub={conn ? conn.model : conn === null ? b.cam.connOffSub : ""}
+              />
             )}
             <Item
               icon={<Clock size={22} />}
@@ -1552,13 +1569,13 @@ function CamPage({
               />
             )}
           </Group>
-          {source === "dslr" && <CamSettings camera={camera} />}
-          {source === "dslr" && info.brand !== "tablet" && (
+          {source === "dslr" && conn && <CamSettings key={conn.model} camera={camera} />}
+          {source === "dslr" && brand !== "tablet" && (
             // Panduan merek juga di sini: kamera yang sudah benar mode USB-nya tersambung seketika, jadi crew tidak
             // sempat membaca langkah setel ukuran/kualitas foto di layar sambung kamera (Rama 16 Des).
-            <Group title={copy.camera.brands[info.brand].title}>
+            <Group title={copy.camera.brands[brand].title}>
               <div data-testid="cam-guide" className="grid gap-2 px-3.5 py-3">
-                {copy.camera.brands[info.brand].paths.map((path) => (
+                {copy.camera.brands[brand].paths.map((path) => (
                   <div key={path.join(">")} className="flex flex-wrap items-center gap-1">
                     {path.map((p, i) => (
                       <span key={p} className="inline-flex items-center gap-1">
@@ -1573,7 +1590,7 @@ function CamPage({
                   </div>
                 ))}
                 <p className="pt-1 text-[15px] leading-snug font-medium text-graphite-2">
-                  {copy.camera.brands[info.brand].why}
+                  {copy.camera.brands[brand].why}
                 </p>
               </div>
             </Group>

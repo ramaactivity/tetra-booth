@@ -2,6 +2,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { LiveFrame } from "@tetra/booth-core";
 import { kv } from "@tetra/platform-capacitor";
 import { z } from "zod";
+import { copy } from "./copy";
 
 export type CameraBrand = "sony" | "canon" | "lumix" | "nikon" | "fuji";
 export type CameraInfo = {
@@ -32,9 +33,28 @@ export interface MingleCamera {
   mirror?: boolean;
   /** Lepas kamera saat sumber foto diganti. */
   close?(): void;
+  /**
+   * Status sambungan untuk Backstage: dipanggil sekarang dan tiap berubah (info = tersambung, null = belum/putus).
+   * Ikut mulai mencari kamera, jadi Backstage yang dibuka dari Pilih acara juga menyambung.
+   */
+  watch?(cb: (info: CameraInfo | null) => void): () => void;
   /** Setelan eksposur DSLR untuk Backstage (kamera tablet: tidak ada). */
   props?(): Promise<CamProp[]>;
   setProp?(name: string, value: string): Promise<void>;
+}
+
+/**
+ * Nilai kamera dalam bentuk yang dibaca crew; nilai asli tetap yang dikirim ke kamera. Lumix lewat libgphoto2 memberi
+ * ISO mentah: bit 28 = ISO diperluas (L.100 = 268435556, uji GH5 16 Des), -1 = Auto, -2 = Intelligent (sama dengan
+ * label desktop di LumixProps.cs).
+ */
+export function camValue(name: string, v: string) {
+  if (v === "") return copy.backstage.cam.sameAsLive;
+  if (!name.startsWith("iso")) return v;
+  if (v === "-1") return "Auto";
+  if (v === "-2") return "Intelligent";
+  const n = Number(v);
+  return n >= 0x10000000 && n < 0x20000000 ? `L.${n - 0x10000000}` : v;
 }
 
 /** Setelan kamera (nama widget gphoto2: iso, shutterspeed, aperture/f-number, whitebalance, exposurecompensation). */
@@ -172,6 +192,10 @@ export function createSimulatedCamera(opts: { stageMs?: number } = {}): MingleCa
     onLost: () => () => {},
     props: settings.props,
     setProp: settings.setProp,
+    watch(cb) {
+      cb({ brand: "sony", model: "Kamera simulasi", tested: false });
+      return () => {};
+    },
   };
 }
 
@@ -187,6 +211,7 @@ type Handle = { remove: () => Promise<void> };
 /** Plugin native apps/mingle/android/.../PtpCameraPlugin.java (libgphoto2). */
 const Ptp = registerPlugin<{
   start(): Promise<void>;
+  status(): Promise<PtpState>;
   live(o: { on: boolean }): Promise<void>;
   capture(o: Shot): Promise<{ path: string }>;
   props(): Promise<{ props: CamProp[] }>;
@@ -212,6 +237,12 @@ const BRANDS: [RegExp, CameraBrand][] = [
   [/^fuji/i, "fuji"],
 ];
 
+const infoOf = (model: string): CameraInfo => ({
+  brand: BRANDS.find(([re]) => re.test(model))?.[1] ?? "canon",
+  model,
+  tested: TESTED.has(model),
+});
+
 /** Foto dari plugin (file di folder app) → Blob lewat server lokal Capacitor, tanpa base64. */
 const readPhoto = async (path: string) => (await fetch(Capacitor.convertFileSrc(path))).blob();
 
@@ -228,8 +259,7 @@ export function createNativeCamera(): MingleCamera {
         const h = Ptp.addListener("state", (s) => {
           if (s.state === "ready" && s.model) {
             void h.then((x) => x.remove());
-            const brand = BRANDS.find(([re]) => re.test(s.model ?? ""))?.[1] ?? "canon";
-            resolve({ brand, model: s.model, tested: TESTED.has(s.model) });
+            resolve(infoOf(s.model));
           } else if (s.state === "cable" || s.state === "mode" || s.state === "permission") {
             onStage(s.state, s.vendor === undefined ? undefined : VENDORS[s.vendor]);
           }
@@ -267,6 +297,14 @@ export function createNativeCamera(): MingleCamera {
           console.error("foto kamera tidak terbaca", path, e),
         );
       });
+      return () => void h.then((x) => x.remove());
+    },
+    watch(cb) {
+      const on = (s: PtpState) => cb(s.state === "ready" && s.model ? infoOf(s.model) : null);
+      const h = Ptp.addListener("state", on);
+      void Ptp.status()
+        .then(on)
+        .then(() => Ptp.start());
       return () => void h.then((x) => x.remove());
     },
     capture: async () => readPhoto((await Ptp.capture(await settings.shot())).path),

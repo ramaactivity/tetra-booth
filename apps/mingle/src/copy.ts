@@ -531,6 +531,10 @@ export const copy = {
       shutterNote:
         "Dari rana kamera. Foto tes tidak disimpan. Tutup Backstage untuk memotret tamu.",
       usb: "Kabel USB",
+      connOk: "Kamera tersambung",
+      connOff: "Kamera belum tersambung",
+      connOffSub: "Nyalakan kamera dan colok kabel USB. Tablet menyambung sendiri.",
+      connCheck: "Memeriksa kamera…",
       last: "Jepretan terakhir",
       lastSub: (at: string, n: number) => `${at} · ${n} foto acara ini`,
       none: "Belum ada foto",
