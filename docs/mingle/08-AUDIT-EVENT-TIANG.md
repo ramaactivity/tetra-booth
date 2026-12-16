@@ -102,6 +102,7 @@ sudah terunggah, belum ada peringatan penyimpanan hampir penuh.
 | P2 | Peringatan di layar foto hanya saat masalah: baterai tablet < 20 %, meja cetak tak terjangkau dengan cetakan menunggu | APK | ✅ dikode 16 Des |
 | P3 | Antrean ringan: daftar sesi disimpan di memori, file hanya dibaca saat berubah | APK | ✅ dikode 16 Des |
 | P4 | Salinan soft file ke laptop lewat Wi-Fi (foto asli resolusi penuh + desain, folder per acara), antre setelah cetak | APK + rilis booth | ✅ dikode 16 Des (Gambar › Tetra Mingle) |
+| P4b | Sisa memori + tombol buka folder foto di Backstage, salinan sesi ke Documents tablet, hapus foto acara lama yang sudah aman, Cetak lagi − n + di galeri | APK | ✅ 0.1.18 (#396) |
 | P5 | Uji jalur asli: Pad 6 + 60D + laptop + DNP RX1HS, sesi cepat beruntun, cetak 3–4 lembar, cabut Wi-Fi, DNP dibuat error, baterai 1 jam | Rama + Claude | — |
 
 Bawa ke acara (Rama): router sendiri (5 GHz), daya kamera tanpa baterai (dummy battery + adaptor, mis. Canon ACK-E6
