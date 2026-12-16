@@ -234,6 +234,7 @@ export function CrewMenu({
   onCameraCheck,
   onChangePin,
   onPair,
+  onStageSetup,
   onClose,
 }: {
   event: BoothEvent;
@@ -249,6 +250,8 @@ export function CrewMenu({
   onCameraCheck: () => void;
   onChangePin: () => void;
   onPair: () => void;
+  /** Laptop Photo Stage: buka wizard Persiapan di layar operator (#394; dulu tombol di header Stage). */
+  onStageSetup?: (() => void) | undefined;
   /** `live` = tamu sungguhan, `test` = Tes dulu (sesi ditandai tes, #153); kosong = mode tidak berubah. */
   onClose: (mode?: "live" | "test") => void;
 }) {
@@ -887,6 +890,19 @@ export function CrewMenu({
                 action={printerReady ? c.setup.printerAction : c.setup.pickPrinter}
                 onAction={printerReady ? doTestPrint : () => setSection("printer")}
               />
+              {/* Laptop Photo Stage (#394): wizard persiapan dibuka dari sini, dulu tombol di header layar operator. */}
+              {onStageSetup && (
+                <Step
+                  n={6}
+                  optional
+                  testId="step-stage-setup"
+                  done={false}
+                  title={c.setup.stageSetup}
+                  detail={c.setup.stageSetupDetail}
+                  action={c.setup.stageSetupAction}
+                  onAction={onStageSetup}
+                />
+              )}
             </ol>
             <div className="flex items-center gap-6 rounded-[20px] border-2 border-hairline bg-canvas px-6 py-5">
               <p className="min-w-0 flex-1 text-lg font-semibold text-graphite-2">

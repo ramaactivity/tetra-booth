@@ -113,10 +113,12 @@ test("stage: jepretan fotografer → rombongan → sesi tersimpan", async () => 
   await setup.getByRole("button", { name: /Foto penuh/ }).click();
   await setup.getByRole("button", { name: /Otomatis/ }).click();
   await setup.getByRole("button", { name: "Tes cetak foto tes" }).click();
-  // Mac tanpa adapter printer = Gagal; yang diuji: lembar tes tersusun di folder sesi sendiri.
-  await expect(setup.getByRole("button", { name: /Terkirim ke printer|Gagal/ })).toBeVisible({
+  // Mac tanpa adapter printer = gagal; yang diuji: lembar tes tersusun di folder sesi sendiri. Hasil tes tampil di
+  // kotak status printer, tombol jadi "Ulangi tes cetak" (#394).
+  await expect(setup.getByRole("button", { name: "Ulangi tes cetak" })).toBeVisible({
     timeout: 15_000,
   });
+  await expect(setup.getByTestId("stage-printer")).toHaveAttribute("data-test", /done|failed/);
   expect(
     readdirSync(join(data, "sessions"), { recursive: true })
       .map(String)
@@ -162,10 +164,11 @@ test("stage: jepretan fotografer → rombongan → sesi tersimpan", async () => 
   // Layar WiFi (#205): browser device lain membuka laptop stage → TV yang sama tanpa internet.
   let lan = "";
   for (const port of [47870, 47871, 47872]) {
+    // Laptop stage uji lain (stage-display.spec jalan paralel) juga menjawab: cocokkan rombongan uji ini.
     const st = await fetch(`http://127.0.0.1:${port}/api/tv`)
-      .then((r) => r.json() as Promise<{ eventName?: string } | null>)
+      .then((r) => r.json() as Promise<{ active?: { label: string } | null } | null>)
       .catch(() => null);
-    if (st?.eventName) {
+    if (st?.active?.label === "Keluarga Besar Bpk. Hadi") {
       lan = `http://127.0.0.1:${port}/`;
       break;
     }
@@ -178,6 +181,7 @@ test("stage: jepretan fotografer → rombongan → sesi tersimpan", async () => 
     timeout: 15_000,
   });
   await expect(other.locator('[aria-hidden="false"] img')).toHaveCount(1, { timeout: 15_000 });
+  await other.waitForTimeout(400); // lapisan idle selesai memudar (250 ms), bukan teks hantu
   await other.screenshot({ path: "test-results/stage-lan.png" });
   // Layar penuh hanya di browser, bukan jendela TV Electron.
   await expect(other.getByRole("button", { name: "Layar penuh" })).toBeVisible();
@@ -486,6 +490,18 @@ test("stage: daftar grup dari klien jadi pilihan cepat nama rombongan (#181)", a
     "Keluarga Besar Bpk. Hadi",
   );
   await w.screenshot({ path: "test-results/stage-list.png" });
+  // Persiapan dibuka dari Ringkasan Backstage, bukan tombol header (#394): langsung di langkah Cetak.
+  await expect(w.getByRole("button", { name: "Persiapan" })).toHaveCount(0);
+  await w.getByRole("button", { name: "Backstage" }).click();
+  for (const pin of ["2468", "2468"]) {
+    for (const d of pin) await w.getByRole("button", { name: d, exact: true }).click();
+    await w.getByRole("button", { name: "OK" }).click();
+  }
+  await w.screenshot({ path: "test-results/stage-backstage-home.png" });
+  await w.getByTestId("step-stage-setup").getByRole("button", { name: "Buka" }).click();
+  await expect(w.getByTestId("stage-setup")).toBeVisible();
+  await expect(w.getByTestId("stage-printer")).toBeVisible();
+  await w.screenshot({ path: "test-results/stage-setup-reopen.png" });
   await app.close();
 });
 

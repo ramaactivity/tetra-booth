@@ -62,7 +62,7 @@ export function StageHelper({ helperKey }: { helperKey: string }) {
             value={v}
             placeholder={g.label}
             onChange={(e) => setDraft((d) => ({ ...d, [g.id]: e.target.value }))}
-            className={`min-w-0 flex-1 rounded-xl border-[1.5px] border-hairline bg-surface px-3 font-bold ${big ? "h-12 text-lg" : "h-10 text-base"}`}
+            className={`min-w-0 flex-1 rounded-xl border-[1.5px] border-hairline bg-surface px-3 font-bold outline-none focus-visible:border-sage-deep focus-visible:ring-2 focus-visible:ring-sage-deep/25 ${big ? "h-12 text-lg" : "h-10 text-base"}`}
           />
           <button
             type="submit"

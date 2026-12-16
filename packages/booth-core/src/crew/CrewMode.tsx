@@ -23,6 +23,7 @@ export function CrewMode({
   onClose,
   openAdmin = false,
   openExit = false,
+  onStageSetup,
 }: {
   event: BoothEvent;
   bundles: EventBundle[];
@@ -36,6 +37,8 @@ export function CrewMode({
   openAdmin?: boolean;
   /** Ctrl+Shift+Q: setelah PIN langsung konfirmasi Tutup Aplikasi. */
   openExit?: boolean;
+  /** Laptop Photo Stage: tombol Persiapan di Ringkasan (#394). */
+  onStageSetup?: (() => void) | undefined;
 }) {
   const { crew } = usePlatform();
   const [view, setView] = useState<View | null>(null);
@@ -130,6 +133,13 @@ export function CrewMode({
             onCameraCheck={() => setView("camera")}
             onChangePin={() => setView("change")}
             onPair={() => setView("pair")}
+            onStageSetup={
+              onStageSetup &&
+              (() => {
+                onStageSetup();
+                close();
+              })
+            }
             onClose={close}
           />
           {bundle && design && (

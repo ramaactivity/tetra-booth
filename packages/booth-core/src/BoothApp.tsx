@@ -46,6 +46,8 @@ export function BoothApp({
   // Tombol Dashboard Admin di layar awal: PIN crew dulu, lalu browser terbuka.
   const [adminIntent, setAdminIntent] = useState(false);
   const [exitIntent, setExitIntent] = useState(false);
+  /** Persiapan Photo Stage dipilih di Ringkasan Backstage (#394): wizard tampil saat layar operator kembali. */
+  const [stageSetup, setStageSetup] = useState(false);
   /** Mode "Tes dulu" (#153): sesi ditandai tes, lencana TES di pojok. Dipilih ulang tiap Buka untuk Tamu. */
   const [testMode, setTestMode] = useState(false);
   // Kursor di mode tamu: diatur crew (CrewMenu), dibaca ulang tiap mode crew ditutup.
@@ -191,6 +193,7 @@ export function BoothApp({
           onReloadEvents={reload}
           openAdmin={adminIntent}
           openExit={exitIntent}
+          onStageSetup={p.stage ? () => setStageSetup(true) : undefined}
           onClose={(mode) => {
             if (mode) setTestMode(mode === "test");
             setAdminIntent(false);
@@ -222,7 +225,9 @@ export function BoothApp({
             key={event.id}
             event={event}
             guestBaseUrl={guestBaseUrl}
+            openSetup={stageSetup}
             onCrew={(intent) => {
+              setStageSetup(false);
               setExitIntent(intent === "exit");
               setCrewOpen(true);
             }}

@@ -135,6 +135,7 @@ export function StageSetup({
       (e: unknown) => setDisplayNote(String(e)),
     );
   const choices = printChoices(print.designs);
+  const printOk = print.testState !== "failed" && (!print.printer || print.printer.ok);
   // Pratinjau desain (17 Okt): layout tiap pilihan sekali per event (DesignThumb memuat ulang aset kalau layout berganti).
   const previews = useMemo(
     () =>
@@ -409,9 +410,25 @@ export function StageSetup({
                 )}
               </div>
             </div>
-            <div className="flex flex-col gap-4 rounded-[28px] border-2 border-hairline bg-press px-[30px] py-7">
+            {/* Dua kelompok terpisah (#394): sambung TV dulu (tugas langkah ini), lalu layar lain lewat WiFi. */}
+            <div className="flex min-h-0 flex-col gap-4 overflow-y-auto rounded-[28px] border-2 border-hairline bg-press p-5">
+              <div className="flex flex-col gap-2 rounded-[22px] border-2 border-hairline bg-surface px-6 py-5">
+                <span className="text-2xl font-semibold">{t.tvHowTitle}</span>
+                <span className="text-lg leading-[1.45] text-graphite-2">{t.tvHowBody}</span>
+                <div className="flex flex-col">
+                  {t.tvHow.map(([k, v], i) => (
+                    <div
+                      key={k}
+                      className={`flex justify-between gap-4 py-3 text-lg ${i < 2 ? "border-b-[1.5px] border-hairline" : ""}`}
+                    >
+                      <span className="font-semibold">{k}</span>
+                      <span className="text-right text-graphite-2">{v}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
               <div
-                className="flex flex-col gap-2 border-b-[1.5px] border-hairline pb-4"
+                className="flex flex-col gap-2 rounded-[22px] border-2 border-hairline bg-surface px-6 py-5"
                 data-testid="stage-lan"
               >
                 <span className="text-2xl font-semibold">{t.lanTitle}</span>
@@ -434,19 +451,6 @@ export function StageSetup({
                 {!!lanUrls.length && (
                   <span className="text-base text-graphite-2">{t.lanFirewall}</span>
                 )}
-              </div>
-              <span className="text-2xl font-semibold">{t.tvHowTitle}</span>
-              <span className="text-lg leading-[1.45] text-graphite-2">{t.tvHowBody}</span>
-              <div className="flex flex-col">
-                {t.tvHow.map(([k, v], i) => (
-                  <div
-                    key={k}
-                    className={`flex justify-between gap-4 py-3.5 text-lg ${i < 2 ? "border-b-[1.5px] border-hairline" : ""}`}
-                  >
-                    <span className="font-semibold">{k}</span>
-                    <span className="text-right text-graphite-2">{v}</span>
-                  </div>
-                ))}
               </div>
             </div>
           </div>
@@ -506,12 +510,18 @@ export function StageSetup({
             </div>
             <div className="flex flex-col gap-5 rounded-[28px] border-2 border-hairline bg-surface px-[30px] py-[26px]">
               <span className="text-2xl font-semibold">{t.printerTitle}</span>
+              {/* Hasil tes cetak tampil di kotak status printer, bukan di label tombol (#394). */}
               <span
                 data-testid="stage-printer"
-                className={`flex items-center gap-3 rounded-2xl border-2 border-hairline px-5 py-4 text-xl font-bold ${!print.printer || print.printer.ok ? "bg-sage" : "bg-blush-soft"}`}
+                data-test={print.testState}
+                className={`flex items-center gap-3 rounded-2xl border-2 border-hairline px-5 py-4 text-xl font-bold ${printOk ? "bg-sage" : "bg-blush-soft"}`}
               >
-                {!print.printer || print.printer.ok ? <Ok /> : null}
-                {print.printer?.message ?? t.printerReady}
+                {printOk ? <Ok /> : null}
+                {print.testState === "failed"
+                  ? t.testFailedNote
+                  : print.testState === "done"
+                    ? t.testDone
+                    : (print.printer?.message ?? t.printerReady)}
               </span>
               <span className="text-lg leading-[1.45] text-graphite-2">{t.printerHint}</span>
               <div className="flex-1" />
@@ -520,15 +530,13 @@ export function StageSetup({
                   type="button"
                   disabled={print.testState === "printing"}
                   onClick={print.onTest}
-                  className="pressable h-20 rounded-full border-2 border-hairline bg-butter px-8 text-2xl font-semibold disabled:opacity-60"
+                  className="pressable h-20 rounded-full border-2 border-hairline bg-surface px-8 text-2xl font-semibold disabled:opacity-60"
                 >
                   {print.testState === "printing"
                     ? t.testPrinting
-                    : print.testState === "done"
-                      ? t.testDone
-                      : print.testState === "failed"
-                        ? t.testFailed
-                        : t.testPrint}
+                    : print.testState
+                      ? t.testAgain
+                      : t.testPrint}
                 </button>
               ) : (
                 <span className="rounded-2xl border-2 border-hairline bg-press px-5 py-4 text-lg">

@@ -102,9 +102,12 @@ export function StageRunner({
   guestBaseUrl,
   onCrew,
   onRefresh,
+  openSetup = false,
 }: {
   event: BoothEvent;
   guestBaseUrl: string;
+  /** Persiapan dibuka dari Ringkasan Backstage (#394): langsung tampil saat layar operator dipasang lagi. */
+  openSetup?: boolean;
   /** Sama dengan mode Event/Photobox: tombol Backstage + Ctrl+Shift+M; Ctrl+Shift+Q = tutup aplikasi lewat PIN. */
   onCrew: (intent?: "exit") => void;
   /** Tarik bundle event terbaru dari cloud + muat ulang (desain cetak baru dari admin, 17 Okt). */
@@ -161,16 +164,17 @@ export function StageRunner({
   sRef.current = s;
   // Wizard persiapan (#188): sekali per event di laptop ini; jepretan selama wizard = foto tes.
   const readyKey = `tetra.stage.ready.${event.id}`;
-  const [setupOpen, setSetupOpen] = useState(() => {
+  const [ready] = useState(() => {
     try {
-      return !localStorage.getItem(readyKey);
+      return !!localStorage.getItem(readyKey);
     } catch {
-      return true;
+      return false;
     }
   });
-  // Persiapan dibuka ulang dari layar operator (17 Okt): mulai di langkah Cetak, dan jepretan tetap masuk rombongan
+  const [setupOpen, setSetupOpen] = useState(openSetup || !ready);
+  // Persiapan dibuka ulang dari Backstage (17 Okt, #394): mulai di langkah Cetak, dan jepretan tetap masuk rombongan
   // (acara sudah jalan, foto tamu tidak boleh jadi foto tes).
-  const [reopened, setReopened] = useState(false);
+  const [reopened, setReopened] = useState(openSetup && ready);
   const setupRef = useRef(setupOpen);
   const testRef = useRef(setupOpen);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -845,16 +849,6 @@ export function StageRunner({
         </button>
         <button
           type="button"
-          onClick={() => {
-            setReopened(true);
-            setSetupOpen(true);
-          }}
-          className="pressable h-[52px] flex-none rounded-full border-2 border-hairline bg-surface px-[22px] text-lg font-bold"
-        >
-          {t.setupOpen}
-        </button>
-        <button
-          type="button"
           onClick={() => onCrew()}
           className="pressable h-[52px] flex-none rounded-full border-2 border-hairline bg-surface px-[22px] text-lg font-bold"
         >
@@ -1097,7 +1091,7 @@ export function StageRunner({
                 title={t.printDesign}
                 aria-expanded={designOpen}
                 onClick={() => setDesignOpen((x) => !x)}
-                className="pressable flex h-9 min-w-0 items-center gap-1.5 rounded-full border-2 border-hairline bg-butter px-3.5 text-sm font-bold"
+                className="pressable flex h-9 min-w-0 items-center gap-1.5 rounded-full border-2 border-hairline bg-surface px-3.5 text-sm font-bold"
               >
                 <Printer className="size-4 flex-none" strokeWidth={2.5} aria-hidden />
                 <span className="truncate">
@@ -1356,7 +1350,7 @@ export function StageRunner({
             −
           </button>
           <span
-            className={`w-[120px] text-center font-mono text-[22px] font-medium ${autoOn ? "" : "text-muted"}`}
+            className={`w-[120px] text-center text-[22px] font-semibold ${autoOn ? "" : "text-muted"}`}
           >
             {t.sec(s.gapSec ?? STAGE_GAP.default)}
           </span>
@@ -1378,7 +1372,7 @@ export function StageRunner({
           className={`flex h-16 items-center gap-3 whitespace-nowrap rounded-[18px] border-2 border-hairline px-[18px] text-lg font-bold ${autoOn ? "bg-sage" : "bg-surface"}`}
         >
           <span
-            className={`relative h-[30px] w-[52px] flex-none rounded-full border-2 border-hairline ${autoOn ? "bg-sage" : "bg-press"}`}
+            className={`relative h-[30px] w-[52px] flex-none rounded-full border-2 ${autoOn ? "border-sage-deep bg-sage-deep" : "border-hairline bg-press"}`}
           >
             <span
               className={`absolute top-0.5 size-[22px] rounded-full border-2 border-hairline bg-surface transition-[left] duration-150 motion-reduce:transition-none ${autoOn ? "left-6" : "left-0.5"}`}
