@@ -22,8 +22,11 @@ import { EventLayer } from "./EventText";
 const t = copy.live;
 /** Lama foto barusan tampil sebelum slot berikutnya (sama dengan shotDelaySec bawaan booth). */
 const SAVED_SEC = 2;
-/** Layar "Cekrek!" tertahan selama ini (AF DSLR normal 3–5 dtk) → crew boleh melepasnya. */
-const STUCK_SEC = 20;
+/**
+ * Layar "Cekrek!" tertahan selama ini → tombol "Kembali ke kamera" muncul. AF DSLR normal 3–5 dtk, Lumix GH5 lewat
+ * USB ±10 dtk (uji 16 Des); dulu 20 dtk dan crew mengira layar macet tanpa tombol (Rama 16 Des).
+ */
+const STUCK_SEC = 15;
 
 /**
  * M04: live view penuh layar menghadap tamu (mockup v4 Lembut #342, tata letak M17): penanda slot kiri atas,

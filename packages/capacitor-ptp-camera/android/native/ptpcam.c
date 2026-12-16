@@ -19,6 +19,10 @@ static Camera *cam;
 static char last_err[256];
 static char out_dir[512];
 static CameraAbilities abil;
+// File terakhir yang sudah diserahkan ke app. Lumix GH5 mengulang ObjectAdded untuk file yang sama (uji 16 Des:
+// PANA0033.JPG dilaporkan 15× dalam 7 dtk sesudah jepret dari layar) → tiap ulangan dulu diunduh lagi dan dianggap
+// foto baru dari rana kamera: live view berkedip, slot berikutnya terisi foto yang sama.
+static char last_file[256];
 
 static void gp_to_logcat(GPLogLevel level, const char *domain, const char *str, void *data) {
   (void)data;
@@ -137,9 +141,18 @@ JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_pollFile(JNIEnv *env
   if (type == GP_EVENT_FILE_ADDED) {
     CameraFilePath *p = data;
     const char *dot = strrchr(p->name, '.');
-    LOGI("file baru: %s/%s", p->folder, p->name);
-    if (dot && (!strcasecmp(dot, ".jpg") || !strcasecmp(dot, ".jpeg"))) path = download(p->folder, p->name);
-    else if (asprintf(&path, "?%s", p->name) < 0) path = NULL; // RAW dari RAW+JPEG dilewati; "?" = bukan JPEG
+    char full[sizeof last_file];
+    snprintf(full, sizeof full, "%s/%s", p->folder, p->name);
+    if (!strcmp(full, last_file)) {
+      LOGI("file sama dilewati: %s", full);
+    } else if (dot && (!strcasecmp(dot, ".jpg") || !strcasecmp(dot, ".jpeg"))) {
+      LOGI("file baru: %s", full);
+      path = download(p->folder, p->name);
+      if (path) snprintf(last_file, sizeof last_file, "%s", full);
+    } else {
+      LOGI("file baru: %s", full);
+      if (asprintf(&path, "?%s", p->name) < 0) path = NULL; // RAW dari RAW+JPEG dilewati; "?" = bukan JPEG
+    }
   }
   free(data);
   return take_path(env, path);
@@ -152,6 +165,7 @@ JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_capture(JNIEnv *env,
   int r;
   if (!cam) return NULL;
   if ((r = gp_camera_capture(cam, GP_CAPTURE_IMAGE, &p, ctx)) < GP_OK) { fail("capture", r); return NULL; }
+  snprintf(last_file, sizeof last_file, "%s/%s", p.folder, p.name);
   return take_path(env, download(p.folder, p.name));
 }
 
