@@ -82,6 +82,12 @@ export function Camera({
   const idx = info ? 3 : STAGES.indexOf(stage);
   const b = t.brands[brand];
   const head = stage === "mode" ? b : stage === "cable" ? t.cable : t.permission;
+  const why = (
+    <p className="mt-[26px] flex max-w-[560px] gap-3 text-[17px] leading-[1.45] font-medium text-graphite-2">
+      <Info size={22} className="mt-px shrink-0 text-graphite" />
+      <span>{head.why}</span>
+    </p>
+  );
 
   if (source !== "dslr")
     return (
@@ -101,7 +107,13 @@ export function Camera({
         <h1 className="text-[44px] leading-[1.04] font-semibold tracking-[-0.042em] text-balance">
           {head.title}
         </h1>
-        {stage === "mode" &&
+        {stage === "cable" && why}
+        {stage === "cable" && (
+          // Setelan kamera disetel sebelum kabel dicolok: kamera yang sudah benar mode USB-nya (GH5 Tether) melewati
+          // tahap "mode" dalam sekejap, jadi langkah ukuran/kualitas foto dulu tidak pernah terlihat (Rama 16 Des).
+          <p className="mt-9 -mb-2 text-[22px] font-semibold tracking-[-0.02em]">{b.title}</p>
+        )}
+        {stage !== "permission" &&
           b.paths.map((path) => (
             <div
               key={path.join(">")}
@@ -119,10 +131,7 @@ export function Camera({
               ))}
             </div>
           ))}
-        <p className="mt-[26px] flex max-w-[560px] gap-3 text-[17px] leading-[1.45] font-medium text-graphite-2">
-          <Info size={22} className="mt-px shrink-0 text-graphite" />
-          <span>{head.why}</span>
-        </p>
+        {stage !== "cable" && why}
         {stuck && (
           <div data-testid="camera-stuck" className="mt-6 animate-[fade_300ms_ease-out]">
             <b className="text-lg font-semibold tracking-[-0.015em]">{t.stuck.title}</b>

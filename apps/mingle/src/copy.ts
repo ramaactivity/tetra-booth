@@ -161,9 +161,15 @@ export const copy = {
       },
       lumix: {
         label: "Lumix",
-        title: "Setel kamera ke PC (Tether)",
-        paths: [["MENU", "Setup", "Mode USB", "PC (Tether)"]],
-        why: "Lumix GH5 butuh firmware 2.3 atau lebih baru.",
+        title: "Setel kamera Lumix",
+        // Ukuran S 3:2 JPEG (±2 MB) cukup tajam untuk 4R dan cepat masuk tablet; L ±4 MB (uji Rama 16 Des, #407).
+        paths: [
+          ["MENU", "Setup", "Mode USB", "PC (Tether)"],
+          ["Q.MENU", "Aspek", "3:2"],
+          ["Q.MENU", "Ukuran gambar", "S"],
+          ["Q.MENU", "Kualitas", "FINE (bukan RAW)"],
+        ],
+        why: "Foto ukuran S sudah tajam untuk cetak 4R dan lebih cepat masuk tablet. Lumix GH5 butuh firmware 2.3 atau lebih baru.",
       },
       nikon: {
         label: "Nikon",
