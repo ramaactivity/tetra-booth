@@ -1,4 +1,5 @@
 import {
+  DEFAULT_STICKER_STYLE,
   type Look,
   STICKER_CATS,
   STICKER_COLORS,
@@ -26,7 +27,7 @@ const input =
  */
 export function LookSettings({ event }: { event: BoothEvent }) {
   const [look, setLookState] = useState<Look | null>(() => lookStore.get(event.id));
-  const [cat, setCat] = useState(() => stickerStyle(look?.style ?? "p1").cat);
+  const [cat, setCat] = useState(() => stickerStyle(look?.style ?? DEFAULT_STICKER_STYLE).cat);
   registerLookFonts();
   const set = (next: Look | null) => {
     lookStore.set(event.id, next);
@@ -49,7 +50,7 @@ export function LookSettings({ event }: { event: BoothEvent }) {
         on={!!look}
         onLabel={copy.crew.on}
         offLabel={copy.crew.off}
-        onClick={() => set(look ? null : newLook("p1"))}
+        onClick={() => set(look ? null : newLook(DEFAULT_STICKER_STYLE))}
       />
       {look && (
         <>

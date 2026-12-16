@@ -147,6 +147,9 @@ export const STICKER_STYLES: StickerStyle[] = [
 
 export const STICKER_CATS: StickerCat[] = ["wedding", "corporate", "birthday", "event"];
 
+/** Gaya bawaan acara baru: Italiana huruf besar (pilihan Rama 16 Des, #403). */
+export const DEFAULT_STICKER_STYLE = "p3";
+
 export const stickerStyle = (id: string) =>
   STICKER_STYLES.find((s) => s.id === id) ?? (STICKER_STYLES[0] as StickerStyle);
 
@@ -160,7 +163,7 @@ export const STICKER_COLORS = {
 
 /** Setelan Tampilan per acara per tablet (disimpan di override:{eventId}.look). Teks kosong = ikut data acara. */
 export const Look = z.object({
-  style: z.string().max(40).default("p1"),
+  style: z.string().max(40).default(DEFAULT_STICKER_STYLE),
   /** Baris di atas nama: tagline, atau tanggal (tagline disembunyikan). */
   top: z.enum(["tag", "date"]).default("tag"),
   tagOn: z.boolean().default(true),
