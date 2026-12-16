@@ -109,6 +109,10 @@ public class PtpCameraPlugin extends Plugin {
     public void start(PluginCall call) {
         wanted = true;
         lastState = "";
+        // Dipanggil juga oleh tombol Sambungkan ulang: dialog izin yang hilang (kamera putus) langsung ditanya lagi,
+        // tidak menunggu jeda 5–10 dtk (Rama 17 Des: diklik tapi tidak terjadi apa-apa).
+        permPending = false;
+        permRetryAt = 0;
         main.removeCallbacks(watch);
         main.post(watch);
         // Sudah tersambung (mis. dibuka dulu dari Backstage): tick() tidak mengirim apa-apa, jadi "ready" dikirim

@@ -188,16 +188,19 @@ function Stepper({
 /** Tombol kecil di ujung baris (Kirim ulang, Cetak lagi, Ubah…). */
 function Act({
   dark,
+  disabled,
   children,
   onClick,
 }: {
   dark?: boolean;
+  disabled?: boolean;
   children: ReactNode;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={onClick}
       className={`inline-flex h-12 flex-none items-center gap-2 rounded-full px-5 text-base font-semibold whitespace-nowrap active:scale-[0.97] ${dark ? "bg-graphite text-[#f6f7f3]" : "bg-canvas text-graphite"}`}
     >
@@ -1518,6 +1521,13 @@ function CamPage({
   /** undefined = sedang dicek, null = belum/putus, info = tersambung. */
   const [conn, setConn] = useState<CameraInfo | null | undefined>(undefined);
   const [usbBusy, setUsbBusy] = useState(false);
+  // Sambungkan ulang ditekan: tombol tetap di tempat & berputar 3 dtk (dulu hilang lalu muncul = halaman loncat).
+  const [trying, setTrying] = useState(false);
+  useEffect(() => {
+    if (!trying) return;
+    const t = setTimeout(() => setTrying(false), 3000);
+    return () => clearTimeout(t);
+  }, [trying]);
   useEffect(
     () =>
       source === "dslr"
@@ -1733,13 +1743,14 @@ function CamPage({
             {source === "dslr" && conn === null && camera.reconnect && (
               <div className="px-3.5 py-3">
                 <Act
+                  disabled={trying}
                   onClick={() => {
-                    setConn(undefined);
+                    setTrying(true);
                     camera.reconnect?.();
                   }}
                 >
-                  <RefreshCw size={19} />
-                  {b.cam.reconnect}
+                  <RefreshCw size={19} className={trying ? "animate-spin" : ""} />
+                  {trying ? b.cam.reconnecting : b.cam.reconnect}
                 </Act>
               </div>
             )}

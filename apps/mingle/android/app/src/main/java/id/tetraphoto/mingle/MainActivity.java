@@ -1,6 +1,11 @@
 package id.tetraphoto.mingle;
 
+import android.content.Intent;
+import android.hardware.usb.UsbManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -13,6 +18,43 @@ import java.io.ByteArrayInputStream;
 import java.util.Map;
 
 public class MainActivity extends BridgeActivity {
+    /**
+     * Kamera dicolok: Huawei (SystemUI) membuka Galeri ±2 dtk sesudah Mingle menerima USB_DEVICE_ATTACHED, menutupi
+     * Mingle dan ikut meminta USB (log Tablet Acuy 17 Des). Mingle tertutup dalam jendela ini = kembali ke depan, sekali
+     * per colokan, supaya crew tidak perlu membuka app lagi.
+     */
+    private static final long USB_RETURN_MS = 10_000;
+    private long usbAttachAt = -USB_RETURN_MS;
+    private boolean usbReturned;
+
+    private void noteUsb(Intent i) {
+        if (i == null || !UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(i.getAction())) return;
+        usbAttachAt = SystemClock.elapsedRealtime();
+        usbReturned = false;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        noteUsb(intent);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (usbReturned || SystemClock.elapsedRealtime() - usbAttachAt > USB_RETURN_MS) return;
+        usbReturned = true;
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try {
+                startActivity(new Intent(this, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                android.util.Log.i("Mingle", "kembali ke depan sesudah kamera dicolok");
+            } catch (RuntimeException e) {
+                android.util.Log.w("Mingle", "gagal kembali ke depan", e);
+            }
+        }, 800);
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         // Plugin lokal app wajib didaftarkan sebelum bridge dibuat.
@@ -22,6 +64,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KioskPlugin.class);
         registerPlugin(TabletFilesPlugin.class);
         super.onCreate(savedInstanceState);
+        noteUsb(getIntent());
         // Live view kamera di /_ptp/live?after=<seq>: same-origin (tanpa CORS/mixed content, tidak lewat CapacitorHttp),
         // JPEG mentah tanpa base64. Menunggu frame baru maks 1 s; 204 kalau belum ada.
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {

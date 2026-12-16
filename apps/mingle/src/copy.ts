@@ -541,6 +541,7 @@ export const copy = {
       connBusy:
         "Kamera dipegang aplikasi lain (File atau Galeri). Tutup aplikasi itu dari daftar aplikasi terbaru, lalu ketuk Sambungkan ulang.",
       reconnect: "Sambungkan ulang",
+      reconnecting: "Menyambungkan…",
       // Riwayat Tes jepret seperti desktop (W-034): perbesar, bandingkan, pakai setelannya (Rama 17 Des).
       full: "Layar penuh",
       fullExit: "Keluar layar penuh",
