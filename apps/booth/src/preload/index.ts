@@ -39,6 +39,7 @@ const bridge: TetraBridge = {
   crewEventRun: (id, a) => ipcRenderer.invoke("crewEventRun", id, a),
   crewRecap: (id) => ipcRenderer.invoke("crewRecap", id),
   crewOpenEventFolder: (id) => ipcRenderer.invoke("crewOpenEventFolder", id),
+  crewOpenBackupFolder: () => ipcRenderer.invoke("crewOpenBackupFolder"),
   crewGalleryLink: (id) => ipcRenderer.invoke("crewGalleryLink", id),
   crewCloudSettings: (id, patch) => ipcRenderer.invoke("crewCloudSettings", id, patch),
   guestPrintsClaim: (id, paper) => ipcRenderer.invoke("guestPrintsClaim", id, paper),

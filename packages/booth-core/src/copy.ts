@@ -1141,6 +1141,11 @@ export const copy = {
           `Di tiap booth lain: Backstage → Printer → Kirim ke laptop printer → pilih ${name} → ketik kode ${key} → Hubungkan → Simpan.`,
         peers: "Booth yang tersambung",
         noPeers: "Belum ada booth yang tersambung.",
+        /** Salinan foto tablet Mingle di laptop printer (Rama 16 Des: crew tidak tahu letaknya). */
+        backup: "Salinan foto tablet Mingle",
+        backupHint: (dir: string) =>
+          `${dir} · satu folder per acara, isinya foto asli, desain, dan lembar cetak. Folder muncul setelah tablet mengirim salinan pertama.`,
+        openBackup: "Buka folder",
         ago: (s: number) =>
           s < 15 ? "baru saja" : s < 90 ? `${s} detik lalu` : `${Math.round(s / 60)} menit lalu`,
         stale: "tidak terdengar, cek WiFi booth itu",

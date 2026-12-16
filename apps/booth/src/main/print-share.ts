@@ -464,6 +464,7 @@ export function setupPrintShare(o: {
             .map((p) => ({ name: p.name, secAgo: Math.round((Date.now() - p.at) / 1000) }))
             .sort((a, b) => a.secAgo - b.secAgo),
           jobs: o.db.recentPrints(since(), true),
+          ...(o.backup ? { backup: o.backup } : {}),
         };
       },
       // Warna cetakan dikalibrasi di laptop printer; booth yang mengirim memakai nilai ini.

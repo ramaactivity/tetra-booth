@@ -35,7 +35,7 @@ import { openDb } from "./db";
 import { ensureEdsdk, releaseCameraForEdsdk } from "./edsdk";
 import { createFrameWatch } from "./frame-watch";
 import { createGpuWatch } from "./gpu-watch";
-import { registerIpc } from "./ipc";
+import { registerIpc, revealFolder } from "./ipc";
 import { APP_ID, allowQuit, applyKiosk } from "./kiosk";
 import { setupLogging } from "./log";
 import { startMetrics } from "./metrics";
@@ -187,6 +187,8 @@ const onPaired = () => {
 const { sendPrint, crewOnly } = registerIpc(db, alerts, cloud, (p) => gpu.phase(p), onPaired);
 // Printer bersama lewat WiFi (#261): laptop printer menerima cetakan booth lain, atau booth ini mengirim ke sana.
 const boothName = () => cloud.device()?.name ?? hostname();
+/** Salinan soft file tablet Mingle: folder Gambar yang gampang dicari crew (bukan AppData tersembunyi). */
+const mingleBackup = join(app.getPath("pictures"), "Tetra Mingle");
 const share = setupPrintShare({
   mode: printShare,
   hub: device.printHub,
@@ -194,14 +196,20 @@ const share = setupPrintShare({
   alerts,
   name: boothName,
   inbox: join(app.getPath("userData"), "sessions", "lan-prints"),
-  // Salinan soft file tablet Mingle: folder Gambar yang gampang dicari crew (bukan AppData tersembunyi).
-  backup: join(app.getPath("pictures"), "Tetra Mingle"),
+  backup: mingleBackup,
   sendPrint,
   log: (m) => console.info(m),
 });
 ipcMain.handle("crewPrintShare", () => {
   crewOnly();
   return share.info();
+});
+// Backstage → Printer bersama: buka folder salinan tablet Mingle (Rama 16 Des: crew tidak tahu letaknya).
+ipcMain.handle("crewOpenBackupFolder", async (e) => {
+  crewOnly();
+  await mkdir(mingleBackup, { recursive: true });
+  await revealFolder(e.sender, mingleBackup);
+  return mingleBackup;
 });
 ipcMain.handle("crewFindHubs", () => {
   crewOnly();

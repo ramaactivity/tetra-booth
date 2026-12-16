@@ -16,7 +16,7 @@ import {
   RUN_ACTIONS,
   SESSION_ID_PATTERN,
 } from "@tetra/shared";
-import { app, BrowserWindow, clipboard, ipcMain, net, shell } from "electron";
+import { app, BrowserWindow, clipboard, ipcMain, net, shell, type WebContents } from "electron";
 import { z } from "zod";
 import type { Alerts } from "./alerts";
 import { cameraHealth, liveViewUrl, request, ServiceUnavailable } from "./camera-client";
@@ -364,20 +364,7 @@ export function registerIpc(
     const dest = join(root, folderName(name));
     const added = await buildEventFolder(dest, db.eventFiles(eventId));
     console.info(`[crew] folder event ${dest} (+${added} file)`);
-    // Uji otomatis: jangan membuka Explorer/Finder.
-    if (process.env.TETRA_NO_SHELL_OPEN !== "1") {
-      const win = BrowserWindow.fromWebContents(e.sender);
-      if (win?.isKiosk()) {
-        setKioskOn(win, false);
-        win.once("focus", () => {
-          if (!win.isDestroyed()) setKioskOn(win, true);
-        });
-      }
-      // Jendela booth tidak diperkecil (#170): Explorer muncul di depan, mode crew tetap terbuka di belakangnya.
-      // Dulu diperkecil → kembali ke booth, webcam bisa sudah mati dan tamu tertahan di layar kamera bermasalah.
-      const err = await shell.openPath(dest);
-      if (err) throw new Error(`Folder tidak bisa dibuka: ${err}`);
-    }
+    await revealFolder(e.sender, dest);
     return dest;
   });
   // Cetak tamu Guest Cam (#223): jalan di layar tamu (bukan hanya crew). Offline/gagal = daftar kosong, diam.
@@ -1115,4 +1102,21 @@ export function registerIpc(
     }
   });
   return { sendPrint, crewOnly };
+}
+
+/** Buka folder di Explorer/Finder dari mode crew (folder event #155, salinan tablet Mingle). */
+export async function revealFolder(sender: WebContents, dest: string) {
+  // Uji otomatis: jangan membuka Explorer/Finder.
+  if (process.env.TETRA_NO_SHELL_OPEN === "1") return;
+  const win = BrowserWindow.fromWebContents(sender);
+  if (win?.isKiosk()) {
+    setKioskOn(win, false);
+    win.once("focus", () => {
+      if (!win.isDestroyed()) setKioskOn(win, true);
+    });
+  }
+  // Jendela booth tidak diperkecil (#170): Explorer muncul di depan, mode crew tetap terbuka di belakangnya.
+  // Dulu diperkecil → kembali ke booth, webcam bisa sudah mati dan tamu tertahan di layar kamera bermasalah.
+  const err = await shell.openPath(dest);
+  if (err) throw new Error(`Folder tidak bisa dibuka: ${err}`);
 }

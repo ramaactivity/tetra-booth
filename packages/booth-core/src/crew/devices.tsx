@@ -582,6 +582,19 @@ export function PrintSharePanel({
                 )
               }
             />
+            {info.backup && (
+              <Row label={sh.backup} hint={sh.backupHint(info.backup)} testId="share-backup">
+                <Button
+                  variant="secondary"
+                  className={btn}
+                  onClick={() => {
+                    p.crew.openBackupFolder().catch((e: unknown) => onNote(crewText(e)));
+                  }}
+                >
+                  {sh.openBackup}
+                </Button>
+              </Row>
+            )}
             <PrintQueue jobs={info.jobs} hub />
           </div>
         ) : (

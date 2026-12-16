@@ -155,6 +155,7 @@ export const createElectronPlatform = (bridge: TetraBridge, cfg: BoothConfig): B
       eventRun: (id, a) => bridge.crewEventRun(id, a),
       recap: (id) => bridge.crewRecap(id),
       openEventFolder: (id) => bridge.crewOpenEventFolder(id),
+      openBackupFolder: () => bridge.crewOpenBackupFolder(),
       eventSize: (id) => bridge.crewEventSize(id),
       galleryLink: (id) => bridge.crewGalleryLink(id),
       cloudSettings: (id, patch) => bridge.crewCloudSettings(id, patch),

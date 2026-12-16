@@ -82,6 +82,7 @@ export type TetraBridge = {
   crewEventRun: BoothCrew["eventRun"];
   crewRecap: BoothCrew["recap"];
   crewOpenEventFolder: BoothCrew["openEventFolder"];
+  crewOpenBackupFolder: BoothCrew["openBackupFolder"];
   crewEventSize: BoothCrew["eventSize"];
   crewGalleryLink: BoothCrew["galleryLink"];
   crewCloudSettings: BoothCrew["cloudSettings"];

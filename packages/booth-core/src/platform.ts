@@ -209,6 +209,8 @@ export type PrintShareInfo =
       urls: string[];
       peers: { name: string; secAgo: number }[];
       jobs: PrintQueueJob[];
+      /** Folder salinan foto tablet Mingle di laptop ini (Gambar › Tetra Mingle). */
+      backup?: string;
     }
   | {
       mode: "remote";
@@ -325,6 +327,8 @@ export interface BoothCrew {
   eventSize(eventId: string): Promise<EventSize>;
   /** Kumpulkan file sesi event ini ke satu folder lalu buka di Explorer (#155). Balas path folder. */
   openEventFolder(eventId: string): Promise<string>;
+  /** Laptop printer: buka folder salinan foto tablet Mingle (Gambar › Tetra Mingle). Balas path folder. */
+  openBackupFolder(): Promise<string>;
   /** Aktifkan link galeri klien & salin alamatnya ke clipboard (#155). Offline = Error berpesan. */
   galleryLink(eventId: string): Promise<string>;
   /**

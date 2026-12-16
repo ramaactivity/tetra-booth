@@ -67,6 +67,8 @@ test("booth mencetak lewat laptop printer di WiFi yang sama, antre saat putus", 
     const hw = await crewPrinter(hub, true);
     const key = (await hw.getByTestId("share-key").textContent())?.trim() ?? "";
     expect(key).toMatch(/^\d{4}$/);
+    // Laptop printer menunjukkan folder salinan tablet Mingle + tombol Buka (tidak diklik: membuka Explorer sungguhan).
+    await expect(hw.getByTestId("share-backup")).toContainText("Tetra Mingle");
     await hw.screenshot({ path: "test-results/print-share-hub.png" });
 
     booth = await launch(boothData);
