@@ -193,6 +193,10 @@ export const copy = {
     chooseTitle: boothCopy.design.chooseTitle,
     tapHint: boothCopy.design.tapHint,
     gets: boothCopy.design.gets,
+    view: boothCopy.design.view,
+    pick: boothCopy.design.pick,
+    pickThis: boothCopy.design.pickThis,
+    others: boothCopy.design.others,
   },
   live: {
     look: "Lihat ke kamera, ya",

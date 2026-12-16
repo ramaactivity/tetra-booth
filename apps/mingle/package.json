@@ -1,6 +1,6 @@
 {
   "name": "mingle",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "private": true,
   "description": "Tetra Mingle: aplikasi tablet mingle photobooth",
   "type": "module",

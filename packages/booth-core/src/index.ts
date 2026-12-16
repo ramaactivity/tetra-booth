@@ -10,6 +10,7 @@ export type * from "./platform";
 export { SessionRunner } from "./SessionRunner";
 export { StageHelper } from "./StageHelper";
 export { StageTv } from "./StageTv";
+export { fitBox, fitWidth } from "./screens/LayoutSelect";
 export * from "./session";
 export type { StageTvState } from "./stage";
 export { Done, Logo, Stage } from "./ui";

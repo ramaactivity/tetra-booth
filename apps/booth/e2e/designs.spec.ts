@@ -228,12 +228,18 @@ test("mode event multi desain: pilih desain → foto sesuai desain, tanpa bayar"
     const cards = w.getByTestId("layout-card");
     await expect(cards).toHaveCount(2);
     // Pratinjau = render template engine (bukan kotak slot), tanpa harga.
-    // v4 (#342): desain strip 2x6x2 tampil dua strip berdampingan (yang didapat tamu) + 1 kartu 4R = 3 gambar.
-    await expect(cards.locator("img")).toHaveCount(3, { timeout: 10_000 });
+    // Satu desain = satu gambar, juga strip 2x6x2 (Rama 16 Des; dulu dua strip berdampingan) → 2 kartu = 2 gambar.
+    await expect(cards.locator("img")).toHaveCount(2, { timeout: 10_000 });
     await expect(cards.filter({ hasText: "Rp" })).toHaveCount(0);
     await w.waitForTimeout(500); // animasi masuk layar selesai dulu
     await w.screenshot({ path: "test-results/designs-pick.png" });
-    await cards.filter({ hasText: "Bingkai Emas" }).click();
+    // "Lihat" = pratinjau layar penuh, dipilih dari sana (Rama 16 Des); sentuh kartu sudah diuji di atas.
+    const idx = (await cards.allInnerTexts()).findIndex((t) => t.includes("Bingkai Emas"));
+    await w.getByTestId("layout-zoom").nth(idx).click();
+    await expect(
+      w.getByTestId("layout-zoom-view").getByRole("heading", { name: "Bingkai Emas" }),
+    ).toBeVisible();
+    await w.getByTestId("layout-zoom-pick").click();
     await w.getByRole("button", { name: "Siap, mulai!" }).click();
     // Kalimat sebelum foto (#103): foto 1 dari 2, lalu foto terakhir. Suara ON tanpa file → tetap jalan.
     await expect(w.getByText("Siap-siap, gaya pertama!")).toBeVisible();

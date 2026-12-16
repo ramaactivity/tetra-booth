@@ -1,5 +1,14 @@
-import { ArrowLeft, Camera as CameraIcon, CircleAlert, Images, UserCog } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { fitBox, fitWidth } from "@tetra/booth-core";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera as CameraIcon,
+  CircleAlert,
+  Images,
+  Maximize2,
+  UserCog,
+} from "lucide-react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { designPreviews, type MingleEvent } from "../bundle";
 import { copy } from "../copy";
 import { Btn, Tri } from "../ui";
@@ -7,11 +16,16 @@ import { Btn, Tri } from "../ui";
 const t = copy.attract;
 /** Tamu pergi tanpa memilih desain → kembali ke layar awal (sama dengan LAYOUT_IDLE_MS booth desktop). */
 const PICK_IDLE_MS = 60_000;
+/** Bagian tetap kartu desain (fitWidth): padding kartu 2×12 + pratinjau 2×16 + nama/keterangan 66 + tombol 60. */
+const CARD_Y = 24 + 32 + 66 + 60;
+const CARD_X = 24 + 32;
+const PILL =
+  "inline-flex h-12 items-center justify-center gap-1.5 rounded-full text-[17px] font-semibold whitespace-nowrap transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]";
 
 /**
  * Layar awal Mode Event (#397, pola attract booth desktop): live view kamera mati sampai tamu mulai, supaya baterai
  * kamera & tablet tidak terkuras saat booth sepi. Acara 2–5 desain: tamu memilih desain dulu (pola LayoutSelect
- * booth, ukuran kanvas tablet), sentuh kartu = langsung mulai.
+ * booth, ukuran kanvas tablet), sentuh kartu atau "Pilih" = langsung mulai, "Lihat" = pratinjau layar penuh.
  */
 export function Attract({
   event,
@@ -47,11 +61,19 @@ export function Attract({
 
   const back = useRef(onBack);
   back.current = onBack;
+  // Desain yang dibuka layar penuh (Rama 16 Des): tamu melihat detailnya dulu, lalu pilih dari sana.
+  const [zoom, setZoom] = useState<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: buka/tutup pratinjau = tamu masih memilih, hitung ulang
   useEffect(() => {
-    if (!pick) return;
+    if (!pick) {
+      setZoom(null);
+      return;
+    }
     const id = setTimeout(() => back.current(), PICK_IDLE_MS);
     return () => clearTimeout(id);
-  }, [pick]);
+  }, [pick, zoom]);
+  const z = event.designs.find((d) => d.id === zoom);
+  const zsrc = z && previews?.[z.id];
 
   const crew = (
     <button
@@ -77,7 +99,6 @@ export function Attract({
   );
 
   if (pick) {
-    const many = event.designs.length > 3;
     return (
       <section
         className="absolute inset-0 flex flex-col bg-canvas px-12 pt-8 pb-10 text-graphite portrait:px-8"
@@ -92,42 +113,122 @@ export function Attract({
         </h1>
         <p className="mt-2 text-[22px] font-medium text-graphite-2">{t.tapHint}</p>
         <div
-          className={`mt-8 flex min-h-0 flex-1 gap-6 ${many ? "snap-x overflow-x-auto" : ""} portrait:grid portrait:grid-cols-2 portrait:content-start portrait:overflow-y-auto`}
+          style={{ containerType: "size" }}
+          className="mt-8 flex min-h-0 flex-1 snap-x items-center gap-6 overflow-x-auto"
         >
           {event.designs.map((d, i) => {
-            const double = d.layout.paper === "2x6x2" || d.layout.paper === "3x4x2";
             const src = previews?.[d.id];
             return (
-              <button
+              <div
                 key={d.id}
-                type="button"
-                data-testid="design-card"
-                onClick={() => onPick(d.id)}
-                className={`flex min-h-0 shrink-0 snap-start flex-col rounded-[32px] bg-surface p-3 text-left shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.985] ${many ? "w-[360px]" : "flex-1"} portrait:h-[440px] portrait:w-auto`}
+                style={{ width: fitWidth(d.layout, CARD_Y, CARD_X, 228) }}
+                className="flex shrink-0 snap-start flex-col rounded-[32px] bg-surface p-3 shadow-soft"
               >
-                <div
-                  className={`flex min-h-0 flex-1 items-center justify-center gap-4 rounded-[24px] p-6 ${i % 2 ? "bg-blush-soft" : "bg-sage"}`}
+                <button
+                  type="button"
+                  data-testid="design-card"
+                  onClick={() => onPick(d.id)}
+                  className="flex flex-col text-left transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.985]"
                 >
-                  {src &&
-                    (double ? [0, 1] : [0]).map((k) => (
+                  <div
+                    style={fitBox(d.layout, CARD_Y - 32)}
+                    className={`flex w-full items-center justify-center rounded-[24px] p-4 ${i % 2 ? "bg-blush-soft" : "bg-sage"}`}
+                  >
+                    {src && (
                       <img
-                        key={k}
                         src={src}
                         alt=""
                         className="max-h-full max-w-full min-w-0 rounded-md object-contain shadow-float"
                       />
-                    ))}
+                    )}
+                  </div>
+                  <div className="w-full px-2 pt-3">
+                    <b className="block truncate text-[24px] leading-[30px] font-semibold tracking-[-0.02em]">
+                      {d.name}
+                    </b>
+                    <span className="block truncate text-lg leading-6 font-medium text-graphite-2">
+                      {d.info || t.gets(d.layout.slots.length, d.layout.paper)}
+                    </span>
+                  </div>
+                </button>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="design-zoom"
+                    onClick={() => setZoom(d.id)}
+                    className={`${PILL} bg-canvas text-graphite`}
+                  >
+                    <Maximize2 size={18} />
+                    {t.view}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onPick(d.id)}
+                    className={`${PILL} bg-graphite text-[#f6f7f3]`}
+                  >
+                    {t.pick}
+                    <ArrowRight size={18} />
+                  </button>
                 </div>
-                <div className="px-3 pt-4 pb-2">
-                  <b className="block text-[24px] font-semibold tracking-[-0.02em]">{d.name}</b>
-                  <span className="mt-0.5 block text-lg font-medium text-graphite-2">
-                    {d.info || t.gets(d.layout.slots.length, d.layout.paper)}
-                  </span>
-                </div>
-              </button>
+              </div>
             );
           })}
         </div>
+        {z && (
+          <div
+            data-testid="design-zoom-view"
+            className="absolute inset-0 z-20 flex flex-col bg-canvas px-12 pt-8 pb-10 portrait:px-8"
+          >
+            <Btn
+              icon={<ArrowLeft size={22} />}
+              onClick={() => setZoom(null)}
+              className="self-start"
+            >
+              {t.others}
+            </Btn>
+            <div
+              style={
+                {
+                  containerType: "size",
+                  // Mendatar: teks & tombol di kanan (340 + jarak 40); tegak: di bawah (±206 px).
+                  "--wl": fitWidth(z.layout, 64, 64, 228, 380),
+                  "--wp": fitWidth(z.layout, 64 + 206, 64, 228),
+                } as CSSProperties
+              }
+              className="mt-6 flex min-h-0 flex-1 items-center gap-10 portrait:flex-col portrait:gap-6"
+            >
+              <div
+                style={{ aspectRatio: `${z.layout.canvas.width} / ${z.layout.canvas.height}` }}
+                className="flex max-h-full w-(--wl) shrink-0 items-center justify-center rounded-[32px] bg-sage p-8 portrait:max-h-[calc(100cqh-206px)] portrait:w-(--wp)"
+              >
+                {zsrc && (
+                  <img
+                    src={zsrc}
+                    alt={z.name}
+                    className="max-h-full max-w-full min-w-0 rounded-md object-contain shadow-float"
+                  />
+                )}
+              </div>
+              <div className="flex w-[340px] shrink-0 flex-col items-start justify-end portrait:w-full portrait:items-center portrait:text-center">
+                <h2 className="text-[40px] leading-[1.05] font-semibold tracking-[-0.03em]">
+                  {z.name}
+                </h2>
+                <p className="mt-2 text-[20px] font-medium text-graphite-2">
+                  {z.info || t.gets(z.layout.slots.length, z.layout.paper)}
+                </p>
+                <Btn
+                  primary
+                  knob={<ArrowRight size={24} />}
+                  onClick={() => onPick(z.id)}
+                  data-testid="design-zoom-pick"
+                  className="mt-8"
+                >
+                  {t.pickThis}
+                </Btn>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
     );
   }

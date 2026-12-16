@@ -229,6 +229,11 @@ export const copy = {
   design: {
     chooseTitle: "Pilih desainnya",
     tapHint: "Sentuh salah satu, langsung mulai foto.",
+    /** Tombol di kartu: buka pratinjau layar penuh / pilih langsung (Rama 16 Des). */
+    view: "Lihat",
+    pick: "Pilih",
+    pickThis: "Pilih desain ini",
+    others: "Desain lain",
     /** Keterangan kartu desain: jumlah foto + yang didapat tamu (lembar ganda = 2 potong). */
     gets: (shots: number, paper: string) =>
       paper === "2x6x2"
