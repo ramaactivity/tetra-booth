@@ -13,6 +13,7 @@ import {
   type EventBranding,
   type EventTemplate,
 } from "@/lib/event-bundle";
+import { ymdWib } from "@/lib/events";
 import { type PhotoboxSettings, photoboxKey } from "@/lib/payments";
 import type { requireMember } from "@/lib/supabase/server";
 import { applySettings } from "../events/[id]/settings/actions";
@@ -34,6 +35,8 @@ export async function assignToEvent(
   layout: { id: string; paper: string },
   eventId: string,
   price?: number,
+  /** Bangun ulang saja (versi template terbaru), desain & harga tidak diubah (#404). */
+  keep = false,
 ): Promise<{ ok: boolean; message: string; slug?: string }> {
   const { data: ev } = await db
     .from("events")
@@ -81,7 +84,7 @@ export async function assignToEvent(
   );
   const mine = `tpl:${layout.id}`;
   const designs =
-    ev.mode === "photobox"
+    ev.mode === "photobox" || keep
       ? current
       : [mine, ...current.filter((d) => d !== mine && designPaper(d) === layout.paper)].slice(
           0,
@@ -144,7 +147,7 @@ export async function assignToEvent(
       .filter((l) => !("preset" in l) || (EVENT_PRESETS as readonly string[]).includes(l.preset))
       .map((l) => [photoboxKey(l), l.price]),
   );
-  if (ev.mode === "photobox") sold.set(`tpl-${layout.id}`, price ?? 25000);
+  if (ev.mode === "photobox" && !keep) sold.set(`tpl-${layout.id}`, price ?? 25000);
   for (const [k, p] of sold) {
     f.set(`pb_${k}`, "on");
     set(`price_${k}`, p);
@@ -170,4 +173,31 @@ export async function assignToEvent(
             : `Jadi desain utama ${ev.name}${designs.length > 1 ? ` (+${designs.length - 1} pilihan tamu)` : ""}.`,
       }
     : { ok: false, message: r.message };
+}
+
+/**
+ * Simpan template → acara yang memakainya dan belum lewat (tanggal WIB hari ini ke depan, belum di-purge) langsung
+ * dibangun ulang dengan versi terbaru (Rama 16 Des, #404: "harusnya langsung singkron"). Acara yang sudah lewat
+ * tetap memakai versi lamanya (FSD §5.5, #74). Booth menarik bundle baru ≤ 5 menit, tablet saat Muat ulang.
+ */
+export async function refreshEvents(
+  db: Db,
+  orgId: string,
+  layout: { id: string; paper: string },
+): Promise<{ done: string[]; failed: string[] }> {
+  const { data } = await db
+    .from("events")
+    .select("id, name, settings")
+    .eq("organization_id", orgId)
+    .gte("event_date", ymdWib(Date.now()))
+    .is("purged_at", null);
+  const done: string[] = [];
+  const failed: string[] = [];
+  // ponytail: cocokkan id template di mana pun dalam settings (utama, extras, photobox, stage); UUID tidak bentrok.
+  const using = (data ?? []).filter((e) => JSON.stringify(e.settings ?? {}).includes(layout.id));
+  for (const ev of using) {
+    const r = await assignToEvent(db, orgId, layout, ev.id, undefined, true);
+    (r.ok ? done : failed).push(ev.name);
+  }
+  return { done, failed };
 }

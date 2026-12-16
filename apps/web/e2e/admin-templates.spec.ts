@@ -166,6 +166,8 @@ test("editor template: versi baru, dipakai event, booth menerima layout + aset",
     // Pakai di event lewat wizard Buat event: kertas 4R → template ini → booth uji.
     await createEventViaWizard(page, {
       name: evName,
+      // Acara mendatang: versi template baru ikut terpasang otomatis (#404).
+      date: "2099-12-31",
       paper: /Foto 4R/,
       designs: [tplName],
       devices: [dev?.name ?? ""],
@@ -200,7 +202,7 @@ test("editor template: versi baru, dipakai event, booth menerima layout + aset",
     const file = await fetch(m.files[0].url);
     expect(sha(new Uint8Array(await file.arrayBuffer()))).toBe(m.files[0].sha256);
 
-    // Versi baru template tidak mengubah event sampai pengaturannya disimpan ulang.
+    // Versi baru template langsung dipakai event yang belum lewat (#404), tanpa Simpan ulang Pengaturan.
     const { data: tpl } = await db.from("layouts").select("id").eq("name", tplName).single();
     await page.goto(`/admin/templates/${tpl?.id}`);
     await page.getByRole("button", { name: "Unggahan", exact: true }).click();
@@ -209,10 +211,14 @@ test("editor template: versi baru, dipakai event, booth menerima layout + aset",
     await expect(page.getByRole("status")).toContainText("Tersimpan · versi 3", {
       timeout: 30_000,
     });
+    await expect(page.getByRole("status")).toContainText(`Acara ikut diperbarui: ${evName}`);
     const { data: e2 } = await db.from("events").select("settings").eq("id", ev.id).single();
-    expect(e2?.settings).toMatchObject({ template: { layoutVersion: 2 } });
-    await page.goto(`/admin/events/${ev.id}/settings`);
-    await expect(page.getByText("Event memakai v2. Simpan untuk memakai v3.")).toBeVisible();
+    expect(e2?.settings).toMatchObject({ template: { layoutVersion: 3 } });
+    const m3 = await (
+      await request.get(`/api/booth/events/${ev.id}/bundle`, { headers: auth })
+    ).json();
+    expect(m3.config.layout.version).toBe(3);
+    expect(m3.config.layout.overlay).toBeUndefined();
   } finally {
     await db.from("events").delete().eq("name", evName);
     const { data: l } = await db.from("layouts").select("id").eq("name", tplName).maybeSingle();

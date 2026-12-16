@@ -17,7 +17,7 @@ import { z } from "zod";
 import { copyLayout, StoredLayout } from "@/lib/layouts";
 import { requireMember } from "@/lib/supabase/server";
 import { layoutFromUpload, MAX_UPLOAD, pngSize, storeAsset } from "@/lib/template-upload";
-import { assignToEvent } from "./assign";
+import { assignToEvent, refreshEvents } from "./assign";
 
 const NewTemplate = z.object({
   name: z.string().trim().min(1).max(80),
@@ -212,13 +212,27 @@ export async function saveTemplate(
     spec: spec as unknown as NonNullable<Json>,
   });
   if (error) return { ok: false, message: "Gagal menyimpan, coba lagi" };
-  await db.from("layouts").update({ name }).eq("id", layoutId).eq("organization_id", orgId);
+  const { data: l } = await db
+    .from("layouts")
+    .update({ name })
+    .eq("id", layoutId)
+    .eq("organization_id", orgId)
+    .select("id, paper")
+    .single();
+  const sync = l ? await refreshEvents(db, orgId, l) : { done: [], failed: [] };
   revalidatePath("/admin/templates");
   revalidatePath(`/admin/templates/${layoutId}`);
   return {
     ok: true,
     version,
-    message: `Tersimpan · versi ${version}. Event memakai versi ini setelah pengaturannya disimpan ulang.`,
+    message: [
+      `Tersimpan · versi ${version}.`,
+      sync.done.length > 0 && `Acara ikut diperbarui: ${sync.done.join(", ")}.`,
+      sync.failed.length > 0 &&
+        `Gagal memperbarui ${sync.failed.join(", ")}: buka Pengaturan acaranya lalu Simpan.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
   };
 }
 
