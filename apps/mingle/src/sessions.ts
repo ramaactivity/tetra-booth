@@ -15,7 +15,7 @@ export const SessionManifest = z.object({
   createdAt: z.string(),
   /** Fotografer menekan Cetak (atau cetak otomatis acara); dikirim ke meja cetak oleh `desk.ts` (MG5). */
   print: z.enum(["no", "queued"]).default("no"),
-  /** Lembar cetakan pertama (mode Event: dipilih crew − n +, sama dengan booth desktop). Cetak lagi tetap 1 lembar. */
+  /** Lembar cetakan pertama (mode Event: dipilih crew − n +, sama dengan booth desktop); Cetak lagi di reprintCopies. */
   copies: z.number().int().min(1).max(10).default(1),
   /** Cetak lagi dari mode crew (M07): tiap kali = job baru `{id}-r{n}` (laptop printer menolak id yang sama). */
   reprints: z.number().int().min(0).default(0),

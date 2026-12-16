@@ -188,6 +188,7 @@ export const copy = {
     look: "Lihat ke kamera, ya",
     /** Peringatan crew di layar foto (fakta · akibat), hanya saat ada masalah. */
     lowBattery: (n: number) => `Baterai tablet ${n}% · colok charger`,
+    lowSpace: (free: string) => `Memori tablet tinggal ${free} · kosongkan di Backstage`,
     deskAway: (n: number) => `Laptop printer tak terjangkau · ${n} cetakan menunggu`,
     deskKey: (n: number) => `Kode laptop printer salah · ${n} cetakan menunggu`,
     deskNone: (n: number) => `Laptop printer belum dipasang · ${n} cetakan menunggu`,
@@ -483,6 +484,24 @@ export const copy = {
       toDslr: "Ganti ke kamera DSLR",
     },
     battery: "Baterai tablet",
+    storage: {
+      group: "Memori & foto",
+      title: "Memori tablet",
+      free: (free: string, total: string) => `${free} kosong dari ${total}`,
+      low: (free: string) => `Tinggal ${free} · hapus foto acara lama`,
+      folder: "Folder foto",
+      folderSub: "Documents › Tetra Mingle › tanggal acara",
+      open: "Buka",
+      openFail: "Buka aplikasi Files › Documents › Tetra Mingle",
+      old: "Foto acara lama",
+      oldSub: (n: number) => `${n} sesi sudah aman di galeri online & laptop`,
+      clean: "Hapus",
+      confirmTitle: (n: number) => `Hapus ${n} sesi acara lama dari aplikasi?`,
+      confirmBody:
+        "Foto tetap ada di galeri online, di laptop printer, dan di folder Documents tablet. Yang dihapus hanya salinan di dalam aplikasi Mingle.",
+      no: "Batal",
+      yes: "Hapus dari aplikasi",
+    },
     info: {
       battery: (n: number) => `Baterai tablet ${n}%`,
     },

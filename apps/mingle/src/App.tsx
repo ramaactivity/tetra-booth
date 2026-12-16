@@ -7,6 +7,7 @@ import { loadMingleEvent, type MingleEvent, renderStrip, uprightPortrait } from 
 import { type CameraInfo, type CameraSource, createCameraFor } from "./camera";
 import { copy } from "./copy";
 import { type DeskState, startDesk } from "./desk";
+import { gb, LOW_SPACE, startPublish, useSpace } from "./folder";
 import { setPortrait } from "./kiosk";
 import {
   loadOverrides,
@@ -161,6 +162,7 @@ export function App() {
   const lastEvent = useRef<MingleEvent | null>(null);
   if ("event" in screen) lastEvent.current = screen.event;
   const battery = useBattery();
+  const space = useSpace();
   /** Satu masalah untuk crew di layar foto; cetakan menunggu lebih penting dari baterai yang masih bisa dicas. */
   const alert = (() => {
     const n = desk.pending;
@@ -170,6 +172,7 @@ export function App() {
         : desk.check === "badkey"
           ? copy.live.deskKey(n)
           : copy.live.deskAway(n);
+    if (space && space.free < LOW_SPACE) return copy.live.lowSpace(gb(space.free));
     if (battery && !battery.charging && battery.pct < 20) return copy.live.lowBattery(battery.pct);
     return null;
   })();
@@ -188,17 +191,17 @@ export function App() {
   // Antrean meja cetak (MG5) juga jalan sejak tablet terpasang, terpisah dari unggah: cetak tidak menunggu internet.
   useEffect(() => {
     if (!deviceName) return;
-    const d = startDesk(
-      () => deviceName,
-      setDesk,
-      () => {
-        const e = lastEvent.current;
-        return e ? { id: e.id, name: e.name, date: e.date } : null;
-      },
-    );
+    const current = () => {
+      const e = lastEvent.current;
+      return e ? { id: e.id, name: e.name, date: e.date } : null;
+    };
+    const d = startDesk(() => deviceName, setDesk, current);
     printer.current = d;
+    // Salinan ke Documents tablet (folder yang terlihat di Files), tidak menunggu laptop maupun internet.
+    const pub = startPublish(current);
     return () => {
       d.stop();
+      pub.stop();
       printer.current = null;
     };
   }, [deviceName]);

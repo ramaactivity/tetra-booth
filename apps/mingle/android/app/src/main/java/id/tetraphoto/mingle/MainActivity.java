@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PtpCameraPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
         registerPlugin(KioskPlugin.class);
+        registerPlugin(TabletFilesPlugin.class);
         super.onCreate(savedInstanceState);
         // Live view kamera di /_ptp/live?after=<seq>: same-origin (tanpa CORS/mixed content, tidak lewat CapacitorHttp),
         // JPEG mentah tanpa base64. Menunggu frame baru maks 1 s; 204 kalau belum ada.

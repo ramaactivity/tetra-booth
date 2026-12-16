@@ -43,7 +43,7 @@ export type DeskState = {
   pending: number;
   backup: DeskBackup | null;
 };
-/** Acara yang sedang dibuka di tablet: hanya sesinya yang disalin (bukan riwayat acara lama di tablet). */
+/** Acara yang sedang dibuka di tablet: sesinya disalin lebih dulu, lalu sisa acara sebelumnya (lihat knownEvents). */
 export type DeskEvent = { id: string; name: string; date: string };
 
 const KEY = "desk";
@@ -218,9 +218,59 @@ async function send(
 /** Laptop printer menjawab 404 (versi lama): jangan tanya lagi tiap 5 dtk, cek ulang tiap 5 menit. */
 let oldUntil = 0;
 
-/** Folder acara di laptop: tanggal acara (atau tanggal sesi WIB) + nama acara. */
-const folderOf = (ev: DeskEvent, m: SessionManifest) =>
+/** Folder acara (laptop & Documents tablet): tanggal acara (atau tanggal sesi WIB) + nama acara. */
+export const folderOf = (ev: DeskEvent, m: SessionManifest) =>
   `${/^\d{4}-\d{2}-\d{2}/.test(ev.date) ? ev.date.slice(0, 10) : new Date(m.createdAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" })} ${ev.name}`;
+
+/** File satu sesi yang disalin keluar aplikasi: [jalur di folder data aplikasi, nama di folder salinan]. */
+export const sessionParts = async (m: SessionManifest): Promise<[string, string][]> => [
+  ...Array.from({ length: m.shots }, (_, i): [string, string] => [
+    originalPath(m.id, i),
+    `foto-${i + 1}.jpg`,
+  ]),
+  [await piecePath(m.id), "desain.jpg"],
+  [`sessions/${m.id}/strip.jpg`, "cetak.jpg"],
+];
+
+/**
+ * Nama & tanggal acara yang pernah dibuka di tablet (manifest sesi hanya menyimpan id acara): salinan sesi acara
+ * sebelumnya tetap bisa dikirim ke folder yang benar walau crew sudah ganti acara sebelum salinannya selesai.
+ */
+const EVENTS_KEY = "desk-events";
+let known: Record<string, DeskEvent> | null = null;
+export async function knownEvents(ev: DeskEvent | null) {
+  if (!known) {
+    const raw = await kv.get(EVENTS_KEY);
+    try {
+      known = JSON.parse(raw ?? "{}") as Record<string, DeskEvent>;
+    } catch {
+      known = {}; // Rusak: mulai lagi dari acara yang dibuka; cetak tidak boleh ikut berhenti.
+    }
+  }
+  const k = known[ev?.id ?? ""];
+  if (ev && (k?.name !== ev.name || k?.date !== ev.date)) {
+    known[ev.id] = ev;
+    await kv.set(EVENTS_KEY, JSON.stringify(known));
+  }
+  return known;
+}
+
+/** Sesi yang perlu disalin keluar aplikasi, acara yang sedang dibuka lebih dulu; acara tanpa nama tercatat dilewati. */
+export function dueFirst(
+  all: SessionManifest[],
+  ev: DeskEvent | null,
+  events: Record<string, DeskEvent>,
+) {
+  const out: { m: SessionManifest; ev: DeskEvent }[] = [];
+  for (const m of all) {
+    const e = events[m.eventId];
+    if (e && !m.test && !m.open) out.push({ m, ev: e });
+  }
+  return out.sort((a, b) => Number(b.ev.id === ev?.id) - Number(a.ev.id === ev?.id));
+}
+
+/** Semua file sesi sudah ada di laptop printer. */
+export const backedUp = async (id: string) => !!(await kget(backupKey(id)));
 
 /**
  * Salin satu sesi ke laptop printer: foto asli resolusi penuh dari kamera + desain + lembar cetak. Dikirim ulang utuh
@@ -232,15 +282,7 @@ async function backupOne(
   ev: DeskEvent,
   m: SessionManifest,
 ): Promise<boolean | "unsupported"> {
-  const parts: [string, string][] = [
-    ...Array.from({ length: m.shots }, (_, i): [string, string] => [
-      originalPath(m.id, i),
-      `foto-${i + 1}.jpg`,
-    ]),
-    [await piecePath(m.id), "desain.jpg"],
-    [`sessions/${m.id}/strip.jpg`, "cetak.jpg"],
-  ];
-  for (const [path, name] of parts) {
+  for (const [path, name] of await sessionParts(m)) {
     const data = await files.read(path).catch(() => null);
     if (!data) continue;
     let r: Response;
@@ -326,10 +368,11 @@ export function startDesk(
       // Salinan soft file sesudah cetak: tidak pernah mendahului cetakan, berhenti begitu ada Cetak baru.
       let backup: DeskBackup | null = null;
       const ev = current();
-      if (check && check !== "badkey" && left === 0 && ev) {
-        const due: SessionManifest[] = [];
-        for (const m of all)
-          if (m.eventId === ev.id && !m.test && !(await kget(backupKey(m.id)))) due.push(m);
+      const events = await knownEvents(ev);
+      if (check && check !== "badkey" && left === 0) {
+        const due: { m: SessionManifest; ev: DeskEvent }[] = [];
+        for (const d of dueFirst(all, ev, events))
+          if (!(await kget(backupKey(d.m.id)))) due.push(d);
         // Cek dulu tanpa file: Tetra Booth laptop versi lama menjawab 404 (jangan kirim foto 10 MB tiap 5 dtk ke sana).
         const probe =
           due.length > 0 && Date.now() >= oldUntil
@@ -341,9 +384,9 @@ export function startDesk(
         if (probe?.status === 404) oldUntil = Date.now() + 5 * 60_000;
         backup = { left: due.length, ok: Date.now() >= oldUntil };
         if (due.length > 0 && (!probe || !backup.ok)) due.length = 0;
-        for (const m of due) {
+        for (const { m, ev: e } of due) {
           if (kicked || stopped) break;
-          const r = await backupOne(target, from(), ev, m);
+          const r = await backupOne(target, from(), e, m);
           if (r === "unsupported") backup.ok = false;
           if (r !== true) break;
           await kset(backupKey(m.id), "1");

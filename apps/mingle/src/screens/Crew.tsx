@@ -13,7 +13,9 @@ import {
   Delete,
   Download,
   Flag,
+  FolderOpen,
   Hand,
+  HardDrive,
   Images,
   Info,
   LayoutDashboard,
@@ -30,6 +32,7 @@ import {
   Smartphone,
   Tablet,
   Timer,
+  Trash2,
   Type,
   Volume2,
   X,
@@ -40,6 +43,7 @@ import type { CameraInfo, CameraSource, MingleCamera } from "../camera";
 import { copy } from "../copy";
 import { hasPin, setPin, verifyPin } from "../crew";
 import { type DeskState, type PrintState, sessionPrint } from "../desk";
+import { gb, LOW_SPACE, oldSafeSessions, openFolder, removeSessions, useSpace } from "../folder";
 import { kioskLocked, setKiosk } from "../kiosk";
 import { finish, type Overrides, pause, type Run, resume, runMs } from "../run";
 import {
@@ -717,7 +721,8 @@ export function Crew({
           onChange={(o) => onOverrides({ ...overrides, look: { ...settings.look, ...o } })}
         />
       );
-    if (page === "tab") return <TabPage device={device} token={deviceToken} onEvents={onEvents} />;
+    if (page === "tab")
+      return <TabPage device={device} token={deviceToken} eventId={event.id} onEvents={onEvents} />;
     return (
       <Page title={b.nav.ring} sub={b.counts(shots.length, photos, sheets)}>
         <Flow run={run} />
@@ -1490,13 +1495,23 @@ function CamPage({
 function TabPage({
   device,
   token,
+  eventId,
   onEvents,
 }: {
   device: string;
   token: string;
+  eventId: string;
   onEvents: () => void;
 }) {
   const battery = useBattery();
+  const space = useSpace();
+  const st = b.storage;
+  const [openFail, setOpenFail] = useState(false);
+  const [old, setOld] = useState<SessionManifest[]>([]);
+  const [ask, setAsk] = useState(false);
+  useEffect(() => {
+    void oldSafeSessions(eventId).then(setOld);
+  }, [eventId]);
   return (
     <Page title={b.nav.tab} sub={device}>
       <div className="grid grid-cols-2 content-start gap-4 portrait:grid-cols-1">
@@ -1504,6 +1519,36 @@ function TabPage({
           <AppRow token={token} />
           {battery !== null && (
             <Item icon={<BatteryMedium size={22} />} title={b.battery} sub={`${battery}%`} />
+          )}
+        </Group>
+        <Group title={st.group}>
+          {space && (
+            <Item
+              icon={<HardDrive size={22} />}
+              title={st.title}
+              sub={
+                space.free < LOW_SPACE
+                  ? st.low(gb(space.free))
+                  : st.free(gb(space.free), gb(space.total))
+              }
+              warn={space.free < LOW_SPACE}
+            />
+          )}
+          <Item
+            icon={<FolderOpen size={22} />}
+            title={st.folder}
+            sub={openFail ? st.openFail : st.folderSub}
+            action={
+              <Act onClick={() => void openFolder().then((ok) => setOpenFail(!ok))}>{st.open}</Act>
+            }
+          />
+          {old.length > 0 && (
+            <Item
+              icon={<Trash2 size={22} />}
+              title={st.old}
+              sub={st.oldSub(old.length)}
+              action={<Act onClick={() => setAsk(true)}>{st.clean}</Act>}
+            />
           )}
         </Group>
         <Group title={b.groups.event}>
@@ -1515,6 +1560,35 @@ function TabPage({
           />
         </Group>
       </div>
+      {ask && (
+        <div className="fixed inset-0 z-30 grid place-items-center bg-graphite/50">
+          <div className="grid w-[620px] max-w-[calc(100%-48px)] gap-3.5 rounded-[36px] bg-surface p-8 shadow-float">
+            <b className="text-[30px] font-semibold tracking-[-0.03em]">
+              {st.confirmTitle(old.length)}
+            </b>
+            <p className="text-lg leading-relaxed font-medium text-graphite-2">{st.confirmBody}</p>
+            <div className="mt-1.5 flex items-center gap-3">
+              <Btn
+                onClick={() => setAsk(false)}
+                className="shadow-[inset_0_0_0_2px_var(--hairline)]! bg-transparent!"
+              >
+                {st.no}
+              </Btn>
+              <span className="flex-1" />
+              <Btn
+                primary
+                knob={<Trash2 size={21} />}
+                onClick={() => {
+                  setAsk(false);
+                  void removeSessions(old).then(() => setOld([]));
+                }}
+              >
+                {st.yes}
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
     </Page>
   );
 }
