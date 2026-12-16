@@ -31,8 +31,8 @@ export const EventSettingsSchema = z.object({
   /** Layar "ngaca dulu" sebelum foto pertama (#254): tamu merapikan diri, tekan Mulai; 0 = langsung hitung mundur. */
   mirrorSec: z.number().int().min(0).max(60).default(20),
   shotDelaySec: z.number().min(0).max(10).default(2),
-  retakeMax: z.number().int().min(0).max(5).default(2),
-  maxPrints: z.number().int().min(1).max(10).default(2),
+  retakeMax: z.number().int().min(0).max(5).default(3),
+  maxPrints: z.number().int().min(1).max(10).default(10),
   /** Layar hasil (#354): 60 detik seperti Mingle M13, dimulai ulang tiap tamu menyentuh layar. */
   reviewTimeoutSec: z.number().int().min(5).max(120).default(60),
   qrScreenSec: z.number().int().min(10).max(300).default(45),

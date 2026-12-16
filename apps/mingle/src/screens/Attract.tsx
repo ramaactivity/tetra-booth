@@ -1,4 +1,5 @@
-import { fitBox, fitWidth } from "@tetra/booth-core";
+import { columnItems, fitBox, fitWidth } from "@tetra/booth-core";
+import { files } from "@tetra/platform-capacitor";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +12,7 @@ import {
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { designPreviews, type MingleEvent } from "../bundle";
 import { copy } from "../copy";
+import { listSessions, piecePath } from "../sessions";
 import { Btn, Tri } from "../ui";
 
 const t = copy.attract;
@@ -19,6 +21,25 @@ const PICK_IDLE_MS = 60_000;
 /** Bagian tetap kartu desain (fitWidth): padding kartu 2×12 + pratinjau 2×16 + nama/keterangan 66 + tombol 60. */
 const CARD_Y = 24 + 32 + 66 + 60;
 const CARD_X = 24 + 32;
+/** Galeri berjalan panel kanan (pola layar awal booth desktop #143): maks. sesi, lebar decode, px per detik. */
+const MAX_PIECES = 16;
+const PIECE_W = 360;
+const DRIFT_PX_S = 20;
+type Piece = { url: string; w: number; h: number };
+
+/** Desain sesi → JPEG kecil (lebar PIECE_W) sebagai object URL: hasil GH5 utuh terlalu berat untuk memori tablet. */
+async function pieceThumb(id: string): Promise<Piece> {
+  const bmp = await createImageBitmap(new Blob([await files.read(await piecePath(id))]), {
+    resizeWidth: PIECE_W,
+    resizeQuality: "medium",
+  });
+  const c = new OffscreenCanvas(bmp.width, bmp.height);
+  c.getContext("2d")?.drawImage(bmp, 0, 0);
+  bmp.close();
+  const blob = await c.convertToBlob({ type: "image/jpeg", quality: 0.82 });
+  return { url: URL.createObjectURL(blob), w: c.width, h: c.height };
+}
+
 const PILL =
   "inline-flex h-12 items-center justify-center gap-1.5 rounded-full text-[17px] font-semibold whitespace-nowrap transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]";
 
@@ -34,6 +55,7 @@ export function Attract({
   onStart,
   onPick,
   onBack,
+  onHome,
   onCrew,
   onGallery,
 }: {
@@ -44,6 +66,8 @@ export function Attract({
   onStart: () => void;
   onPick: (id: string) => void;
   onBack: () => void;
+  /** Ke Pilih acara (halaman utama tablet): tombol samar untuk crew, tamu tidak tergoda menekannya. */
+  onHome: () => void;
   onCrew: () => void;
   /** Galeri foto acara (sama dengan "Lihat foto" layar awal booth); null = belum ada sesi. */
   onGallery: (() => void) | null;
@@ -58,6 +82,26 @@ export function Attract({
       live = false;
     };
   }, [event]);
+
+  // Hasil sesi acara ini, terbaru dulu; dimuat sekali tiap layar awal muncul (sesudah tiap tamu).
+  const [pieces, setPieces] = useState<Piece[]>([]);
+  useEffect(() => {
+    let live = true;
+    const made: Piece[] = [];
+    void (async () => {
+      const done = (await listSessions(event.id)).filter((m) => !m.test).slice(0, MAX_PIECES);
+      for (const m of done) {
+        const p = await pieceThumb(m.id).catch(() => null);
+        if (!live) break;
+        if (p) made.push(p);
+      }
+      if (live) setPieces(made);
+    })().catch((e: unknown) => console.warn("galeri layar awal gagal", e));
+    return () => {
+      live = false;
+      for (const p of made) URL.revokeObjectURL(p.url);
+    };
+  }, [event.id]);
 
   const back = useRef(onBack);
   back.current = onBack;
@@ -249,6 +293,15 @@ export function Attract({
       />
       {crew}
       {alertPill}
+      <button
+        type="button"
+        onClick={onHome}
+        data-testid="attract-home"
+        className="pointer-events-auto absolute top-6 left-6 z-10 inline-flex h-12 items-center gap-1.5 rounded-full px-4 text-[17px] font-medium text-graphite-2 opacity-55 transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+      >
+        <ArrowLeft size={20} />
+        {t.back}
+      </button>
       <div className="flex flex-col justify-center px-16 portrait:px-12 portrait:pt-28 portrait:pb-8">
         <p className="text-[22px] font-medium text-graphite-2">{event.tagline ?? t.welcome}</p>
         {/* pb: line-clamp memotong di batas baris, ekor g/y/p di baris terakhir ikut hilang (uji Huawei 16 Des). */}
@@ -276,21 +329,72 @@ export function Attract({
           </Btn>
         )}
       </div>
-      <div className="flex min-h-0 items-center justify-center gap-6 p-10 pl-0 portrait:p-12 portrait:pt-0">
-        <div className="flex h-full max-h-[620px] min-h-0 w-full items-center justify-center gap-5 rounded-[40px] bg-sage p-10">
-          {shown.map((d) =>
-            previews?.[d.id] ? (
-              <img
-                key={d.id}
-                src={previews[d.id]}
-                alt=""
-                className="max-h-full min-w-0 flex-1 rounded-md object-contain shadow-float"
-                style={{ maxWidth: `${100 / shown.length}%` }}
-              />
-            ) : null,
-          )}
+      {pieces.length > 0 ? (
+        // Hasil sesi asli sampai ujung atas-bawah layar, tanpa kotak latar (Rama 17 Des).
+        <div className="relative min-h-0 overflow-hidden">
+          <Drift pieces={pieces} />
         </div>
-      </div>
+      ) : (
+        <div className="flex min-h-0 items-center justify-center gap-6 p-10 pl-0 portrait:p-12 portrait:pt-0">
+          <div className="relative flex h-full max-h-[620px] min-h-0 w-full items-center justify-center gap-5 overflow-hidden rounded-[40px] bg-sage p-10">
+            {shown.map((d) =>
+              previews?.[d.id] ? (
+                <img
+                  key={d.id}
+                  src={previews[d.id]}
+                  alt=""
+                  className="max-h-full min-w-0 flex-1 rounded-md object-contain shadow-float"
+                  style={{ maxWidth: `${100 / shown.length}%` }}
+                />
+              ) : null,
+            )}
+          </div>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** Offset vertikal kolom supaya kartu tidak sejajar (pola A1 booth desktop). */
+const OFFSETS = [-60, -200, -110];
+const AREA_W = 600;
+const GAP = 24;
+
+/** Kolom hasil sesi yang bergeser pelan ke atas tanpa henti (drift -50% di tokens.css, sama dengan booth desktop). */
+function Drift({ pieces }: { pieces: Piece[] }) {
+  const a = (pieces[0]?.w ?? 1) / (pieces[0]?.h ?? 1);
+  const n = a < 0.5 ? 3 : a < 2 ? 2 : 1;
+  const w = Math.floor((AREA_W - (n - 1) * GAP) / n);
+  const h = (x: Piece) => w * (x.h / x.w);
+  return (
+    <div
+      data-testid="attract-columns"
+      className="absolute inset-y-0 left-1/2 flex w-max -translate-x-1/2 gap-6"
+    >
+      {OFFSETS.slice(0, n).map((offset, c) => {
+        const items = columnItems(pieces, c, n, h);
+        const half = items.reduce((sum, x) => sum + h(x) + GAP, 0) / 2;
+        return (
+          <div key={offset} style={{ marginTop: offset }}>
+            <div
+              style={{ animationDuration: `${Math.round(half / DRIFT_PX_S)}s` }}
+              className="flex animate-[drift_linear_infinite] flex-col gap-6 pb-6 motion-reduce:animate-none"
+            >
+              {items.map((x, i) => (
+                <img
+                  // biome-ignore lint/suspicious/noArrayIndexKey: daftar diulang (loop), urutan tetap
+                  key={i}
+                  src={x.url}
+                  alt=""
+                  draggable={false}
+                  style={{ width: w, aspectRatio: `${x.w} / ${x.h}` }}
+                  className="block max-w-none shrink-0 rounded-md shadow-float"
+                />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }

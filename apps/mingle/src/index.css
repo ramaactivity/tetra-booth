@@ -9,3 +9,42 @@ body {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Bumper pembuka (#409): hanya transform + opacity, CSS (tetap halus saat app memuat di belakangnya). */
+@keyframes bump-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes bump-lens {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes bump-dot {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes bump-bar {
+  from {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
+}
+@keyframes bump-word {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+@keyframes bump-sub {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

@@ -3,6 +3,7 @@ import { copy as boothCopy } from "@tetra/booth-core";
 
 export const copy = {
   brand: "Mingle",
+  bumper: { by: "oleh Tetra Photobooth", skip: "Lewati pembuka" },
   steps: ["Akun", "Acara", "Kamera"],
   pair: {
     title: "Sambungkan ke akun Tetra",
@@ -205,7 +206,8 @@ export const copy = {
     next: "Ketuk untuk lanjut",
   },
   attract: {
-    welcome: "Selamat datang",
+    /** Kalimat di atas nama acara (tanpa tagline): ajakan, bukan sapaan resepsionis (Rama 17 Des). */
+    welcome: "Yuk, foto bareng di",
     start: "Tap untuk mulai",
     gallery: "Lihat foto",
     back: "Kembali",
@@ -239,7 +241,7 @@ export const copy = {
     snap: boothCopy.countdown.snap,
     slow: boothCopy.countdown.waiting,
     /** Layar "Cekrek!" tertahan STUCK_SEC (kamera tidak menjepret, mis. fokus gagal di tempat gelap): crew melepasnya. */
-    stuck: "Kamera belum menjepret · Kembali ke kamera",
+    stuck: "Kamera belum menjepret · Coba lagi",
     /** Pesan crew di layar foto setelah jepretan gagal / dilepas; hilang begitu jepretan berikutnya berhasil. */
     camNoReply: "Kamera tidak menjepret · cek fokus atau matikan-nyalakan kamera",
     savedOf: (n: number, of: number) => `Foto ${n} dari ${of} beres`,
@@ -283,7 +285,8 @@ export const copy = {
     enter: "Masuk",
     save: "Simpan",
     del: "Hapus",
-    back: "Kembali ke kamera",
+    /** Tujuannya layar awal (Mode Event) atau live view (mode Mingle), bukan halaman kamera (Rama 17 Des). */
+    back: "Kembali ke layar awal",
     toHistory: "Riwayat",
     prev: "Foto lebih baru",
     next: "Foto lebih lama",
@@ -648,7 +651,8 @@ export const copy = {
   },
   /** Galeri seragam tamu & crew (#355, mockup `docs/design/galeri-v4/galeri-padu.html` G4/G5). */
   gallery: {
-    back: "Kembali ke kamera",
+    /** Tujuannya layar awal (Mode Event) atau live view (mode Mingle), bukan halaman kamera (Rama 17 Des). */
+    back: "Kembali ke layar awal",
     all: "Semua foto acara",
     allTitle: "Semua foto acara ini",
     allSub: "Scan untuk membuka galeri semua foto di HP.",
@@ -689,7 +693,7 @@ export const copy = {
     none: "jatah habis",
     tapHint: "Ketuk foto di cetakan untuk membuka",
     done: "Selesai",
-    back: (s: number) => `Kembali ke kamera dalam ${s} detik`,
+    back: (s: number) => `Kembali ke layar awal dalam ${s} detik`,
     // Mode Event (crew di tiang): kata sama dengan layar hasil mode Event booth desktop (Jakob).
     howMany: "Mau cetak berapa?",
     /** Keterangan QR di panel tegak Mode Event (tempat sempit). */

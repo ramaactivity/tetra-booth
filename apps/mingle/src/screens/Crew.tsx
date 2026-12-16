@@ -1143,9 +1143,14 @@ function LookPage({
                       aria-label={l.colors[c]}
                       aria-pressed={look.color === c}
                       onClick={() => onChange({ color: c })}
-                      className={`size-10 rounded-full shadow-[inset_0_0_0_2px_var(--hairline)] ${look.color === c ? "outline-[3px] outline-offset-[3px] outline-sage-deep" : ""}`}
-                      style={{ background: STICKER_COLORS[c] }}
-                    />
+                      // Cincin pilihan di dalam tombol 44 px: dulu outline 40+12 px menimpa baris atas-bawah (uji Huawei 17 Des).
+                      className={`grid size-11 place-items-center rounded-full ${look.color === c ? "shadow-[inset_0_0_0_3px_var(--color-sage-deep)]" : ""}`}
+                    >
+                      <span
+                        className="size-[30px] rounded-full shadow-[inset_0_0_0_2px_var(--hairline)]"
+                        style={{ background: STICKER_COLORS[c] }}
+                      />
+                    </button>
                   ))}
                 </span>,
               )}

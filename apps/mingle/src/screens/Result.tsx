@@ -461,7 +461,8 @@ function EventPanel({
   onFinish: (prints: number) => void;
   onSkip: (() => void) | undefined;
 }) {
-  const [n, setN] = useState(1);
+  // Cetak bawaan 2 lembar, batas atas = Maks. cetak per sesi (bawaan 10) (Rama 17 Des).
+  const [n, setN] = useState(Math.min(2, max));
   const ask = max > 1 && (
     <>
       <p className="text-xl font-semibold">{t.howMany}</p>

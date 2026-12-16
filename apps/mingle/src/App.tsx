@@ -21,6 +21,7 @@ import {
   saveRun,
 } from "./run";
 import { Attract } from "./screens/Attract";
+import { Bumper } from "./screens/Bumper";
 import { Camera } from "./screens/Camera";
 import { Crew } from "./screens/Crew";
 import { Desk } from "./screens/Desk";
@@ -110,6 +111,8 @@ type Screen =
 
 export function App() {
   const [screen, setScreen] = useState<Screen>({ name: "boot" });
+  // Bumper pembuka tiap app dibuka (#409); uji otomatis (webdriver) langsung ke layar pertama.
+  const [bumper, setBumper] = useState(() => !navigator.webdriver);
   // Sumber foto per tablet (#363): DSLR lewat USB atau kamera bawaan tablet belakang / depan.
   const [source, setSourceState] = useState<CameraSource>("dslr");
   const camera = useMemo(() => createCameraFor(source), [source]);
@@ -748,6 +751,7 @@ export function App() {
             });
           }}
           onBack={() => setScreen({ ...screen, pick: false })}
+          onHome={() => setScreen({ name: "events", device: screen.device })}
           onCrew={() =>
             setScreen({
               name: "crew",
@@ -888,6 +892,7 @@ export function App() {
           }
         />
       )}
+      {bumper && <Bumper onDone={() => setBumper(false)} />}
     </Stage>
   );
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Layar buka polos warna kanvas v4: tanpa logo Capacitor, langsung bumper Mingle (Rama 17 Des). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#F2F3EF" />
+</shape>

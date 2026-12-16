@@ -18,5 +18,8 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <!-- Android 12+: splash sistem tanpa ikon, warna kanvas; bumper Mingle yang tampil (Rama 17 Des). -->
+        <item name="windowSplashScreenBackground">#F2F3EF</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 </resources>
