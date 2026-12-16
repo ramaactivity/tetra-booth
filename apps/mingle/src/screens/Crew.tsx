@@ -44,11 +44,12 @@ import { kioskLocked, setKiosk } from "../kiosk";
 import { finish, type Overrides, pause, type Run, resume, runMs } from "../run";
 import {
   galleryPaths,
+  jobCopies,
   listSessions,
   printJobs,
-  requestPrint,
-  requestReprint,
+  printMore,
   type SessionManifest,
+  sheetCount,
 } from "../sessions";
 import {
   type Look,
@@ -347,8 +348,10 @@ export function Crew({
   }, [load]);
 
   // Belum pernah ditandai Cetak = cetakan pertama (job = id sesi); sesudahnya tiap tekan = job cetak lagi baru.
+  // Cetakan gagal dicetak ulang dengan jumlah lembar yang sama (Mode Event: tamu memesan 3, bukan 1).
   const reprint = async (m: SessionManifest) => {
-    await (m.print === "queued" ? requestReprint(m) : requestPrint(m.id));
+    const last = printJobs(m).at(-1);
+    await printMore(m, last ? jobCopies(m, last) : 1);
     onReprint();
     await load();
   };
@@ -357,7 +360,7 @@ export function Crew({
   const queued = shots.filter((s) => s.print.kind === "waiting" || s.print.kind === "sent");
   const notUp = shots.filter((s) => !s.m.uploaded).length;
   const photos = shots.reduce((n, s) => n + s.m.shots, 0);
-  const sheets = shots.reduce((n, s) => n + printJobs(s.m).length, 0);
+  const sheets = shots.reduce((n, s) => n + sheetCount(s.m), 0);
   const deskName = desk.target?.name ?? null;
   const deskBad = !desk.target || !desk.check || desk.check === "badkey";
   // Paket cetak menyala tapi meja cetak belum siap = masalah, walau belum pernah dipasang (audit 15 Des).

@@ -399,7 +399,7 @@ function TimerRing({
 }
 
 /** − n + jumlah lembar (pola Stepper booth desktop, ukuran kanvas Mingle). */
-function Stepper({
+export function Stepper({
   value,
   max,
   onChange,

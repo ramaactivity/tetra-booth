@@ -589,6 +589,7 @@ export function App() {
           event={screen.event}
           print={eff(screen.event).print}
           publicUrl={screen.event.publicUrl}
+          maxPrints={eff(screen.event).mode === "event" ? eff(screen.event).maxPrints : 1}
           onBack={() => setScreen({ ...screen, name: "live" })}
           onPrinted={() => printer.current?.kick()}
         />

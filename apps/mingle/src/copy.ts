@@ -554,6 +554,8 @@ export const copy = {
     backGrid: "Semua foto",
     scanSession: "Scan untuk simpan foto sesi ini",
     print: "Cetak",
+    howMany: "Mau cetak berapa?",
+    howManyAgain: "Cetak lagi berapa?",
     reprint: "Cetak lagi",
     pickup: "Ambil di meja cetak",
     waiting: "Menunggu meja cetak",

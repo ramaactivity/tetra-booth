@@ -9,13 +9,12 @@ import {
   galleryPaths,
   listSessions,
   piecePath,
-  printJobs,
-  requestPrint,
-  requestReprint,
+  printMore,
   type SessionManifest,
+  sheetCount,
 } from "../sessions";
 import { Tri, usePortrait } from "../ui";
-import { GUEST_BASE, Queued, Result } from "./Result";
+import { GUEST_BASE, Queued, Result, Stepper } from "./Result";
 
 const t = copy.gallery;
 type Shot = { m: SessionManifest; print: PrintState };
@@ -59,6 +58,7 @@ export function Gallery({
   event,
   print,
   publicUrl,
+  maxPrints = 1,
   onBack,
   onPrinted,
 }: {
@@ -67,6 +67,8 @@ export function Gallery({
   print: boolean;
   /** Galeri semua foto acara `/l/{slug}`; null = galeri publik belum aktif. */
   publicUrl: string | null;
+  /** Mode Event: Cetak lagi memilih jumlah lembar − n + (pola galeri booth desktop); 1 = satu lembar per ketukan. */
+  maxPrints?: number;
   onBack: () => void;
   /** Cetak diantrekan: App menyuruh meja cetak mengirim sekarang. */
   onPrinted: () => void;
@@ -128,10 +130,11 @@ export function Gallery({
         shot={shot}
         event={event}
         print={print}
+        max={maxPrints}
         onBack={() => setOpen(null)}
-        onReprint={async () => {
+        onReprint={async (n) => {
           // Belum pernah dicetak = cetakan pertama (job = id sesi); sesudahnya tiap tekan = job cetak lagi baru.
-          await (shot.m.print === "queued" ? requestReprint(shot.m) : requestPrint(shot.m.id));
+          await printMore(shot.m, n);
           onPrinted();
           await load();
         }}
@@ -262,15 +265,26 @@ function Detail({
   shot,
   event,
   print,
+  max,
   onBack,
   onReprint,
 }: {
   shot: Shot;
   event: MingleEvent;
   print: boolean;
+  max: number;
   onBack: () => void;
-  onReprint: () => Promise<void>;
+  onReprint: (copies: number) => Promise<void>;
 }) {
+  const [n, setN] = useState(1);
+  const ask = (
+    <div className="grid justify-items-center gap-3">
+      <p className="text-xl font-semibold">
+        {shot.m.print === "queued" ? t.howManyAgain : t.howMany}
+      </p>
+      <Stepper value={n} max={max} onChange={setN} />
+    </div>
+  );
   const [urls, setUrls] = useState<{ photos: string[]; piece: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // Baru masuk antrean: tombol diganti tanda hijau sebentar supaya tidak ditekan berulang (tiap tekan = 1 lembar).
@@ -282,8 +296,11 @@ function Detail({
   }, [queued]);
   const reprint = () => {
     setBusy(true);
-    void onReprint()
-      .then(() => setQueued(true))
+    void onReprint(n)
+      .then(() => {
+        setQueued(true);
+        setN(1);
+      })
       .finally(() => setBusy(false));
   };
   const portrait = usePortrait();
@@ -304,7 +321,7 @@ function Detail({
     queued || p.kind === "none"
       ? null
       : p.kind === "done"
-        ? t.done(printJobs(shot.m).length)
+        ? t.done(sheetCount(shot.m))
         : p.kind === "failed"
           ? t.failedSub(p.error)
           : p.kind === "sent"
@@ -325,9 +342,13 @@ function Detail({
           <div className="absolute right-8 bottom-8 left-8 flex h-[188px] items-center gap-5 rounded-[32px] bg-surface py-[18px] pr-[18px] pl-[22px] shadow-soft">
             <QrCode url={`${GUEST_BASE}${shot.m.id}`} size={150} />
             <div className="grid min-w-0 flex-1 content-center gap-2">
-              <h1 className="text-[22px] leading-[1.25] font-semibold tracking-[-0.025em]">
-                {t.scanSession}
-              </h1>
+              {print && max > 1 && !queued ? (
+                ask
+              ) : (
+                <h1 className="text-[22px] leading-[1.25] font-semibold tracking-[-0.025em]">
+                  {t.scanSession}
+                </h1>
+              )}
               {print && status && (
                 <p
                   className={`text-base font-medium ${p.kind === "failed" ? "text-blush-deep" : "text-graphite-2"}`}
@@ -381,6 +402,7 @@ function Detail({
             {print && (
               <>
                 <span className="mt-6 h-px w-full bg-hairline" />
+                {max > 1 && !queued && <div className="mt-5">{ask}</div>}
                 <div className="mt-6">
                   {queued ? (
                     <Queued next={t.pickup} />

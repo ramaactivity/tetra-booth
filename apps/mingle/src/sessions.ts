@@ -19,6 +19,8 @@ export const SessionManifest = z.object({
   copies: z.number().int().min(1).max(10).default(1),
   /** Cetak lagi dari mode crew (M07): tiap kali = job baru `{id}-r{n}` (laptop printer menolak id yang sama). */
   reprints: z.number().int().min(0).default(0),
+  /** Lembar per Cetak lagi (urut job `-r1`, `-r2`…); kosong / kurang = 1 lembar (sesi sebelum 16 Des). */
+  reprintCopies: z.array(z.number().int().min(1).max(10)).default([]),
   /** Kertas cetak dari layout acara (dikirim ke laptop printer). */
   paper: PaperSchema.default("4R"),
   /** Jumlah foto sesi (= slot layout, #353). */
@@ -66,6 +68,7 @@ export const newManifest = (
   print: o.autoPrint ? "queued" : "no",
   copies: 1,
   reprints: 0,
+  reprintCopies: [],
   paper: o.paper,
   shots: o.shots,
   retakes: 0,
@@ -119,12 +122,18 @@ export async function updateManifest(id: string, patch: Partial<SessionManifest>
   await writeManifest({ ...cur, ...patch });
 }
 
-export const requestPrint = (id: string) => updateManifest(id, { print: "queued" });
+export const requestPrint = (id: string, copies = 1) =>
+  updateManifest(id, { print: "queued", copies });
 
-/** Cetak lagi (mode crew): tambah satu job cetak; dikirim antrean meja cetak seperti cetakan pertama. */
-export async function requestReprint(m: SessionManifest) {
-  await updateManifest(m.id, { reprints: m.reprints + 1 });
+/** Cetak lagi (galeri / Backstage): tambah satu job cetak `copies` lembar; dikirim antrean meja cetak. */
+export async function requestReprint(m: SessionManifest, copies = 1) {
+  const list = Array.from({ length: m.reprints }, (_, i) => m.reprintCopies[i] ?? 1);
+  await updateManifest(m.id, { reprints: m.reprints + 1, reprintCopies: [...list, copies] });
 }
+
+/** Cetak (pertama) atau Cetak lagi, sesuai status sesi. */
+export const printMore = (m: SessionManifest, copies = 1) =>
+  m.print === "queued" ? requestReprint(m, copies) : requestPrint(m.id, copies);
 
 /** Job cetak sesi ini, urut: cetakan pertama (kalau ditandai Cetak), lalu tiap Cetak lagi. */
 export const printJobs = (m: SessionManifest) => [
@@ -132,12 +141,23 @@ export const printJobs = (m: SessionManifest) => [
   ...Array.from({ length: m.reprints }, (_, i) => `${m.id}-r${i + 1}`),
 ];
 
-/** Lembar per job: cetakan pertama = pilihan crew, Cetak lagi = 1. */
-export const jobCopies = (m: SessionManifest, job: string) => (job === m.id ? m.copies : 1);
+/** Lembar per job: cetakan pertama = `copies`, Cetak lagi ke-n = `reprintCopies[n-1]` (bawaan 1). */
+export function jobCopies(m: SessionManifest, job: string) {
+  if (job === m.id) return m.copies;
+  const n = Number(/-r(\d+)$/.exec(job)?.[1] ?? 0);
+  return m.reprintCopies[n - 1] ?? 1;
+}
 
 /** Lembar yang diminta sesi ini (statistik cloud); API menolak > 20, jadi dibatasi supaya unggah tidak macet. */
 export const sheetCount = (m: SessionManifest) =>
-  Math.min(20, (m.print === "queued" ? m.copies : 0) + m.reprints);
+  Math.min(
+    20,
+    (m.print === "queued" ? m.copies : 0) +
+      Array.from({ length: m.reprints }, (_, i) => m.reprintCopies[i] ?? 1).reduce(
+        (a, b) => a + b,
+        0,
+      ),
+  );
 
 /** Buang jepretan (mata tertutup dsb.). MG4: sesi yang sudah terunggah tidak dibuang dari sini. */
 export async function discardSession(id: string) {
