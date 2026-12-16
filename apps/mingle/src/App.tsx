@@ -19,6 +19,7 @@ import {
   saveOverrides,
   saveRun,
 } from "./run";
+import { Attract } from "./screens/Attract";
 import { Camera } from "./screens/Camera";
 import { Crew } from "./screens/Crew";
 import { Desk } from "./screens/Desk";
@@ -54,6 +55,9 @@ type Retake = {
   url: string;
 };
 
+/** Mode Event: live view tanpa sesi selama ini → layar awal (sama dengan batas diam pilih desain booth). */
+const LIVE_IDLE_MS = 60_000;
+
 /** Alur Mingle sebagai state machine eksplisit (konvensi CLAUDE.md). */
 type Screen =
   | { name: "boot" }
@@ -75,6 +79,8 @@ type Screen =
       draft?: Shot[];
       retake?: Retake;
     }
+  /** Mode Event (#397): layar awal tanpa live view; `pick` = layar pilih desain (acara 2–5 desain). */
+  | { name: "attract"; device: PairResponse; event: MingleEvent; info: CameraInfo; pick?: boolean }
   | { name: "crew"; device: PairResponse; event: MingleEvent; info: CameraInfo }
   | { name: "gallery"; device: PairResponse; event: MingleEvent; info: CameraInfo }
   | {
@@ -131,6 +137,21 @@ export function App() {
     setRunState(r);
     void saveRun(eventId, r);
   }, []);
+  /**
+   * Kembali "ke kamera": Mode Event = layar awal (live view mati sampai tamu mulai, #397); mode Mingle & sesi tes =
+   * live view. Desain ikut mode: Mode Event memakai desain booth acara, Mingle memakai desain tablet.
+   */
+  const home = useCallback(
+    (s: { device: PairResponse; event: MingleEvent; info: CameraInfo }): Screen => {
+      const base = { device: s.device, info: s.info };
+      if (ovRef.current.mode !== "event")
+        return { ...base, name: "live", event: { ...s.event, layout: s.event.mingleLayout } };
+      if (!testRef.current) return { ...base, name: "attract", event: s.event };
+      const d = s.event.designs[0];
+      return { ...base, name: "live", event: d ? { ...s.event, layout: d.layout } : s.event };
+    },
+    [],
+  );
   /** Setelan efektif = ubahan crew di tablet, kalau tidak ada ikut dashboard. */
   const eff = (e: MingleEvent) => ({
     resultSec: ov.resultSec ?? e.settings.resultSec,
@@ -218,11 +239,16 @@ export function App() {
   // Layar tetap menyala & rana kamera didengar selama live view, hasil, dan galeri tamu (02-DESIGN-NOTES aturan 7).
   // Galeri ikut sejak audit 15 Des: dulu rana di galeri tidak didengar, fotonya ditahan plugin lalu tiba-tiba masuk
   // sebagai "Foto 1" saat kembali ke kamera.
-  const shooting = screen.name === "live" || screen.name === "result" || screen.name === "gallery";
+  const shooting =
+    screen.name === "live" ||
+    screen.name === "attract" ||
+    screen.name === "result" ||
+    screen.name === "gallery";
   // Mode portrait (#353): layar acara (foto, hasil, galeri, Backstage) ikut orientasi acara; pasang tablet, pilih
   // acara, dan sambung kamera tetap mendatar.
   const portrait =
     (screen.name === "live" ||
+      screen.name === "attract" ||
       screen.name === "result" ||
       screen.name === "gallery" ||
       screen.name === "crew") &&
@@ -264,7 +290,8 @@ export function App() {
   const process = useCallback(
     async (raw: Blob, at: number, release: () => void) => {
       let s = screenRef.current;
-      if (s.name !== "live" && s.name !== "result" && s.name !== "gallery") return;
+      if (s.name !== "live" && s.name !== "result" && s.name !== "gallery" && s.name !== "attract")
+        return;
       // Rana ditekan dua kali / jepretan sisa di slot terakhir: foto itu tiba sebelum layar hasil terbuka, jadi
       // bukan tamu berikutnya. Dulu foto ini memotong layar hasil dan membuka sesi baru (laporan Rama 15 Des).
       if (s.name === "result" && at < resultAt.current) {
@@ -287,6 +314,16 @@ export function App() {
       }
       // Rana ditekan saat tamu melihat galeri: kembali ke kamera, foto ini jadi foto pertama sesi baru.
       if (s.name === "gallery") s = { ...s, name: "live" };
+      // Rana kamera ditekan di layar awal Mode Event: sesi baru dengan desain utama.
+      if (s.name === "attract") {
+        const d = s.event.designs[0];
+        s = {
+          name: "live",
+          device: s.device,
+          info: s.info,
+          event: d ? { ...s.event, layout: d.layout } : s.event,
+        };
+      }
       const live = s;
       const slots = Math.max(1, live.event.layout.slots.length);
       let shots: Shot[];
@@ -393,7 +430,7 @@ export function App() {
   const route = useCallback(
     (photo: Blob) => {
       const n = screenRef.current.name;
-      if (n === "live" || n === "result" || n === "gallery") shoot(photo);
+      if (n === "live" || n === "attract" || n === "result" || n === "gallery") shoot(photo);
       else if (n !== "crew") console.warn("jepretan rana di luar layar foto dibuang", n);
     },
     [shoot],
@@ -408,21 +445,45 @@ export function App() {
       .finally(() => setBusy((n) => n - 1));
   }, [camera, shoot]);
 
-  /** Selesai (tombol / waktu habis): sesi dilepas ke unggah & cetak, kembali ke live view. */
+  /** Selesai (tombol / waktu habis): sesi dilepas ke unggah & cetak, kembali ke kamera (Mode Event: layar awal). */
   const done = useCallback(
     (prints = 0) => {
       const s = screenRef.current;
       if (s.name !== "result") return;
       finish(s.session, s.shots, prints);
-      const { session: _s, url: _u, shots: _sh, used: _us, index: _i, ...base } = s;
-      setScreen({ ...base, name: "live" });
+      setScreen(home(s));
     },
-    [finish],
+    [finish, home],
   );
+  // Mode Event: live view terbuka tapi tidak ada yang berfoto 60 dtk → layar awal (live view kamera mati, hemat
+  // baterai kamera & tablet, #397). Sentuhan apa pun (mis. crew menekan jepret) memulai hitungan lagi.
+  const idleLive =
+    screen.name === "live" &&
+    eff(screen.event).mode === "event" &&
+    !test &&
+    !ask &&
+    !screen.draft?.length &&
+    !screen.retake &&
+    busy === 0 &&
+    !composing;
+  useEffect(() => {
+    if (!idleLive) return;
+    const go = () =>
+      setScreen((s) => (s.name === "live" && !s.draft?.length && !s.retake ? home(s) : s));
+    let id = setTimeout(go, LIVE_IDLE_MS);
+    const reset = () => {
+      clearTimeout(id);
+      id = setTimeout(go, LIVE_IDLE_MS);
+    };
+    window.addEventListener("pointerdown", reset);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener("pointerdown", reset);
+    };
+  }, [idleLive, home]);
   const onReady = useCallback(
-    (info: CameraInfo) =>
-      setScreen((s) => (s.name === "camera" ? { ...s, name: "live", info } : s)),
-    [],
+    (info: CameraInfo) => setScreen((s) => (s.name === "camera" ? home({ ...s, info }) : s)),
+    [home],
   );
 
   const setSource = (src: CameraSource) => {
@@ -565,7 +626,54 @@ export function App() {
           }}
         />
       )}
-      {screen.name === "live" && ask && (
+      {screen.name === "attract" && (
+        <Attract
+          event={screen.event}
+          pick={!!screen.pick}
+          alert={alert}
+          onStart={() => {
+            const d = screen.event.designs;
+            if (d.length > 1) return setScreen({ ...screen, pick: true });
+            setScreen({
+              name: "live",
+              device: screen.device,
+              info: screen.info,
+              event: d[0] ? { ...screen.event, layout: d[0].layout } : screen.event,
+            });
+          }}
+          onPick={(id) => {
+            const d = screen.event.designs.find((x) => x.id === id);
+            if (!d) return;
+            setScreen({
+              name: "live",
+              device: screen.device,
+              info: screen.info,
+              event: { ...screen.event, layout: d.layout },
+            });
+          }}
+          onBack={() => setScreen({ ...screen, pick: false })}
+          onCrew={() =>
+            setScreen({
+              name: "crew",
+              device: screen.device,
+              event: screen.event,
+              info: screen.info,
+            })
+          }
+          onGallery={
+            recent.length
+              ? () =>
+                  setScreen({
+                    name: "gallery",
+                    device: screen.device,
+                    event: screen.event,
+                    info: screen.info,
+                  })
+              : null
+          }
+        />
+      )}
+      {(screen.name === "live" || screen.name === "attract") && ask && (
         <StartDialog
           state={run.state}
           onStart={() => {
@@ -583,7 +691,12 @@ export function App() {
           }}
           onBackstage={() => {
             setAsk(false);
-            setScreen({ ...screen, name: "crew" });
+            setScreen({
+              name: "crew",
+              device: screen.device,
+              event: screen.event,
+              info: screen.info,
+            });
           }}
         />
       )}
@@ -593,7 +706,7 @@ export function App() {
           print={eff(screen.event).print}
           publicUrl={screen.event.publicUrl}
           maxPrints={eff(screen.event).mode === "event" ? eff(screen.event).maxPrints : 1}
-          onBack={() => setScreen({ ...screen, name: "live" })}
+          onBack={() => setScreen(home(screen))}
           onPrinted={() => printer.current?.kick()}
         />
       )}
@@ -621,7 +734,7 @@ export function App() {
           onBack={() => {
             // Acara belum mulai / dijeda / selesai: tanya dulu Mulai acara atau Tes dulu (pola booth).
             if (run.state !== "waiting" && run.state !== "running") setAsk(true);
-            setScreen({ ...screen, name: "live" });
+            setScreen(home(screen));
           }}
           onEvents={() => setScreen({ name: "events", device: screen.device })}
           onDesk={() =>

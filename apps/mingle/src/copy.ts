@@ -184,6 +184,16 @@ export const copy = {
     back: "Kembali",
     auto: "Live view terbuka sendiri begitu kamera siap.",
   },
+  /** Layar awal & pilih desain Mode Event (#397), kata-kata sama dengan booth desktop. */
+  attract: {
+    welcome: "Selamat datang",
+    start: "Tap untuk mulai",
+    gallery: "Lihat foto",
+    back: "Kembali",
+    chooseTitle: boothCopy.design.chooseTitle,
+    tapHint: boothCopy.design.tapHint,
+    gets: boothCopy.design.gets,
+  },
   live: {
     look: "Lihat ke kamera, ya",
     /** Peringatan crew di layar foto (fakta · akibat), hanya saat ada masalah. */

@@ -1,6 +1,11 @@
 import { loadEvent } from "@tetra/booth-core";
 import { files, kv } from "@tetra/platform-capacitor";
-import { EventBundleSchema, type LayoutSpec, type MingleSettings } from "@tetra/shared";
+import {
+  EventBundleSchema,
+  type EventDesign,
+  type LayoutSpec,
+  type MingleSettings,
+} from "@tetra/shared";
 import {
   cpuCanvas,
   type ImageLike,
@@ -72,6 +77,13 @@ export type MingleEvent = {
   tagline?: string | undefined;
   date: string;
   layout: LayoutSpec;
+  /**
+   * Desain booth event (Mode Event, #397): sama dengan Tetra Booth desktop, tamu memilih bila acara punya 2–5 desain
+   * (yang pertama = desain utama); acara satu desain = hanya desain utama. Mode Mingle tetap memakai `layout`.
+   */
+  designs: EventDesign[];
+  /** Desain mode Mingle (keliling): `layout` dikembalikan ke sini saat crew mematikan Mode Event. */
+  mingleLayout: LayoutSpec;
   /** Setelan acara dari admin (`events.settings.mingle`, MG4). */
   settings: MingleSettings;
   /** Jatah Ulang per foto di layar hasil (setelan acara `retakeMax`, #351). */
@@ -103,6 +115,10 @@ export async function loadMingleEvent(id: string): Promise<MingleEvent> {
     tagline: ev.tagline,
     date: ev.date,
     layout: bundle.mingleLayout ?? bundle.stageLayout ?? bundle.layout,
+    mingleLayout: bundle.mingleLayout ?? bundle.stageLayout ?? bundle.layout,
+    designs: bundle.designs ?? [
+      { id: "main", name: "Desain utama", info: "", layout: bundle.layout },
+    ],
     settings: bundle.settings.mingle,
     retakeMax: bundle.settings.retakeMax,
     maxPrints: bundle.settings.maxPrints,
@@ -141,6 +157,30 @@ export async function renderStrip(
     (c as OffscreenCanvas).convertToBlob({ type: "image/jpeg", quality: 0.92 });
   const p = await jpeg(piece);
   return { piece: p, sheet: sheet === piece ? p : await jpeg(sheet) };
+}
+
+/** Pratinjau desain Mode Event (foto contoh bergaris), dibuat sekali per acara. */
+const previews = new Map<string, Promise<Record<string, string>>>();
+export function designPreviews(ev: MingleEvent) {
+  // Bundle baru (desain diubah di admin) = kunci baru.
+  const key = `${ev.id}:${ev.designs.map((d) => `${d.id}@${d.layout.id}.${d.layout.version}`).join(",")}`;
+  let p = previews.get(key);
+  if (!p) {
+    p = (async () => {
+      const out: Record<string, string> = {};
+      for (const d of ev.designs) {
+        const s = d.layout.slots[0];
+        const sample = samplePhoto(s?.w ?? 1200, s?.h ?? 800);
+        out[d.id] = URL.createObjectURL(
+          (await renderStrip({ ...ev, layout: d.layout }, [sample])).piece,
+        );
+      }
+      return out;
+    })();
+    p.catch(() => previews.delete(key));
+    previews.set(key, p);
+  }
+  return p;
 }
 
 /** Pratinjau M02: hasil cetak dengan foto contoh bergaris. */
