@@ -322,7 +322,7 @@ export function Events({
         {cur && (
           <>
             <div className="min-w-0">
-              <b className="block truncate text-[30px] leading-[1.05] font-semibold tracking-[-0.035em]">
+              <b className="block truncate pb-[0.12em] text-[30px] leading-[1.05] font-semibold tracking-[-0.035em]">
                 {cur.name}
               </b>
               <small className="mt-1.5 block text-[15px] font-medium text-[#4a5a51]">

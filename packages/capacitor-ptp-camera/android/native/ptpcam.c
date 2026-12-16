@@ -219,6 +219,34 @@ JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_getConfig(JNIEnv *en
   return (*env)->NewStringUTF(env, buf);
 }
 
+// Setelan pilihan (ISO, shutter, …) untuk Backstage: "nilai\x1fpilihan1\x1fpilihan2…"; null kalau kamera tidak
+// punya setelan itu atau bukan pilihan (radio/menu).
+JNIEXPORT jstring JNICALL Java_com_tetraphoto_ptp_PtpNative_describe(JNIEnv *env, jclass cls, jstring jname) {
+  (void)cls;
+  CameraWidget *w = NULL;
+  CameraWidgetType t;
+  char buf[4096];
+  const char *v = NULL;
+  size_t n;
+  int r, i, count;
+  if (!cam) return NULL;
+  const char *name = (*env)->GetStringUTFChars(env, jname, NULL);
+  r = gp_camera_get_single_config(cam, name, &w, ctx);
+  (*env)->ReleaseStringUTFChars(env, jname, name);
+  if (r < GP_OK) return NULL; // setelan tidak ada di kamera ini: wajar, bukan error
+  gp_widget_get_type(w, &t);
+  if (t != GP_WIDGET_RADIO && t != GP_WIDGET_MENU) { gp_widget_free(w); return NULL; }
+  gp_widget_get_value(w, &v);
+  n = (size_t)snprintf(buf, sizeof buf, "%s", v ? v : "");
+  count = gp_widget_count_choices(w);
+  for (i = 0; i < count && n < sizeof buf; i++) {
+    const char *c = NULL;
+    if (gp_widget_get_choice(w, i, &c) >= GP_OK && c) n += (size_t)snprintf(buf + n, sizeof buf - n, "\x1f%s", c);
+  }
+  gp_widget_free(w);
+  return (*env)->NewStringUTF(env, buf);
+}
+
 // Ubah satu setelan kamera (mis. "output" = "TFT + PC"). Kembalikan kode gphoto2 (>= 0 berhasil).
 JNIEXPORT jint JNICALL Java_com_tetraphoto_ptp_PtpNative_setConfig(JNIEnv *env, jclass cls, jstring jname, jstring jvalue) {
   (void)cls;

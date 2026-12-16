@@ -16,6 +16,8 @@ public final class PtpNative {
     public static native int caps();
     /** Setelan kamera (nama widget gphoto2, mis. "batterylevel") sebagai teks; null kalau gagal. */
     public static native String getConfig(String name);
+    /** Setelan pilihan: "nilai\u001fpilihan1\u001fpilihan2…"; null kalau kamera tidak punya setelan itu. */
+    public static native String describe(String name);
     /** Ubah setelan kamera (mis. "output" = "TFT + PC"); kode gphoto2, >= 0 berhasil. */
     public static native int setConfig(String name, String value);
     public static native String lastError();

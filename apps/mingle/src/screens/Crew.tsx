@@ -5,6 +5,7 @@ import {
   BatteryMedium,
   Camera as CameraIcon,
   Check,
+  ChevronLeft,
   ChevronRight,
   CircleAlert,
   CircleCheck,
@@ -39,7 +40,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { MingleEvent } from "../bundle";
-import type { CameraInfo, CameraSource, MingleCamera } from "../camera";
+import type { CameraInfo, CameraSource, CamProp, MingleCamera } from "../camera";
 import { copy } from "../copy";
 import { hasPin, setPin, verifyPin } from "../crew";
 import { type DeskState, type PrintState, sessionPrint } from "../desk";
@@ -1327,6 +1328,108 @@ function Flow({ run }: { run: Run }) {
 }
 
 /** Halaman Kamera: live view + Tes jepret (foto tes tidak disimpan) + status. */
+/** ◀ nilai ▶: satu ketukan = satu langkah (ISO 400 → 500), efeknya langsung terlihat di live view. */
+function Step({ p, onPick }: { p: CamProp; onPick: (v: string) => void }) {
+  const i = p.options.indexOf(p.value);
+  const go = (d: number) => {
+    const o = p.options[Math.min(p.options.length - 1, Math.max(0, (i < 0 ? 0 : i) + d))];
+    if (o !== undefined && o !== p.value) onPick(o);
+  };
+  const label = b.cam.prop[p.name] ?? p.name;
+  const btn =
+    "grid size-11 flex-none place-items-center rounded-full bg-canvas active:scale-[0.95] disabled:opacity-30";
+  return (
+    <div data-testid={`prop-${p.name}`} className="flex items-center gap-3 py-2 pr-1.5 pl-3.5">
+      <b className="min-w-0 flex-1 text-[17px] font-semibold tracking-[-0.01em]">{label}</b>
+      <button
+        type="button"
+        aria-label={`${label} turun`}
+        disabled={i === 0}
+        onClick={() => go(-1)}
+        className={btn}
+      >
+        <ChevronLeft size={20} />
+      </button>
+      <span className="w-[124px] truncate text-center text-[17px] font-semibold tabular-nums">
+        {p.value === "" ? b.cam.sameAsLive : p.value}
+      </span>
+      <button
+        type="button"
+        aria-label={`${label} naik`}
+        disabled={i === p.options.length - 1}
+        onClick={() => go(1)}
+        className={btn}
+      >
+        <ChevronRight size={20} />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Setelan eksposur DSLR seperti desktop (Rama 16 Des, #408): ISO/shutter live view terpisah dari ISO/shutter saat
+ * jepret, misalnya live view terang untuk tamu sementara foto memakai ISO rendah + flash.
+ */
+function CamSettings({ camera }: { camera: MingleCamera }) {
+  const [props, setProps] = useState<CamProp[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    camera.props?.().then(setProps, (e: unknown) => {
+      console.error("setelan kamera tidak terbaca", e);
+      setProps([]);
+    });
+  }, [camera]);
+  useEffect(load, [load]);
+  if (!camera.props) return null;
+  const note = (text: string) => (
+    <p className="px-2 pt-1 text-[15px] leading-snug font-medium text-graphite-2">{text}</p>
+  );
+  if (props === null) return note(b.cam.propsLoading);
+  if (!props.length) return note(b.cam.propsNone);
+  const set = (name: string, value: string) => {
+    setFailed(false);
+    setProps((ps) => ps?.map((x) => (x.name === name ? { ...x, value } : x)) ?? ps);
+    camera.setProp?.(name, value).catch((e: unknown) => {
+      console.error("setelan kamera ditolak", name, value, e);
+      setFailed(true);
+      load();
+    });
+  };
+  const live = ["iso", "shutterspeed"];
+  const shot = ["iso_capture", "shutter_capture"];
+  const groups: [string, string | undefined, CamProp[]][] = [
+    [b.cam.liveTitle, b.cam.liveHint, props.filter((x) => live.includes(x.name))],
+    [b.cam.shotTitle, b.cam.shotHint, props.filter((x) => shot.includes(x.name))],
+    [
+      b.cam.otherTitle,
+      undefined,
+      props.filter((x) => !live.includes(x.name) && !shot.includes(x.name)),
+    ],
+  ];
+  return (
+    <>
+      {failed && (
+        <p className="px-2 text-[15px] font-semibold text-blush-deep">{b.cam.propFailed}</p>
+      )}
+      {groups.map(
+        ([title, hint, items]) =>
+          items.length > 0 && (
+            <Group key={title} title={title}>
+              {hint && (
+                <p className="px-3.5 pt-2.5 pb-2 text-[15px] leading-snug font-medium text-graphite-2">
+                  {hint}
+                </p>
+              )}
+              {items.map((p) => (
+                <Step key={p.name} p={p} onPick={(v) => set(p.name, v)} />
+              ))}
+            </Group>
+          ),
+      )}
+    </>
+  );
+}
+
 function CamPage({
   camera,
   info,
@@ -1428,7 +1531,7 @@ function CamPage({
             </span>
           </div>
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pb-2">
           <Group title={b.groups.status}>
             {source === "dslr" && (
               <Item icon={<Check size={22} />} title={b.cam.usb} sub={t.camera} />
@@ -1449,6 +1552,32 @@ function CamPage({
               />
             )}
           </Group>
+          {source === "dslr" && <CamSettings camera={camera} />}
+          {source === "dslr" && info.brand !== "tablet" && (
+            // Panduan merek juga di sini: kamera yang sudah benar mode USB-nya tersambung seketika, jadi crew tidak
+            // sempat membaca langkah setel ukuran/kualitas foto di layar sambung kamera (Rama 16 Des).
+            <Group title={copy.camera.brands[info.brand].title}>
+              <div data-testid="cam-guide" className="grid gap-2 px-3.5 py-3">
+                {copy.camera.brands[info.brand].paths.map((path) => (
+                  <div key={path.join(">")} className="flex flex-wrap items-center gap-1">
+                    {path.map((p, i) => (
+                      <span key={p} className="inline-flex items-center gap-1">
+                        {i > 0 && <ChevronRight size={16} className="text-graphite-2" />}
+                        <span
+                          className={`inline-flex h-9 items-center rounded-full px-3 text-[15px] font-semibold ${i === path.length - 1 ? "bg-sage shadow-[inset_0_0_0_2px_var(--sage-deep)]" : "bg-canvas"}`}
+                        >
+                          {p}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                ))}
+                <p className="pt-1 text-[15px] leading-snug font-medium text-graphite-2">
+                  {copy.camera.brands[info.brand].why}
+                </p>
+              </div>
+            </Group>
+          )}
           <Group title={b.cam.sourceTitle}>
             <Item
               icon={<Tablet size={22} />}

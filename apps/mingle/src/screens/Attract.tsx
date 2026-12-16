@@ -251,7 +251,8 @@ export function Attract({
       {alertPill}
       <div className="flex flex-col justify-center px-16 portrait:px-12 portrait:pt-28 portrait:pb-8">
         <p className="text-[22px] font-medium text-graphite-2">{event.tagline ?? t.welcome}</p>
-        <h1 className="mt-3 line-clamp-3 text-[64px] leading-[1.02] font-semibold tracking-[-0.035em] text-balance">
+        {/* pb: line-clamp memotong di batas baris, ekor g/y/p di baris terakhir ikut hilang (uji Huawei 16 Des). */}
+        <h1 className="mt-3 line-clamp-3 pb-[0.12em] text-[64px] leading-[1.02] font-semibold tracking-[-0.035em] text-balance">
           {event.name}
         </h1>
         <p className="mt-4 text-[22px] font-medium text-graphite-2">{event.date}</p>

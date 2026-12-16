@@ -501,6 +501,27 @@ export const copy = {
       portraitSub: "Layar ikut tegak. Untuk frame yang slotnya kebanyakan tegak.",
     },
     cam: {
+      // Setelan eksposur DSLR (#408), kelompok sama dengan desktop (W-034): yang dilihat tamu, yang dipakai saat foto.
+      liveTitle: "Live view (layar tablet)",
+      liveHint: "Atur sampai tamu terlihat jelas di layar.",
+      shotTitle: "Saat jepret",
+      shotHint:
+        "Hanya untuk foto dari hitung mundur tablet: dipasang sesaat sebelum jepret, lalu kembali ke live view. Tombol rana kamera memakai setelan live view.",
+      otherTitle: "Lainnya",
+      sameAsLive: "Sama live view",
+      propsLoading: "Membaca setelan kamera…",
+      propsNone: "Kamera ini tidak memberi akses setelan lewat USB. Atur langsung di kamera.",
+      propFailed: "Kamera menolak setelan ini. Coba lagi, atau atur langsung di kamera.",
+      prop: {
+        iso: "ISO",
+        shutterspeed: "Shutter",
+        aperture: "Bukaan lensa",
+        "f-number": "Bukaan lensa",
+        whitebalance: "Warna cahaya (WB)",
+        exposurecompensation: "Kompensasi eksposur",
+        iso_capture: "ISO",
+        shutter_capture: "Shutter",
+      } as Record<string, string>,
       live: "Live view",
       testShot: "Foto tes",
       test: "Tes jepret",

@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -21,6 +22,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.tetraphoto.ptp.PtpNative;
 import java.io.File;
 import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -53,6 +55,8 @@ public class PtpCameraPlugin extends Plugin {
     private volatile boolean wanted, running, live, permPending;
     private volatile long permRetryAt, permAskedAt;
     private volatile PluginCall captureCall;
+    /** Perintah setelan dari JS, dijalankan di thread kamera di sela live view (libgphoto2 tidak thread-safe). */
+    private final ConcurrentLinkedQueue<Runnable> jobs = new ConcurrentLinkedQueue<>();
     private String lastState = "";
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -124,6 +128,49 @@ public class PtpCameraPlugin extends Plugin {
             return;
         }
         captureCall = call; // dijawab dari thread kamera
+    }
+
+    /** Setelan eksposur yang ditampilkan di Backstage (nama widget gphoto2; Lumix/Nikon memakai "f-number"). */
+    private static final String[] PROPS = {"iso", "shutterspeed", "aperture", "f-number", "whitebalance", "exposurecompensation"};
+
+    /** Setelan kamera saat ini + pilihannya: {props: [{name, value, options}]}; yang tidak ada di kamera dilewati. */
+    @PluginMethod
+    public void props(PluginCall call) {
+        if (!running) {
+            call.reject("Kamera belum tersambung", "offline");
+            return;
+        }
+        jobs.add(() -> {
+            JSArray a = new JSArray();
+            for (String n : PROPS) {
+                String d = PtpNative.describe(n);
+                if (d == null) continue;
+                String[] p = d.split("\u001f", -1);
+                JSArray opts = new JSArray();
+                for (int i = 1; i < p.length; i++) opts.put(p[i]);
+                JSObject o = new JSObject();
+                o.put("name", n);
+                o.put("value", p[0]);
+                o.put("options", opts);
+                a.put(o);
+            }
+            JSObject r = new JSObject();
+            r.put("props", a);
+            call.resolve(r);
+        });
+    }
+
+    @PluginMethod
+    public void setProp(PluginCall call) {
+        String name = call.getString("name"), value = call.getString("value");
+        if (!running || name == null || value == null) {
+            call.reject("Kamera belum tersambung", "offline");
+            return;
+        }
+        jobs.add(() -> {
+            if (PtpNative.setConfig(name, value) >= 0) call.resolve();
+            else call.reject(PtpNative.lastError(), "prop");
+        });
     }
 
     private void tick() {
@@ -221,16 +268,29 @@ public class PtpCameraPlugin extends Plugin {
             if (!err.isEmpty()) SystemClock.sleep(50); // kamera sedang mati: ±370 error/detik tanpa jeda (uji 30 Nov)
             if (path != null && path.startsWith("?")) warn("raw", path.substring(1));
             else if (path != null) shutter(path);
+            for (Runnable j; (j = jobs.poll()) != null; ) j.run();
             PluginCall c = captureCall;
             if (c != null) {
                 // Dicatat supaya jepretan yang macet kelihatan di log (layar "Cekrek!" tertahan, uji Huawei + GH5 16 Des).
                 Log.i(TAG, "jepret dari layar mulai");
                 long t0 = SystemClock.elapsedRealtime();
+                // ISO/shutter "saat jepret" (seperti desktop, W-034): dipasang tepat sebelum rana lalu dikembalikan ke
+                // nilai live view. Hanya untuk jepret dari layar; rana fisik kamera memakai setelan yang terpasang.
+                String[][] over = {{"iso", c.getString("iso")}, {"shutterspeed", c.getString("shutterspeed")}};
+                String[] back = new String[over.length];
+                for (int i = 0; i < over.length; i++) {
+                    if (over[i][1] == null) continue;
+                    back[i] = PtpNative.getConfig(over[i][0]);
+                    if (back[i] != null && !back[i].equals(over[i][1])) PtpNative.setConfig(over[i][0], over[i][1]);
+                    else back[i] = null;
+                }
                 String p = PtpNative.capture();
-                Log.i(TAG, "jepret dari layar " + (p == null ? "gagal: " + PtpNative.lastError() : "selesai")
+                String capErr = p == null ? PtpNative.lastError() : null;
+                for (int i = 0; i < over.length; i++) if (back[i] != null) PtpNative.setConfig(over[i][0], back[i]);
+                Log.i(TAG, "jepret dari layar " + (p == null ? "gagal: " + capErr : "selesai")
                         + " (" + (SystemClock.elapsedRealtime() - t0) + " ms)");
                 captureCall = null;
-                if (p == null) c.reject(PtpNative.lastError(), "capture");
+                if (p == null) c.reject(capErr, "capture");
                 else {
                     JSObject o = new JSObject();
                     o.put("path", p);
@@ -242,6 +302,7 @@ public class PtpCameraPlugin extends Plugin {
         captureCall = null;
         if (c != null) c.reject("Kamera terlepas", "offline");
         PtpNative.close();
+        for (Runnable j; (j = jobs.poll()) != null; ) j.run(); // kamera sudah tertutup: perintah sisa dijawab gagal/kosong
         if (conn != null) conn.close();
         conn = null;
     }

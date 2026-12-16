@@ -1,5 +1,7 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { LiveFrame } from "@tetra/booth-core";
+import { kv } from "@tetra/platform-capacitor";
+import { z } from "zod";
 
 export type CameraBrand = "sony" | "canon" | "lumix" | "nikon" | "fuji";
 export type CameraInfo = {
@@ -30,6 +32,53 @@ export interface MingleCamera {
   mirror?: boolean;
   /** Lepas kamera saat sumber foto diganti. */
   close?(): void;
+  /** Setelan eksposur DSLR untuk Backstage (kamera tablet: tidak ada). */
+  props?(): Promise<CamProp[]>;
+  setProp?(name: string, value: string): Promise<void>;
+}
+
+/** Setelan kamera (nama widget gphoto2: iso, shutterspeed, aperture/f-number, whitebalance, exposurecompensation). */
+export type CamProp = { name: string; value: string; options: string[] };
+
+/**
+ * ISO/shutter "saat jepret" seperti desktop (#113, W-034): setelan virtual yang dipasang kamera hanya selama jepret
+ * dari layar, lalu dikembalikan ke nilai live view. "" = sama dengan live view. Disimpan per tablet.
+ */
+const VIRTUAL = { iso_capture: "iso", shutter_capture: "shutterspeed" } as const;
+type Shot = { iso?: string | undefined; shutterspeed?: string | undefined };
+const Shot = z
+  .object({ iso: z.string().optional(), shutterspeed: z.string().optional() })
+  .catch((): Shot => ({}));
+const SHOT_KEY = "camShot";
+
+function withShot(raw: {
+  props(): Promise<CamProp[]>;
+  setProp(name: string, value: string): Promise<void>;
+}) {
+  let shot: Promise<Shot> | null = null;
+  const load = () =>
+    (shot ??= kv
+      .get(SHOT_KEY)
+      .then((v) => Shot.parse(JSON.parse(v ?? "{}")))
+      .catch((): Shot => ({})));
+  return {
+    shot: load,
+    async props() {
+      const [ps, s] = await Promise.all([raw.props(), load()]);
+      const extra = Object.entries(VIRTUAL).flatMap(([name, real]) => {
+        const p = ps.find((x) => x.name === real);
+        return p ? [{ name, value: s[real] ?? "", options: ["", ...p.options] }] : [];
+      });
+      return [...ps, ...extra];
+    },
+    async setProp(name: string, value: string) {
+      const real = VIRTUAL[name as keyof typeof VIRTUAL];
+      if (!real) return raw.setProp(name, value);
+      const s = { ...(await load()), [real]: value || undefined };
+      shot = Promise.resolve(s);
+      await kv.set(SHOT_KEY, JSON.stringify(s));
+    },
+  };
 }
 
 /** Sumber foto per tablet (#363): kamera DSLR lewat USB, atau kamera bawaan tablet belakang / depan. */
@@ -76,6 +125,19 @@ export function createSimulatedCamera(opts: { stageMs?: number } = {}): MingleCa
     for (const cb of shutters) cb(b);
   };
   const onKey = (e: KeyboardEvent) => e.code === "Space" && void fire();
+  const sim: CamProp[] = [
+    { name: "iso", value: "400", options: ["Auto", "100", "200", "400", "800", "1600", "3200"] },
+    { name: "shutterspeed", value: "1/60", options: ["1/30", "1/50", "1/60", "1/125", "1/250"] },
+    { name: "aperture", value: "5.6", options: ["2.8", "4", "5.6", "8", "11"] },
+    { name: "whitebalance", value: "Auto", options: ["Auto", "Daylight", "Cloudy", "Tungsten"] },
+  ];
+  const settings = withShot({
+    props: async () => sim.map((p) => ({ ...p })),
+    setProp: async (name, value) => {
+      const p = sim.find((x) => x.name === name);
+      if (p) p.value = value;
+    },
+  });
 
   return {
     async connect(onStage) {
@@ -108,6 +170,8 @@ export function createSimulatedCamera(opts: { stageMs?: number } = {}): MingleCa
     },
     capture: shoot,
     onLost: () => () => {},
+    props: settings.props,
+    setProp: settings.setProp,
   };
 }
 
@@ -124,7 +188,9 @@ type Handle = { remove: () => Promise<void> };
 const Ptp = registerPlugin<{
   start(): Promise<void>;
   live(o: { on: boolean }): Promise<void>;
-  capture(): Promise<{ path: string }>;
+  capture(o: Shot): Promise<{ path: string }>;
+  props(): Promise<{ props: CamProp[] }>;
+  setProp(o: { name: string; value: string }): Promise<void>;
   addListener(e: "state", cb: (s: PtpState) => void): Promise<Handle>;
   addListener(e: "shutter", cb: (s: { path: string }) => void): Promise<Handle>;
 }>("PtpCamera");
@@ -152,6 +218,10 @@ const readPhoto = async (path: string) => (await fetch(Capacitor.convertFileSrc(
 /** Kamera USB asli (MG3 bagian 2). Live view = JPEG per frame dari /_ptp/live (MainActivity), bukan base64. */
 export function createNativeCamera(): MingleCamera {
   let liveOn = false;
+  const settings = withShot({
+    props: async () => (await Ptp.props()).props,
+    setProp: (name, value) => Ptp.setProp({ name, value }),
+  });
   return {
     connect(onStage) {
       return new Promise((resolve) => {
@@ -199,7 +269,9 @@ export function createNativeCamera(): MingleCamera {
       });
       return () => void h.then((x) => x.remove());
     },
-    capture: async () => readPhoto((await Ptp.capture()).path),
+    capture: async () => readPhoto((await Ptp.capture(await settings.shot())).path),
+    props: settings.props,
+    setProp: settings.setProp,
     onLost(cb) {
       const h = Ptp.addListener("state", (s) => s.state === "lost" && cb());
       return () => void h.then((x) => x.remove());
