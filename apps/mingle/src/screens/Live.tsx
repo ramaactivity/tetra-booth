@@ -4,6 +4,8 @@ import {
   Camera as CameraIcon,
   Check,
   CircleAlert,
+  Pause,
+  Play,
   RotateCcw,
   SwitchCamera,
   UserCog,
@@ -106,6 +108,8 @@ export function Live({
     null,
   );
   const auto = useRef(false);
+  // Tunggu dulu (pola booth #254): tamu belum siap → angka berhenti; Lanjut mengulang hitungan dari awal.
+  const [paused, setPaused] = useState(false);
   const slotKey = shot ? ("retake" in shot ? `r${shot.retake}` : `s${shot.n}`) : "none";
   const startFlow = () => {
     if (phase || composing || busy) return;
@@ -117,7 +121,7 @@ export function Live({
     );
   };
   useEffect(() => {
-    if (!phase) return;
+    if (!phase || paused) return;
     if (phase.left <= 0) {
       if (phase.kind === "mirror") setPhase({ kind: "count", left: flow.countdownSec });
       else if (phase.kind === "saved")
@@ -131,7 +135,7 @@ export function Live({
     if (phase.kind === "count" && flow.sound) beep();
     const id = setTimeout(() => setPhase((p) => p && { ...p, left: p.left - 1 }), 1000);
     return () => clearTimeout(id);
-  }, [phase, flow.countdownSec, flow.sound, onShoot]);
+  }, [phase, paused, flow.countdownSec, flow.sound, onShoot]);
   // Foto masuk ke slot berikutnya (dari tablet atau rana kamera): tampilkan foto barusan SAVED_SEC detik.
   // Hanya bergantung pada slotKey: objek `shot` baru tiap render akan membatalkan jedanya (uji emulator 1 Des).
   // Batal di tengah sesi membuang foto yang sudah jadi: ketukan pertama hanya bertanya ("Buang 2 foto?"), ketukan
@@ -142,6 +146,7 @@ export function Live({
     if (lastKey.current === slotKey) return;
     lastKey.current = slotKey;
     setArmed(false);
+    setPaused(false);
     setPhase(slotKey.startsWith("s") ? { kind: "saved", left: SAVED_SEC } : null);
   }, [slotKey]);
   useEffect(() => {
@@ -154,7 +159,9 @@ export function Live({
   // hitung mundur di slot terakhir tetap jalan setelah fotonya masuk, lalu menjepret foto ke-4 yang memotong layar
   // hasil (laporan Rama 15 Des).
   useEffect(() => {
-    if (busy) setPhase(null);
+    if (!busy) return;
+    setPhase(null);
+    setPaused(false);
   }, [busy]);
   // Jepret dari layar yang lama (AF DSLR 3–5 dtk, 05-KAMERA K8): beri tahu tamu foto belum selesai.
   const [slow, setSlow] = useState(false);
@@ -172,7 +179,23 @@ export function Live({
   }, [busy]);
   const cancelFlow = () => {
     auto.current = false;
+    setPaused(false);
     setPhase(null);
+  };
+  const resume = () => {
+    setPaused(false);
+    setPhase((p) =>
+      p?.kind === "mirror"
+        ? { kind: "mirror", left: flow.mirrorSec }
+        : { kind: "count", left: flow.countdownSec },
+    );
+  };
+  // Batal: di tengah sesi ketukan pertama hanya bertanya ("Buang 2 foto?"), kedua dalam 3 dtk baru membuang.
+  const cancelTap = () => {
+    if (kept > 0 && !armed) return setArmed(true);
+    cancelFlow();
+    setArmed(false);
+    if (shot) onCancel();
   };
   const slotIdx = shot ? ("retake" in shot ? shot.retake - 1 : shot.n - 1) : 0;
 
@@ -303,15 +326,14 @@ export function Live({
         <UserCog size={24} />
       </button>
 
-      {(shot || phase) && (
+      {(shot || phase) && !paused && (
         <button
           type="button"
           data-testid="cancel"
           onClick={() => {
-            cancelFlow();
-            if (kept > 0 && !armed) return setArmed(true);
-            setArmed(false);
-            if (shot) onCancel();
+            // Ketukan pertama yang hanya bertanya tetap menghentikan hitungan (perilaku lama).
+            if (kept > 0 && !armed) cancelFlow();
+            cancelTap();
           }}
           className={`absolute bottom-6 left-6 z-10 flex h-[60px] items-center gap-2.5 rounded-full pr-[22px] pl-4 text-lg font-semibold shadow-over transition-[transform,background-color] duration-150 ease-[var(--ease-soft)] active:scale-[0.97] ${armed ? "bg-blush-deep text-[#fcfcfa]" : "bg-surface text-graphite"}`}
         >
@@ -381,6 +403,51 @@ export function Live({
       {phase?.kind === "count" && (
         <div className="absolute top-[22px] left-1/2 z-10 -translate-x-1/2" data-testid="countdown">
           <Ring frac={phase.left / flow.countdownSec} size={200} label={String(phase.left)} />
+        </div>
+      )}
+
+      {(phase?.kind === "mirror" || phase?.kind === "count") && !paused && (
+        // Kanan bawah, cermin Batal di kiri bawah (Fitts: dua sudut jempol); kecil di samping ajakan utama (Hick).
+        <button
+          type="button"
+          data-testid="pause"
+          onClick={() => setPaused(true)}
+          className="absolute right-6 bottom-6 z-10 flex h-[60px] items-center gap-2.5 rounded-full bg-surface pr-[22px] pl-4 text-lg font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+        >
+          <Pause size={20} fill="currentColor" />
+          {t.pause}
+        </button>
+      )}
+      {paused && phase && (
+        <div
+          data-testid="paused"
+          className="absolute inset-0 z-30 grid animate-[fade_200ms_ease-out] place-items-center bg-graphite/40 p-6"
+        >
+          <div className="w-full max-w-[560px] rounded-[28px] bg-surface p-9 text-graphite shadow-over">
+            <h2 className="text-[40px] leading-[1.1] font-semibold tracking-[-0.025em]">
+              {t.paused}
+            </h2>
+            <p className="mt-3 text-[22px] leading-[1.4] text-graphite-2">{t.pausedSub}</p>
+            <div className="mt-8 grid grid-cols-2 gap-4">
+              <button
+                type="button"
+                data-testid="paused-cancel"
+                onClick={cancelTap}
+                className={`h-[72px] rounded-full text-[21px] font-semibold transition-[transform,background-color] duration-150 ease-[var(--ease-soft)] active:scale-[0.97] ${armed ? "bg-blush-deep text-[#fcfcfa]" : "bg-press text-blush-deep"}`}
+              >
+                {armed ? t.discard(kept) : t.cancelSession}
+              </button>
+              <button
+                type="button"
+                data-testid="resume"
+                onClick={resume}
+                className="flex h-[72px] items-center justify-center gap-2.5 rounded-full bg-graphite text-[21px] font-semibold text-[#f6f7f3] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+              >
+                <Play size={20} fill="currentColor" />
+                {t.resume}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

@@ -26,6 +26,10 @@ export const copy = {
   },
   events: {
     title: "Pilih acara",
+    /** Backstage acara yang disorot, sebelum kamera tersambung (Rama 16 Des). */
+    crew: "Backstage",
+    /** Kamera di Backstage yang dibuka dari Pilih acara (belum lewat layar sambung kamera). */
+    noCamera: "Kamera belum tersambung",
     count: (n: number) => `${n} acara untuk tablet ini`,
     empty: (device: string) =>
       `Belum ada acara untuk ${device}. Minta admin membuka acara, lalu centang tablet ini di bagian “Tampil di booth”.`,
@@ -243,6 +247,12 @@ export const copy = {
     testHint: "Foto tidak dihitung",
     endTest: "Selesai tes",
     cancel: "Batal",
+    // Tunggu dulu di hitung mundur (sama dengan booth desktop #254): angka berhenti, Lanjut = mulai dari awal.
+    pause: "Tunggu dulu",
+    paused: "Oke, kami tunggu",
+    pausedSub: "Rapihin gayamu, lalu tekan Lanjut",
+    resume: "Lanjut",
+    cancelSession: "Batalkan sesi",
     discard: (n: number) => `Buang ${n} foto?`,
     lost: "Kamera terlepas. Colok lagi kabelnya.",
     desk: {

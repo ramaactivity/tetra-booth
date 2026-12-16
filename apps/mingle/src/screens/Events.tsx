@@ -1,6 +1,14 @@
 import { kv } from "@tetra/platform-capacitor";
 import type { BoothEventsResponse, PairResponse } from "@tetra/shared";
-import { ArrowRight, CircleAlert, CircleCheck, Printer, RefreshCw, WifiOff } from "lucide-react";
+import {
+  ArrowRight,
+  CircleAlert,
+  CircleCheck,
+  Printer,
+  RefreshCw,
+  UserCog,
+  WifiOff,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../api";
 import { downloadBundle, previewUrl, savedVersion } from "../bundle";
@@ -36,6 +44,7 @@ export function Events({
   desk,
   onDesk,
   onUse,
+  onCrew,
   onRepair,
 }: {
   device: PairResponse;
@@ -43,6 +52,8 @@ export function Events({
   desk: string | null;
   onDesk: () => void;
   onUse: (e: Ev) => void;
+  /** Backstage acara yang disorot tanpa menyambung kamera dulu (setelan, meja cetak, pembaruan). */
+  onCrew: (e: Ev) => void;
   /** Tablet dihapus / dicabut di admin: sambungkan lagi dengan kode baru (foto di tablet tidak dihapus). */
   onRepair: () => void;
 }) {
@@ -140,6 +151,16 @@ export function Events({
   return (
     <section className="absolute inset-0 bg-canvas text-graphite tabular-nums" data-screen="events">
       <TopBar step={1} />
+      <button
+        type="button"
+        data-testid="events-crew"
+        disabled={!ready || !cur}
+        onClick={() => cur && onCrew(cur)}
+        className="absolute top-[18px] right-10 z-20 flex h-14 items-center gap-2.5 rounded-full bg-surface pr-6 pl-5 text-[17px] font-semibold text-graphite shadow-soft transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-40"
+      >
+        <UserCog size={21} />
+        {t.crew}
+      </button>
       <div className="absolute top-[104px] left-10 w-[560px]">
         <div className="flex items-baseline justify-between px-1">
           <h1 className="text-[42px] leading-[1.04] font-semibold tracking-[-0.042em]">

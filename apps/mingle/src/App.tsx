@@ -70,7 +70,7 @@ type Screen =
       name: "desk";
       device: PairResponse;
       /** Dibuka dari Backstage: kembali ke Backstage (acara & kamera tetap), bukan ke Pilih acara. */
-      from?: { event: MingleEvent; info: CameraInfo };
+      from?: { event: MingleEvent; info: CameraInfo; fromEvents?: boolean };
     }
   | { name: "camera"; device: PairResponse; event: MingleEvent }
   | {
@@ -84,7 +84,14 @@ type Screen =
     }
   /** Mode Event (#397): layar awal tanpa live view; `pick` = layar pilih desain (acara 2–5 desain). */
   | { name: "attract"; device: PairResponse; event: MingleEvent; info: CameraInfo; pick?: boolean }
-  | { name: "crew"; device: PairResponse; event: MingleEvent; info: CameraInfo }
+  /** `fromEvents`: dibuka dari Pilih acara sebelum kamera tersambung → Kembali ke Pilih acara, bukan layar foto. */
+  | {
+      name: "crew";
+      device: PairResponse;
+      event: MingleEvent;
+      info: CameraInfo;
+      fromEvents?: boolean;
+    }
   | { name: "gallery"; device: PairResponse; event: MingleEvent; info: CameraInfo }
   | {
       name: "result";
@@ -537,6 +544,24 @@ export function App() {
       .catch(() => {});
   }, [camera, source]);
 
+  /** Buka acara di tablet (setelan, timer, galeri terakhir), dipakai Pakai acara ini & Backstage dari Pilih acara. */
+  async function openEvent(id: string) {
+    await kv.set("activeEvent", id);
+    const event = await loadMingleEvent(id);
+    setOv(await loadOverrides(id));
+    setRunState(await loadRun(id));
+    setTest(false);
+    setUnlocked(false);
+    const done = (await listSessions(id)).filter((m) => !m.test);
+    setCount(done.length);
+    setRecent(
+      await Promise.all(
+        done.slice(0, 1).map(async (s) => ({ id: s.id, url: await src(galleryPaths(s).thumb) })),
+      ),
+    );
+    return event;
+  }
+
   return (
     <Stage design={MINGLE_CANVAS}>
       {screen.name === "pair" && (
@@ -552,22 +577,18 @@ export function App() {
             void kv.remove("device").then(() => setScreen({ name: "pair" }))
           }
           onUse={async (e) => {
-            await kv.set("activeEvent", e.id);
-            const event = await loadMingleEvent(e.id);
-            setOv(await loadOverrides(e.id));
-            setRunState(await loadRun(e.id));
-            setTest(false);
-            setUnlocked(false);
-            const done = (await listSessions(e.id)).filter((m) => !m.test);
-            setCount(done.length);
-            setRecent(
-              await Promise.all(
-                done
-                  .slice(0, 1)
-                  .map(async (s) => ({ id: s.id, url: await src(galleryPaths(s).thumb) })),
-              ),
-            );
+            const event = await openEvent(e.id);
             setScreen({ name: "camera", device: screen.device, event });
+          }}
+          onCrew={async (e) => {
+            const event = await openEvent(e.id);
+            setScreen({
+              name: "crew",
+              device: screen.device,
+              event,
+              info: { brand: "tablet", model: copy.events.noCamera, tested: false },
+              fromEvents: true,
+            });
           }}
         />
       )}
@@ -802,6 +823,7 @@ export function App() {
           unlocked={unlocked}
           onUnlock={() => setUnlocked(true)}
           onBack={() => {
+            if (screen.fromEvents) return setScreen({ name: "events", device: screen.device });
             // Acara belum mulai / dijeda / selesai: tanya dulu Mulai acara atau Tes dulu (pola booth).
             if (run.state !== "waiting" && run.state !== "running") setAsk(true);
             setScreen(home(screen));
@@ -811,7 +833,11 @@ export function App() {
             setScreen({
               name: "desk",
               device: screen.device,
-              from: { event: screen.event, info: screen.info },
+              from: {
+                event: screen.event,
+                info: screen.info,
+                ...(screen.fromEvents && { fromEvents: true }),
+              },
             })
           }
           page0={crewPage.current ?? undefined}
