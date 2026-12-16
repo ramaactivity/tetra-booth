@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ArrowUp,
   Camera as CameraIcon,
   Check,
@@ -19,6 +20,8 @@ import { EventLayer } from "./EventText";
 const t = copy.live;
 /** Lama foto barusan tampil sebelum slot berikutnya (sama dengan shotDelaySec bawaan booth). */
 const SAVED_SEC = 2;
+/** Layar "Cekrek!" tertahan selama ini (AF DSLR normal 3–5 dtk) → crew boleh melepasnya. */
+const STUCK_SEC = 20;
 
 /**
  * M04: live view penuh layar menghadap tamu (mockup v4 Lembut #342, tata letak M17): penanda slot kiri atas,
@@ -31,10 +34,12 @@ export function Live({
   recent,
   composing,
   busy,
+  onUnstick,
   shot,
   onCancel,
   onShoot,
   onCrew,
+  onBack,
   onGallery,
   test,
   onEndTest,
@@ -53,11 +58,15 @@ export function Live({
   composing: boolean;
   /** Foto sedang dijepret / diproses: layar "Cekrek!" menutup live view, tombol jepret terkunci. */
   busy: boolean;
+  /** Lepas layar "Cekrek!" yang tertahan STUCK_SEC (kamera tidak menjepret): kembali ke live view. */
+  onUnstick: () => void;
   /** Di tengah sesi banyak slot ("Foto 2 dari 3") atau sedang Ulang foto dari layar hasil (#353); null = siap. */
   shot: { n: number; of: number } | { retake: number } | null;
   onCancel: () => void;
   onShoot: () => void;
   onCrew: () => void;
+  /** Mode Event: kembali ke pilih desain / layar awal sebelum foto pertama (Mingle: tidak ada, live view = rumah). */
+  onBack?: (() => void) | undefined;
   /** Tumpukan foto terakhir = galeri tamu & crew (#355). */
   onGallery: () => void;
   /** Mode tes (Backstage → Tes dulu, #357): pita TES menggantikan "Lihat ke kamera". */
@@ -149,11 +158,17 @@ export function Live({
   }, [busy]);
   // Jepret dari layar yang lama (AF DSLR 3–5 dtk, 05-KAMERA K8): beri tahu tamu foto belum selesai.
   const [slow, setSlow] = useState(false);
+  const [stuck, setStuck] = useState(false);
   useEffect(() => {
     setSlow(false);
+    setStuck(false);
     if (!busy) return;
-    const id = setTimeout(() => setSlow(true), 3000);
-    return () => clearTimeout(id);
+    const a = setTimeout(() => setSlow(true), 3000);
+    const b = setTimeout(() => setStuck(true), STUCK_SEC * 1000);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
   }, [busy]);
   const cancelFlow = () => {
     auto.current = false;
@@ -323,8 +338,26 @@ export function Live({
         </button>
       )}
 
+      {/* Hanya sebelum foto pertama: di tengah sesi pojok ini milik Batal (kiri bawah) & penanda slot. */}
+      {onBack && !shot && !phase && !busy && (
+        <button
+          type="button"
+          data-testid="live-back"
+          onClick={onBack}
+          className="absolute top-6 left-6 z-10 flex h-16 items-center gap-2.5 rounded-full bg-surface pr-6 pl-5 text-[19px] font-semibold text-graphite shadow-over transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+        >
+          <ArrowLeft size={22} />
+          {t.back}
+        </button>
+      )}
       {event.layout.slots.length > 1 && (
-        <MiniMap layout={event.layout} idx={slotIdx} filled={filled} small={portrait} />
+        <MiniMap
+          layout={event.layout}
+          idx={slotIdx}
+          filled={filled}
+          small={portrait}
+          below={!!onBack && !shot && !phase && !busy}
+        />
       )}
 
       {phase?.kind === "mirror" && (
@@ -371,10 +404,23 @@ export function Live({
               {t.snap}
             </p>
           )}
-          {slow && !composing && (
-            <p className="absolute bottom-10 left-1/2 flex h-[60px] -translate-x-1/2 animate-[fade_200ms_ease-out] items-center rounded-full bg-press px-7 text-[21px] font-medium whitespace-nowrap text-graphite-2">
-              {t.slow}
-            </p>
+          {stuck ? (
+            <button
+              type="button"
+              data-testid="unstick"
+              onClick={onUnstick}
+              className="absolute bottom-10 left-1/2 flex h-[60px] -translate-x-1/2 animate-[fade_200ms_ease-out] items-center gap-3 rounded-full bg-graphite px-7 text-[21px] font-medium whitespace-nowrap text-surface active:scale-[0.97]"
+            >
+              <RotateCcw size={22} strokeWidth={2.2} />
+              {t.stuck}
+            </button>
+          ) : (
+            slow &&
+            !composing && (
+              <p className="absolute bottom-10 left-1/2 flex h-[60px] -translate-x-1/2 animate-[fade_200ms_ease-out] items-center rounded-full bg-press px-7 text-[21px] font-medium whitespace-nowrap text-graphite-2">
+                {t.slow}
+              </p>
+            )
           )}
         </div>
       )}
@@ -515,17 +561,22 @@ export function MiniMap({
   idx,
   filled,
   small,
+  below,
 }: {
   layout: MingleEvent["layout"];
   idx: number;
   filled: string[];
+  /** Tombol Kembali sedang di pojok kiri atas: penanda turun di bawahnya. */
+  below?: boolean;
   /** Layar tegak (M19): kotak lebih kecil supaya tidak menutupi wajah. */
   small?: boolean;
 }) {
   const W = small ? 64 : 84;
   return (
     // Satu kolom di pojok kiri atas (M17); slot belum terisi = kotak tembus pandang bergaris (bukan warna solid).
-    <div className="absolute top-6 left-6 z-10 grid justify-items-center gap-2.5">
+    <div
+      className={`absolute left-6 z-10 grid justify-items-center gap-2.5 ${below ? "top-[108px]" : "top-6"}`}
+    >
       {layout.slots.map((s, i) => {
         const url = i === idx ? undefined : filled[i];
         // Bentuk tiap kotak ikut bentuk slot (tegak / mendatar), tingginya dibatasi supaya 4 slot tetap muat.

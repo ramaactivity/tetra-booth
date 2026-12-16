@@ -127,7 +127,7 @@ export function Attract({
                 <button
                   type="button"
                   data-testid="design-card"
-                  onClick={() => onPick(d.id)}
+                  onClick={() => setZoom(d.id)}
                   className="flex flex-col text-left transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.985]"
                 >
                   <div

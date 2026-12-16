@@ -191,7 +191,8 @@ export const copy = {
     gallery: "Lihat foto",
     back: "Kembali",
     chooseTitle: boothCopy.design.chooseTitle,
-    tapHint: boothCopy.design.tapHint,
+    /** Kartu disentuh = pratinjau, bukan langsung mulai: salah sentuh desain tidak membuka sesi (Rama 16 Des). */
+    tapHint: "Sentuh desain untuk lihat lebih besar, tekan Pilih untuk mulai.",
     gets: boothCopy.design.gets,
     view: boothCopy.design.view,
     pick: boothCopy.design.pick,
@@ -207,6 +208,8 @@ export const copy = {
     deskKey: (n: number) => `Kode laptop printer salah · ${n} cetakan menunggu`,
     deskNone: (n: number) => `Laptop printer belum dipasang · ${n} cetakan menunggu`,
     crew: "Crew",
+    /** Mode Event, sebelum foto pertama: kembali ke pilih desain / layar awal (salah pilih desain, Rama 16 Des). */
+    back: "Kembali",
     shoot: "Jepret",
     flip: "Ganti kamera depan/belakang",
     photos: (n: number) => `${n} foto`,
@@ -216,6 +219,10 @@ export const copy = {
     /** Layar jepret & jeda antar foto: sama dengan booth (Capturing/PhotoPreview), satu sumber kalimat. */
     snap: boothCopy.countdown.snap,
     slow: boothCopy.countdown.waiting,
+    /** Layar "Cekrek!" tertahan STUCK_SEC (kamera tidak menjepret, mis. fokus gagal di tempat gelap): crew melepasnya. */
+    stuck: "Kamera belum menjepret · Kembali ke kamera",
+    /** Pesan crew di layar foto setelah jepretan gagal / dilepas; hilang begitu jepretan berikutnya berhasil. */
+    camNoReply: "Kamera tidak menjepret · cek fokus atau matikan-nyalakan kamera",
     savedOf: (n: number, of: number) => `Foto ${n} dari ${of} beres`,
     cheers: boothCopy.prompts.after,
     shotOf: (n: number, of: number) => `Foto ${n} dari ${of}`,

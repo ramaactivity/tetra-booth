@@ -116,6 +116,8 @@ export function App() {
    * karena tidak ada tanda foto sedang diambil).
    */
   const [busy, setBusy] = useState(0);
+  /** Jepretan terakhir gagal / dilepas crew: pesan di layar foto sampai jepretan berikutnya berhasil. */
+  const [camErr, setCamErr] = useState(false);
   /** Waktu layar hasil terakhir dibuka: jepretan yang datang sebelum itu milik sesi yang sudah lengkap. */
   const resultAt = useRef(0);
   /** Timer acara (Backstage, #357) & setelan acara yang diubah crew di tablet ini. */
@@ -186,6 +188,7 @@ export function App() {
   const space = useSpace();
   /** Satu masalah untuk crew di layar foto; cetakan menunggu lebih penting dari baterai yang masih bisa dicas. */
   const alert = (() => {
+    if (camErr) return copy.live.camNoReply;
     const n = desk.pending;
     if (n > 0 && (!desk.check || desk.check === "badkey"))
       return !desk.target
@@ -408,8 +411,9 @@ export function App() {
     (photo: Blob) => {
       const at = Date.now();
       let held = true;
+      setCamErr(false);
       const release = () => {
-        if (held) setBusy((n) => n - 1);
+        if (held) setBusy((n) => Math.max(0, n - 1));
         held = false;
       };
       setBusy((n) => n + 1);
@@ -441,9 +445,23 @@ export function App() {
     setBusy((n) => n + 1);
     void camera
       .capture()
-      .then(shoot, (e: unknown) => console.error("jepret dari layar gagal", e))
-      .finally(() => setBusy((n) => n - 1));
+      .then(shoot, (e: unknown) => {
+        console.error("jepret dari layar gagal", e);
+        setCamErr(true);
+      })
+      .finally(() => setBusy((n) => Math.max(0, n - 1)));
   }, [camera, shoot]);
+  /**
+   * Crew melepas layar "Cekrek!" yang tertahan (uji Huawei + GH5 16 Des: layar menunggu foto tanpa batas). Antrean
+   * diputus juga: foto yang tertahan di belakang jepretan macet tidak ikut menunggu selamanya.
+   */
+  const unstick = useCallback(() => {
+    console.warn("layar jepret dilepas crew");
+    queue.current = Promise.resolve();
+    setBusy(0);
+    setComposing(false);
+    setCamErr(true);
+  }, []);
 
   /** Selesai (tombol / waktu habis): sesi dilepas ke unggah & cetak, kembali ke kamera (Mode Event: layar awal). */
   const done = useCallback(
@@ -570,6 +588,7 @@ export function App() {
           recent={recent.map((x) => x.url)}
           composing={composing}
           busy={busy > 0}
+          onUnstick={unstick}
           shot={
             screen.retake
               ? { retake: screen.retake.index + 1 }
@@ -598,6 +617,19 @@ export function App() {
           }}
           onShoot={capture}
           onCrew={() => setScreen({ ...screen, name: "crew" })}
+          onBack={
+            // Mode Event di luar tes: live view dibuka dari layar awal / pilih desain, jadi ada jalan kembali.
+            ov.mode === "event" && !test
+              ? () =>
+                  setScreen({
+                    name: "attract",
+                    device: screen.device,
+                    info: screen.info,
+                    event: screen.event,
+                    pick: screen.event.designs.length > 1,
+                  })
+              : undefined
+          }
           onGallery={() => setScreen({ ...screen, name: "gallery" })}
           flow={{
             mirrorSec: eff(screen.event).mirrorSec,

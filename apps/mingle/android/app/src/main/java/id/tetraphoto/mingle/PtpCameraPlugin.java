@@ -223,7 +223,12 @@ public class PtpCameraPlugin extends Plugin {
             else if (path != null) shutter(path);
             PluginCall c = captureCall;
             if (c != null) {
+                // Dicatat supaya jepretan yang macet kelihatan di log (layar "Cekrek!" tertahan, uji Huawei + GH5 16 Des).
+                Log.i(TAG, "jepret dari layar mulai");
+                long t0 = SystemClock.elapsedRealtime();
                 String p = PtpNative.capture();
+                Log.i(TAG, "jepret dari layar " + (p == null ? "gagal: " + PtpNative.lastError() : "selesai")
+                        + " (" + (SystemClock.elapsedRealtime() - t0) + " ms)");
                 captureCall = null;
                 if (p == null) c.reject(PtpNative.lastError(), "capture");
                 else {
