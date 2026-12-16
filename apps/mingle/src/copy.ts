@@ -580,6 +580,8 @@ export const copy = {
     back: (s: number) => `Kembali ke kamera dalam ${s} detik`,
     // Mode Event (crew di tiang): kata sama dengan layar hasil mode Event booth desktop (Jakob).
     howMany: "Mau cetak berapa?",
+    /** Keterangan QR di panel tegak Mode Event (tempat sempit). */
+    scanShort: "Scan untuk simpan",
     printDone: "Cetak & selesai",
     noPrint: "Selesai tanpa cetak",
     less: "Kurangi",

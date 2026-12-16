@@ -495,7 +495,12 @@ function EventPanel({
   if (portrait)
     return (
       <div className="absolute right-8 bottom-8 left-8 flex h-[188px] items-center gap-5 rounded-[32px] bg-surface py-[18px] pr-[18px] pl-[22px] shadow-soft">
-        <QrCode url={`${GUEST_BASE}${sessionId}`} size={150} />
+        <div className="grid flex-none justify-items-center gap-1.5">
+          <QrCode url={`${GUEST_BASE}${sessionId}`} size={124} />
+          <small className="text-[15px] leading-none font-semibold whitespace-nowrap">
+            {t.scanShort}
+          </small>
+        </div>
         <div className="grid flex-none justify-items-center gap-3">{ask}</div>
         <div className="grid min-w-0 flex-1 content-center gap-2.5">
           {printBtn}

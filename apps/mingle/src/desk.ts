@@ -215,6 +215,9 @@ async function send(
   return r.ok;
 }
 
+/** Laptop printer menjawab 404 (versi lama): jangan tanya lagi tiap 5 dtk, cek ulang tiap 5 menit. */
+let oldUntil = 0;
+
 /** Folder acara di laptop: tanggal acara (atau tanggal sesi WIB) + nama acara. */
 const folderOf = (ev: DeskEvent, m: SessionManifest) =>
   `${/^\d{4}-\d{2}-\d{2}/.test(ev.date) ? ev.date.slice(0, 10) : new Date(m.createdAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" })} ${ev.name}`;
@@ -329,13 +332,14 @@ export function startDesk(
           if (m.eventId === ev.id && !m.test && !(await kget(backupKey(m.id)))) due.push(m);
         // Cek dulu tanpa file: Tetra Booth laptop versi lama menjawab 404 (jangan kirim foto 10 MB tiap 5 dtk ke sana).
         const probe =
-          due.length > 0
+          due.length > 0 && Date.now() >= oldUntil
             ? await call(`${target.url}/backup`, {
                 method: "POST",
                 headers: headers(target.key, from()),
               }).catch(() => null)
             : null;
-        backup = { left: due.length, ok: probe?.status !== 404 };
+        if (probe?.status === 404) oldUntil = Date.now() + 5 * 60_000;
+        backup = { left: due.length, ok: Date.now() >= oldUntil };
         if (due.length > 0 && (!probe || !backup.ok)) due.length = 0;
         for (const m of due) {
           if (kicked || stopped) break;
