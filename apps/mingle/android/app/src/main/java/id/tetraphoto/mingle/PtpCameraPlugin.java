@@ -60,6 +60,8 @@ public class PtpCameraPlugin extends Plugin {
     private String lastState = "";
     /** Model kamera yang sedang terbuka (null = belum/tidak tersambung). */
     private volatile String model;
+    /** Pesan error state terakhir (mis. "Could not claim the USB device (-53)": kamera dipegang app lain). */
+    private volatile String lastError;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
@@ -122,6 +124,7 @@ public class PtpCameraPlugin extends Plugin {
         String m = model;
         o.put("state", running && m != null ? "ready" : lastState.isEmpty() ? "cable" : lastState);
         if (running && m != null) o.put("model", m);
+        else if (lastError != null) o.put("error", lastError);
         call.resolve(o);
     }
 
@@ -231,6 +234,12 @@ public class PtpCameraPlugin extends Plugin {
             conn = null;
         }
         conn = usb.openDevice(d);
+        if (conn != null && d.getInterfaceCount() > 0) {
+            // File Manager Huawei ikut membuka kamera PTP saat kamera dinyalakan ulang, lalu libgphoto2 ditolak terus
+            // "Could not claim the USB device (-53)" (uji GH5 16 Des). force=true melepas pemegang lain; libgphoto2 lalu
+            // memakai antarmuka yang sudah dipegang fd ini.
+            Log.i(TAG, "pegang USB paksa: " + conn.claimInterface(d.getInterface(0), true));
+        }
         String model = conn == null ? null : PtpNative.open(conn.getFileDescriptor());
         if (model == null) {
             // Biasanya mode USB kamera salah (Sony bukan "PC Remote", Lumix bukan "PC (Tether)"), atau kamera masih
@@ -349,6 +358,7 @@ public class PtpCameraPlugin extends Plugin {
     private void state(String s, String error, int vendor) {
         if (s.equals(lastState)) return;
         lastState = s;
+        lastError = error;
         JSObject o = new JSObject();
         o.put("state", s);
         if (error != null) o.put("error", error);

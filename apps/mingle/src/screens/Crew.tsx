@@ -22,10 +22,12 @@ import {
   LayoutDashboard,
   Lock,
   Maximize,
+  Minimize,
   Minus,
   Plus,
   Printer,
   QrCode as QrIcon,
+  RefreshCw,
   RotateCcw,
   RotateCw,
   ScanFace,
@@ -1437,6 +1439,50 @@ function CamSettings({ camera }: { camera: MingleCamera }) {
   );
 }
 
+/** Setelan kamera saat sebuah foto tes diambil (nilai asli kamera). */
+type ShotSet = { iso?: string; shutter?: string; aperture?: string; wb?: string };
+type TestShot = { n: number; url: string; s: ShotSet };
+const SHOTS_MAX = 6;
+
+/** Setelan yang dipakai kamera: jepret dari tablet = setelan "saat jepret" kalau diisi, rana kamera = live view. */
+async function shotSettings(camera: MingleCamera, fromTablet: boolean): Promise<ShotSet> {
+  const ps = (await camera.props?.().catch(() => [])) ?? [];
+  const v = (n: string) => ps.find((x) => x.name === n)?.value || undefined;
+  const s: ShotSet = {};
+  const iso = (fromTablet && v("iso_capture")) || v("iso");
+  const shutter = (fromTablet && v("shutter_capture")) || v("shutterspeed");
+  const aperture = v("aperture") ?? v("f-number");
+  const wb = v("whitebalance");
+  if (iso) s.iso = iso;
+  if (shutter) s.shutter = shutter;
+  if (aperture) s.aperture = aperture;
+  if (wb) s.wb = wb;
+  return s;
+}
+
+/** Pakai setelan foto tes (seperti desktop): ISO/shutter ke setelan "saat jepret", bukaan & WB langsung ke kamera. */
+async function applyShot(camera: MingleCamera, s: ShotSet) {
+  if (!camera.props || !camera.setProp) return;
+  const names = new Set((await camera.props()).map((x) => x.name));
+  const pairs: [string, string | undefined][] = [
+    [names.has("iso_capture") ? "iso_capture" : "iso", s.iso],
+    [names.has("shutter_capture") ? "shutter_capture" : "shutterspeed", s.shutter],
+    [names.has("aperture") ? "aperture" : "f-number", s.aperture],
+    ["whitebalance", s.wb],
+  ];
+  for (const [n, v] of pairs) if (v && names.has(n)) await camera.setProp(n, v);
+}
+
+const shotLine = (s: ShotSet) =>
+  [
+    s.iso && `ISO ${camValue("iso", s.iso)}`,
+    s.shutter,
+    s.aperture && (/^f/i.test(s.aperture) ? s.aperture : `f/${s.aperture}`),
+    s.wb,
+  ]
+    .filter(Boolean)
+    .join(" · ") || "—";
+
 function CamPage({
   camera,
   info,
@@ -1466,17 +1512,77 @@ function CamPage({
   const tall = usePortrait() && rotate !== 0;
   /** undefined = sedang dicek, null = belum/putus, info = tersambung. */
   const [conn, setConn] = useState<CameraInfo | null | undefined>(undefined);
-  useEffect(() => (source === "dslr" ? camera.watch?.(setConn) : undefined), [camera, source]);
+  const [usbBusy, setUsbBusy] = useState(false);
+  useEffect(
+    () =>
+      source === "dslr"
+        ? camera.watch?.((i, busy) => {
+            setConn(i);
+            setUsbBusy(Boolean(busy));
+          })
+        : undefined,
+    [camera, source],
+  );
   const brand = (source === "dslr" && conn?.brand) || info.brand;
+  /** Foto tes yang sedang menutupi live view (null = live view). */
   const [testUrl, setTestUrl] = useState<string | null>(null);
   const [fromShutter, setFromShutter] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [shots, setShots] = useState<TestShot[]>([]);
+  const [viewer, setViewer] = useState<number | "compare" | null>(null);
+  const [full, setFull] = useState(false);
+  const [propsRun, setPropsRun] = useState(0);
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const urls = useRef<string[]>([]);
+  useEffect(
+    () => () => {
+      for (const u of urls.current) URL.revokeObjectURL(u);
+    },
+    [],
+  );
+  /** Simpan ke riwayat (maks 6, terbaru di depan) bersama setelan yang dipakai kamera untuk foto itu. */
+  const keep = useCallback((url: string, s: ShotSet) => {
+    urls.current.push(url);
+    setTestUrl(url);
+    setShots((old) => {
+      const next = [{ n: (old[0]?.n ?? 0) + 1, url, s }, ...old];
+      for (const t of next.slice(SHOTS_MAX)) URL.revokeObjectURL(t.url);
+      return next.slice(0, SHOTS_MAX);
+    });
+  }, []);
   useEffect(() => {
     if (!shutter) return;
-    setTestUrl(shutter);
     setFromShutter(true);
     onShutterSeen();
-  }, [shutter, onShutterSeen]);
+    // Tombol rana kamera memakai setelan live view (setelan "saat jepret" hanya untuk jepret dari tablet).
+    void shotSettings(camera, false).then((s) => keep(shutter, s));
+  }, [shutter, onShutterSeen, camera, keep]);
+  const take = async () => {
+    if (busy) return;
+    setFromShutter(false);
+    if (testUrl) return setTestUrl(null);
+    setBusy(true);
+    try {
+      const s = await shotSettings(camera, true); // dibaca sebelum jepret: itulah yang dipakai kamera
+      keep(URL.createObjectURL(await camera.capture()), s);
+    } catch (e) {
+      console.error("tes jepret gagal", e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const apply = async (t: TestShot) => {
+    try {
+      await applyShot(camera, t.s);
+      setPropsRun((n) => n + 1);
+      setViewer(null);
+      setNote({ text: b.cam.applied(t.n, shotLine(t.s)) });
+    } catch (e) {
+      console.error("setelan tes ditolak", e);
+      setPropsRun((n) => n + 1);
+      setNote({ text: b.cam.applyFailed, bad: true });
+    }
+  };
   useEffect(() => {
     const c = ref.current;
     const g = c?.getContext("2d");
@@ -1494,53 +1600,111 @@ function CamPage({
     });
     return () => void camera.stopLiveView();
   }, [camera, tall, rotate]);
-  useEffect(() => () => void (testUrl && URL.revokeObjectURL(testUrl)), [testUrl]);
+  const testBtn = (
+    <Act dark onClick={() => void take()}>
+      <CameraIcon size={20} />
+      {busy ? b.cam.shooting : testUrl ? b.cam.backLive : b.cam.test}
+    </Act>
+  );
   return (
     <Page title={b.nav.cam} sub={(source === "dslr" && conn?.model) || info.model}>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 portrait:grid-cols-[360px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3.5 self-start rounded-[30px] bg-surface p-5 shadow-soft">
-          <div className="relative overflow-hidden rounded-[24px] bg-graphite">
-            <canvas
-              key={tall ? "t" : "w"}
-              ref={ref}
-              width={tall ? 600 : 900}
-              height={tall ? 900 : 600}
-              className={`block w-full ${tall ? "aspect-[2/3]" : "aspect-[3/2]"} ${camera.mirror ? "-scale-x-100" : ""}`}
-            />
-            {testUrl && (
-              <img src={testUrl} alt="" className="absolute inset-0 size-full object-cover" />
-            )}
-            <span className="absolute top-3.5 left-3.5 flex h-[38px] items-center gap-2 rounded-full bg-surface/90 px-3.5 text-[15px] font-semibold">
-              <i
-                className={`size-2.5 rounded-full ${testUrl ? "bg-sage-deep" : "bg-blush-deep"}`}
+        <div className="flex max-h-full min-h-0 flex-col gap-3.5 self-start overflow-y-auto rounded-[30px] bg-surface p-5 shadow-soft">
+          {/* Layar penuh = kartu live view yang sama dibentangkan (kanvas tetap digambar, tanpa live view kedua). */}
+          <div
+            data-testid="cam-live"
+            className={
+              full
+                ? "fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-graphite p-6"
+                : "relative overflow-hidden rounded-[24px] bg-graphite"
+            }
+          >
+            <div className={full ? "relative overflow-hidden rounded-[20px]" : "contents"}>
+              <canvas
+                key={tall ? "t" : "w"}
+                ref={ref}
+                width={tall ? 600 : 900}
+                height={tall ? 900 : 600}
+                className={`block ${full ? "h-[calc(100dvh-136px)] w-auto max-w-full" : "w-full"} ${tall ? "aspect-[2/3]" : "aspect-[3/2]"} ${camera.mirror ? "-scale-x-100" : ""}`}
               />
-              {testUrl ? b.cam.testShot : b.cam.live}
-            </span>
+              {testUrl && (
+                <img
+                  src={testUrl}
+                  alt=""
+                  className={`absolute inset-0 size-full ${full ? "bg-graphite object-contain" : "object-cover"}`}
+                />
+              )}
+              <span className="absolute top-3.5 left-3.5 flex h-[38px] items-center gap-2 rounded-full bg-surface/90 px-3.5 text-[15px] font-semibold">
+                <i
+                  className={`size-2.5 rounded-full ${testUrl ? "bg-sage-deep" : "bg-blush-deep"}`}
+                />
+                {testUrl ? b.cam.testShot : b.cam.live}
+              </span>
+              {!full && (
+                <button
+                  type="button"
+                  aria-label={b.cam.full}
+                  onClick={() => setFull(true)}
+                  className="absolute top-3.5 right-3.5 grid size-11 place-items-center rounded-full bg-surface/90 active:scale-[0.95]"
+                >
+                  <Maximize size={20} />
+                </button>
+              )}
+            </div>
+            {full && (
+              <div className="flex items-center gap-3">
+                {testBtn}
+                <Act onClick={() => setFull(false)}>
+                  <Minimize size={19} />
+                  {b.cam.fullExit}
+                </Act>
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-4">
-            <Act
-              dark
-              onClick={() => {
-                if (busy) return;
-                setFromShutter(false);
-                if (testUrl) return setTestUrl(null);
-                setBusy(true);
-                void camera
-                  .capture()
-                  .then((blob) => setTestUrl(URL.createObjectURL(blob)))
-                  .catch(() => {})
-                  .finally(() => setBusy(false));
-              }}
-            >
-              <CameraIcon size={20} />
-              {busy ? b.cam.shooting : testUrl ? b.cam.backLive : b.cam.test}
-            </Act>
+            {testBtn}
             <span
               className={`text-[15px] font-medium ${fromShutter && testUrl ? "text-graphite" : "text-graphite-2"}`}
             >
               {fromShutter && testUrl ? b.cam.shutterNote : b.cam.testNote}
             </span>
           </div>
+          {note && (
+            <p
+              role="status"
+              className={`rounded-[18px] px-4 py-3 text-[15px] font-semibold ${note.bad ? "bg-blush-soft text-blush-deep" : "bg-sage text-sage-deep"}`}
+            >
+              {note.text}
+            </p>
+          )}
+          {shots.length > 0 && (
+            <div data-testid="cam-shots" className="grid gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <b className="text-[17px] font-semibold">{b.cam.shots}</b>
+                {shots.length >= 2 && (
+                  <Act onClick={() => setViewer("compare")}>{b.cam.compare}</Act>
+                )}
+              </div>
+              <div className="flex gap-2.5">
+                {shots.map((t, i) => (
+                  <button
+                    key={t.n}
+                    type="button"
+                    onClick={() => setViewer(i)}
+                    className="grid w-[104px] flex-none gap-1 text-left active:scale-[0.97]"
+                  >
+                    <img
+                      src={t.url}
+                      alt=""
+                      className="aspect-[3/2] w-full rounded-[12px] object-cover"
+                    />
+                    <span className="text-[13px] font-semibold">{b.cam.shotNo(t.n)}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-[15px] font-medium text-graphite-2">{b.cam.shotsHint}</p>
+            </div>
+          )}
         </div>
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pb-2">
           <Group title={b.groups.status}>
@@ -1550,8 +1714,29 @@ function CamPage({
                 icon={conn ? <Check size={22} /> : <Unplug size={22} />}
                 warn={conn === null}
                 title={conn ? b.cam.connOk : conn === null ? b.cam.connOff : b.cam.connCheck}
-                sub={conn ? conn.model : conn === null ? b.cam.connOffSub : ""}
+                sub={
+                  conn
+                    ? conn.model
+                    : conn === null
+                      ? usbBusy
+                        ? b.cam.connBusy
+                        : b.cam.connOffSub
+                      : ""
+                }
               />
+            )}
+            {source === "dslr" && conn === null && camera.reconnect && (
+              <div className="px-3.5 py-3">
+                <Act
+                  onClick={() => {
+                    setConn(undefined);
+                    camera.reconnect?.();
+                  }}
+                >
+                  <RefreshCw size={19} />
+                  {b.cam.reconnect}
+                </Act>
+              </div>
             )}
             <Item
               icon={<Clock size={22} />}
@@ -1569,7 +1754,9 @@ function CamPage({
               />
             )}
           </Group>
-          {source === "dslr" && conn && <CamSettings key={conn.model} camera={camera} />}
+          {source === "dslr" && conn && (
+            <CamSettings key={`${conn.model}-${propsRun}`} camera={camera} />
+          )}
           {source === "dslr" && brand !== "tablet" && (
             // Panduan merek juga di sini: kamera yang sudah benar mode USB-nya tersambung seketika, jadi crew tidak
             // sempat membaca langkah setel ukuran/kualitas foto di layar sambung kamera (Rama 16 Des).
@@ -1634,6 +1821,58 @@ function CamPage({
           </p>
         </div>
       </div>
+      {viewer !== null && (
+        <div
+          data-testid="shot-viewer"
+          className="fixed inset-0 z-50 flex flex-col gap-5 bg-graphite p-6 text-[#f6f7f3]"
+        >
+          <div className="flex min-h-0 flex-1 gap-4">
+            {(viewer === "compare"
+              ? shots.slice(0, 3).reverse()
+              : shots.slice(viewer, viewer + 1)
+            ).map((t) => (
+              <figure key={t.n} className="flex min-w-0 flex-1 flex-col gap-3">
+                <img src={t.url} alt="" className="min-h-0 flex-1 rounded-[20px] object-contain" />
+                <figcaption className="flex flex-wrap items-end justify-between gap-3">
+                  <span className="grid gap-0.5">
+                    <b className="text-[19px] font-semibold">{b.cam.shotNo(t.n)}</b>
+                    <span className="text-[17px] font-medium tabular-nums text-[#f6f7f3]/75">
+                      {shotLine(t.s)}
+                    </span>
+                  </span>
+                  {(t.s.iso || t.s.shutter) && camera.setProp && (
+                    <button
+                      type="button"
+                      onClick={() => void apply(t)}
+                      className="inline-flex h-12 items-center rounded-full bg-sage px-5 text-base font-semibold text-graphite active:scale-[0.97]"
+                    >
+                      {b.cam.useSettings}
+                    </button>
+                  )}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <div className="flex justify-center gap-3">
+            {viewer !== "compare" && (
+              <>
+                <Act onClick={() => setViewer(Math.min(shots.length - 1, viewer + 1))}>
+                  <ChevronLeft size={19} />
+                  {b.cam.older}
+                </Act>
+                <Act onClick={() => setViewer(Math.max(0, viewer - 1))}>
+                  {b.cam.newer}
+                  <ChevronRight size={19} />
+                </Act>
+                {shots.length >= 2 && (
+                  <Act onClick={() => setViewer("compare")}>{b.cam.compare}</Act>
+                )}
+              </>
+            )}
+            <Act onClick={() => setViewer(null)}>{b.cam.closeView}</Act>
+          </div>
+        </div>
+      )}
     </Page>
   );
 }

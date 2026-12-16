@@ -37,7 +37,9 @@ export interface MingleCamera {
    * Status sambungan untuk Backstage: dipanggil sekarang dan tiap berubah (info = tersambung, null = belum/putus).
    * Ikut mulai mencari kamera, jadi Backstage yang dibuka dari Pilih acara juga menyambung.
    */
-  watch?(cb: (info: CameraInfo | null) => void): () => void;
+  watch?(cb: (info: CameraInfo | null, busy?: boolean) => void): () => void;
+  /** Coba sambungkan ulang sekarang (tombol crew); tablet juga mencoba sendiri tiap detik. */
+  reconnect?(): void;
   /** Setelan eksposur DSLR untuk Backstage (kamera tablet: tidak ada). */
   props?(): Promise<CamProp[]>;
   setProp?(name: string, value: string): Promise<void>;
@@ -81,22 +83,36 @@ function withShot(raw: {
       .get(SHOT_KEY)
       .then((v) => Shot.parse(JSON.parse(v ?? "{}")))
       .catch((): Shot => ({})));
+  const save = async (s: Shot) => {
+    shot = Promise.resolve(s);
+    await kv.set(SHOT_KEY, JSON.stringify(s));
+  };
   return {
-    shot: load,
+    /** Untuk jepret dari tablet: "" (sama dengan live view) tidak dikirim. */
+    shot: async (): Promise<Shot> => {
+      const s = await load();
+      return { iso: s.iso || undefined, shutterspeed: s.shutterspeed || undefined };
+    },
     async props() {
       const [ps, s] = await Promise.all([raw.props(), load()]);
+      // Belum pernah diatur → mulai dari nilai kamera saat ini, bukan "sama live view": setelan jepret hampir selalu
+      // dibedakan dari live view (Rama 17 Des). Disimpan sekali supaya tidak ikut berubah saat live view digeser.
+      const seeded = { ...s };
+      for (const real of Object.values(VIRTUAL)) {
+        const p = ps.find((x) => x.name === real);
+        if (p && seeded[real] === undefined) seeded[real] = p.value;
+      }
+      if (seeded.iso !== s.iso || seeded.shutterspeed !== s.shutterspeed) await save(seeded);
       const extra = Object.entries(VIRTUAL).flatMap(([name, real]) => {
         const p = ps.find((x) => x.name === real);
-        return p ? [{ name, value: s[real] ?? "", options: ["", ...p.options] }] : [];
+        return p ? [{ name, value: seeded[real] ?? "", options: ["", ...p.options] }] : [];
       });
       return [...ps, ...extra];
     },
     async setProp(name: string, value: string) {
       const real = VIRTUAL[name as keyof typeof VIRTUAL];
       if (!real) return raw.setProp(name, value);
-      const s = { ...(await load()), [real]: value || undefined };
-      shot = Promise.resolve(s);
-      await kv.set(SHOT_KEY, JSON.stringify(s));
+      await save({ ...(await load()), [real]: value });
     },
   };
 }
@@ -300,13 +316,19 @@ export function createNativeCamera(): MingleCamera {
       return () => void h.then((x) => x.remove());
     },
     watch(cb) {
-      const on = (s: PtpState) => cb(s.state === "ready" && s.model ? infoOf(s.model) : null);
+      // -53 = USB dipegang app lain: File Manager Huawei terbuka sendiri saat kamera dinyalakan (uji GH5 16 Des).
+      const on = (s: PtpState) =>
+        cb(
+          s.state === "ready" && s.model ? infoOf(s.model) : null,
+          s.state === "mode" && /\(-53\)/.test(s.error ?? ""),
+        );
       const h = Ptp.addListener("state", on);
       void Ptp.status()
         .then(on)
         .then(() => Ptp.start());
       return () => void h.then((x) => x.remove());
     },
+    reconnect: () => void Ptp.start(),
     capture: async () => readPhoto((await Ptp.capture(await settings.shot())).path),
     props: settings.props,
     setProp: settings.setProp,
