@@ -2,6 +2,7 @@ import { KeepAwake } from "@capacitor-community/keep-awake";
 import { Stage } from "@tetra/booth-core";
 import { kv } from "@tetra/platform-capacitor";
 import { PairResponse, printPaper } from "@tetra/shared";
+import { Printer } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadMingleEvent, type MingleEvent, renderStrip, uprightPortrait } from "./bundle";
 import { type CameraInfo, type CameraSource, createCameraFor } from "./camera";
@@ -27,7 +28,7 @@ import { Events } from "./screens/Events";
 import { Gallery, src } from "./screens/Gallery";
 import { Live } from "./screens/Live";
 import { Pair } from "./screens/Pair";
-import { Result } from "./screens/Result";
+import { GUEST_BASE, Result } from "./screens/Result";
 import { StartDialog } from "./screens/StartDialog";
 import {
   discardSession,
@@ -57,6 +58,8 @@ type Retake = {
 
 /** Mode Event: live view tanpa sesi selama ini → layar awal (sama dengan batas diam pilih desain booth). */
 const LIVE_IDLE_MS = 60_000;
+/** Lama tanda "Cetakan diproses" tampil (cukup dibaca crew sekali lirik, tidak menahan tamu berikutnya). */
+const SENT_MS = 4000;
 
 /** Alur Mingle sebagai state machine eksplisit (konvensi CLAUDE.md). */
 type Screen =
@@ -350,8 +353,6 @@ export function App() {
       const bitmaps = await Promise.all(shots.map((x) => createImageBitmap(x.blob)));
       const pickupCode =
         r?.session.pickupCode ?? (await nextPickupCode(live.event.id, live.device.shortCode));
-      const { piece, sheet } = await renderStrip(live.event, bitmaps, pickupCode);
-      for (const b of bitmaps) b.close();
       const session = r
         ? { ...r.session, retakes: r.session.retakes + 1 }
         : newManifest(live.event.id, pickupCode, {
@@ -366,6 +367,14 @@ export function App() {
             shots: slots,
             test: testRef.current,
           });
+      // Sesi dibuat sebelum render: QR di cetakan menunjuk halaman tamu sesi ini (/s/{id}).
+      const { piece, sheet } = await renderStrip(
+        live.event,
+        bitmaps,
+        pickupCode,
+        `${GUEST_BASE}${session.id}`,
+      );
+      for (const b of bitmaps) b.close();
       const url = URL.createObjectURL(piece);
       const { draft: _d, retake: _r, ...base } = live;
       setScreen({ ...base, name: "result", session, url, shots, used, index });
@@ -464,11 +473,19 @@ export function App() {
   }, []);
 
   /** Selesai (tombol / waktu habis): sesi dilepas ke unggah & cetak, kembali ke kamera (Mode Event: layar awal). */
+  /** Tanda "Cetakan diproses" sesudah Cetak & selesai (lembar, nomor ambil); hilang sendiri SENT_MS / diketuk. */
+  const [sent, setSent] = useState<{ n: number; code: string } | null>(null);
+  useEffect(() => {
+    if (!sent) return;
+    const id = setTimeout(() => setSent(null), SENT_MS);
+    return () => clearTimeout(id);
+  }, [sent]);
   const done = useCallback(
     (prints = 0) => {
       const s = screenRef.current;
       if (s.name !== "result") return;
       finish(s.session, s.shots, prints);
+      if (prints > 0) setSent({ n: prints, code: s.session.pickupCode });
       setScreen(home(s));
     },
     [finish, home],
@@ -657,6 +674,27 @@ export function App() {
             setAsk(true);
           }}
         />
+      )}
+      {sent && (
+        <button
+          type="button"
+          data-testid="print-sent"
+          onClick={() => setSent(null)}
+          className="absolute inset-0 z-40 flex animate-[fade_200ms_ease-out] flex-col items-center justify-center gap-5 bg-canvas px-12 text-center text-graphite"
+        >
+          <span className="grid size-[120px] place-items-center rounded-full bg-sage text-sage-deep">
+            <Printer size={56} strokeWidth={2.2} />
+          </span>
+          <b className="text-[56px] leading-[1.05] font-semibold tracking-[-0.035em]">
+            {copy.sent.title}
+          </b>
+          <span className="text-[26px] font-medium text-graphite-2 tabular-nums">
+            {copy.sent.sub(sent.n, sent.code)}
+          </span>
+          <span className="absolute bottom-10 text-lg font-medium text-graphite-2">
+            {copy.sent.next}
+          </span>
+        </button>
       )}
       {screen.name === "attract" && (
         <Attract

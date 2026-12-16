@@ -185,6 +185,15 @@ export const copy = {
     auto: "Live view terbuka sendiri begitu kamera siap.",
   },
   /** Layar awal & pilih desain Mode Event (#397), kata-kata sama dengan booth desktop. */
+  /**
+   * Sesudah "Cetak & selesai": tanda singkat bahwa cetakan sudah masuk antrean, lalu layar awal (Rama 16 Des: dulu
+   * langsung pindah dan crew bertanya-tanya jalan atau tidak). Tidak menunggu kertas keluar.
+   */
+  sent: {
+    title: "Cetakan diproses",
+    sub: (n: number, code: string) => `${n} lembar · nomor ambil ${code} · ambil di meja cetak`,
+    next: "Ketuk untuk lanjut",
+  },
   attract: {
     welcome: "Selamat datang",
     start: "Tap untuk mulai",

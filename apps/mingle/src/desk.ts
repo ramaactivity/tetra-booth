@@ -215,7 +215,7 @@ async function send(
   return r.ok;
 }
 
-/** Laptop printer menjawab 404 (versi lama): jangan tanya lagi tiap 5 dtk, cek ulang tiap 5 menit. */
+/** Laptop printer menjawab 404 (versi lama): jangan tanya lagi tiap 5 dtk, cek ulang tiap menit (laptop baru diupdate langsung kebagian). */
 let oldUntil = 0;
 
 /** Folder acara (laptop & Documents tablet): tanggal acara (atau tanggal sesi WIB) + nama acara. */
@@ -381,7 +381,7 @@ export function startDesk(
                 headers: headers(target.key, from()),
               }).catch(() => null)
             : null;
-        if (probe?.status === 404) oldUntil = Date.now() + 5 * 60_000;
+        if (probe?.status === 404) oldUntil = Date.now() + 60_000;
         backup = { left: due.length, ok: Date.now() >= oldUntil };
         if (due.length > 0 && (!probe || !backup.ok)) due.length = 0;
         for (const { m, ev: e } of due) {

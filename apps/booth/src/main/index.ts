@@ -82,7 +82,11 @@ config.bumper = bumperFlag(app.isPackaged);
 
 const alerts = createAlerts(db);
 // Boot ulang booth: lewat before-quit (print ditunggu), juga di kiosk. Kalau quit tersangkut (jendela beku), paksa.
+/** DB sudah ditutup (will-quit). Proses GPU ikut mati saat booth ditutup untuk update → relaunch tidak boleh
+ * menulis DB lagi: dulu muncul dialog "statement has been finalized" di laptop Rama (update 0.6.58, 16 Des). */
+let dbClosed = false;
 const relaunch = () => {
+  if (dbClosed) return;
   db.kv.set(RESUME_KEY, "1");
   allowQuit();
   app.relaunch({ args: process.argv.slice(1) });
@@ -298,6 +302,7 @@ if (config.role === "display") {
 app.on("will-quit", () => {
   // Renderer masih mem-poll crewStatus saat quit → "database is not open" di log tiap tutup (audit B04, #251).
   ipcMain.removeHandler("crewStatus");
+  dbClosed = true;
   db.close();
 });
 app.whenReady().then(async () => {

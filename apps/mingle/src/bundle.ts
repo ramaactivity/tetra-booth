@@ -12,6 +12,7 @@ import {
   type RenderContext,
   renderPiece,
   toSheet,
+  withQr,
 } from "@tetra/template-engine";
 import { ApiError, api } from "./api";
 
@@ -141,18 +142,25 @@ export async function renderStrip(
   ev: MingleEvent,
   photos: ImageLike[],
   pickupCode?: string,
+  /** Halaman tamu sesi untuk QR di cetakan; kosong = QR contoh (pratinjau desain). */
+  qrUrl?: string,
 ): Promise<{ piece: Blob; sheet: Blob }> {
+  // QR halaman tamu di tiap cetakan, sama dengan booth (#247): menimpa QR contoh di overlay atau di pojok kosong.
+  // Dulu Mingle tidak memanggil ini, jadi cetakan tanpa QR (uji Rama 16 Des).
+  const ovId = ev.layout.overlay?.assetId;
+  const layout = withQr(ev.layout, ovId ? ev.images[ovId] : undefined, ev.ctx);
   const piece = renderPiece(
-    ev.layout,
+    layout,
     {
       // Foto ke-i mengisi slot ke-i; kurang foto (pratinjau) = foto terakhir diulang.
       photos: ev.layout.slots.map((_, i) => photos[Math.min(i, photos.length - 1)] as ImageLike),
       assets: ev.images,
       vars: { event_name: ev.name, date: ev.date, ...(pickupCode && { pickup_code: pickupCode }) },
+      qrUrl,
     },
     ev.ctx,
   );
-  const sheet = toSheet(ev.layout, piece, ev.ctx);
+  const sheet = toSheet(layout, piece, ev.ctx);
   const jpeg = (c: unknown) =>
     (c as OffscreenCanvas).convertToBlob({ type: "image/jpeg", quality: 0.92 });
   const p = await jpeg(piece);
