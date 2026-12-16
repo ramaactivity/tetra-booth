@@ -21,5 +21,6 @@ export async function GET(req: Request) {
         ...(e.location && { location: e.location }),
       };
     }),
+    device: { name: device.name },
   } satisfies BoothEventsResponse);
 }

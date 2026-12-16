@@ -16,7 +16,7 @@ export async function parseBody<T>(req: Request, schema: ZodType<T>): Promise<T 
   return r.success ? r.data : null;
 }
 
-export type Device = { id: string; organizationId: string };
+export type Device = { id: string; organizationId: string; name: string };
 
 /** `Authorization: Bearer {deviceToken}` → device yang belum dicabut, atau `null`. */
 export async function authDevice(req: Request): Promise<Device | null> {
@@ -24,11 +24,11 @@ export async function authDevice(req: Request): Promise<Device | null> {
   if (!token) return null;
   const { data } = await createServiceClient()
     .from("devices")
-    .select("id, organization_id")
+    .select("id, organization_id, name")
     .eq("token_hash", sha256(token))
     .is("revoked_at", null)
     .maybeSingle();
-  return data ? { id: data.id, organizationId: data.organization_id } : null;
+  return data ? { id: data.id, organizationId: data.organization_id, name: data.name } : null;
 }
 
 /**

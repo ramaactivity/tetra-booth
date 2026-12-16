@@ -572,6 +572,11 @@ export function App() {
           device={screen.device}
           desk={desk.target?.name ?? null}
           onDesk={() => setScreen({ name: "desk", device: screen.device })}
+          onRename={(name) => {
+            const device = { ...screen.device, name };
+            void kv.set("device", JSON.stringify(device));
+            setScreen({ name: "events", device });
+          }}
           onRepair={() =>
             // Hanya kunci tablet yang dilupakan: sesi, foto, meja cetak, dan setelan acara tetap di tablet.
             void kv.remove("device").then(() => setScreen({ name: "pair" }))

@@ -46,6 +46,7 @@ export function Events({
   onUse,
   onCrew,
   onRepair,
+  onRename,
 }: {
   device: PairResponse;
   /** Nama meja cetak terpasang (MG5); null = belum. */
@@ -56,8 +57,13 @@ export function Events({
   onCrew: (e: Ev) => void;
   /** Tablet dihapus / dicabut di admin: sambungkan lagi dengan kode baru (foto di tablet tidak dihapus). */
   onRepair: () => void;
+  /** Nama tablet di admin berbeda dari simpanan pairing (#405). */
+  onRename: (name: string) => void;
 }) {
   const [gone, setGone] = useState(false);
+  // Ref: fungsi baru tiap render tidak boleh membuat daftar acara dimuat ulang terus.
+  const rename = useRef(onRename);
+  rename.current = onRename;
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [dl, setDl] = useState<Record<string, Dl>>({});
   const [sel, setSel] = useState<string | null>(null);
@@ -70,7 +76,10 @@ export function Events({
     // Daftar terakhir dulu (offline), lalu yang terbaru dari server.
     let list: Ev[] = JSON.parse((await kv.get("events")) ?? "[]");
     try {
-      list = (await api.events(device.token)).events;
+      const r = await api.events(device.token);
+      list = r.events;
+      // Nama tablet diganti di admin (#405): nama simpanan sejak pairing ikut (Backstage, meja cetak).
+      if (r.device && r.device.name !== device.name) rename.current(r.device.name);
       await kv.set("events", JSON.stringify(list));
       setOffline(false);
       setGone(false);
@@ -108,7 +117,7 @@ export function Events({
         setDl((d) => ({ ...d, [e.id]: { state: "failed" } }));
       }
     }
-  }, [device.token]);
+  }, [device.token, device.name]);
 
   const refresh = useCallback(async () => {
     if (running.current) return;

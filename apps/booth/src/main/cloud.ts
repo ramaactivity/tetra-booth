@@ -220,7 +220,13 @@ export function createCloud(
     syncing ??= (async () => {
       const t = token();
       if (!t) return 0;
-      const { events } = BoothEventsResponse.parse(await get("/api/booth/events", t));
+      const { events, device: fresh } = BoothEventsResponse.parse(
+        await get("/api/booth/events", t),
+      );
+      // Nama diganti di admin (#405): nama simpanan sejak pairing ikut, juga nama meja cetak yang dilihat tablet.
+      const cur = device();
+      if (fresh && cur && fresh.name !== cur.name)
+        db.kv.set("cloud_device", JSON.stringify({ name: fresh.name, shortCode: cur.shortCode }));
       // Daftar event cloud untuk booth ini: event aktif yang hilang dari daftar diperingatkan di Backstage.
       db.kv.set("cloud_event_ids", JSON.stringify(events.map((e) => e.id)));
       for (const e of events)

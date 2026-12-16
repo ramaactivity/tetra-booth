@@ -210,6 +210,8 @@ export const BoothEventsResponse = z.object({
       location: z.string().optional(),
     }),
   ),
+  /** Nama device terbaru di admin (#405): booth & tablet memperbarui nama simpanan sejak pairing. */
+  device: z.object({ name: z.string() }).optional(),
 });
 export type BoothEventsResponse = z.infer<typeof BoothEventsResponse>;
 
