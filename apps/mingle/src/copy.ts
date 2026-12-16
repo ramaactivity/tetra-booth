@@ -182,6 +182,11 @@ export const copy = {
   },
   live: {
     look: "Lihat ke kamera, ya",
+    /** Peringatan crew di layar foto (fakta · akibat), hanya saat ada masalah. */
+    lowBattery: (n: number) => `Baterai tablet ${n}% · colok charger`,
+    deskAway: (n: number) => `Laptop printer tak terjangkau · ${n} cetakan menunggu`,
+    deskKey: (n: number) => `Kode laptop printer salah · ${n} cetakan menunggu`,
+    deskNone: (n: number) => `Laptop printer belum dipasang · ${n} cetakan menunggu`,
     crew: "Crew",
     shoot: "Jepret",
     flip: "Ganti kamera depan/belakang",
@@ -366,6 +371,7 @@ export const copy = {
       lock: "Keamanan",
       result: "Layar hasil",
       print: "Cetak",
+      mode: "Cara pakai",
       status: "Status",
       app: "Aplikasi",
     },
@@ -384,6 +390,14 @@ export const copy = {
     deskOk: (n: number) => (n ? `Tersambung · ${n} antre` : "Tersambung"),
     failedOne: (code: string, at: string) => `Cetakan ${code} gagal · ${at}`,
     failedHint: "Cek kertas & printer, lalu cetak lagi",
+    /** Salinan soft file ke laptop printer (audit 16 Des): folder Gambar › Tetra Mingle di laptop. */
+    backup: {
+      title: "Salinan ke laptop",
+      wait: "Mulai setelah cetakan beres, untuk acara yang dibuka",
+      left: (n: number) => `${n} sesi menunggu disalin`,
+      done: "Semua sesi acara ini ada di laptop · Gambar › Tetra Mingle",
+      old: "Tetra Booth di laptop perlu diperbarui dulu",
+    },
     gallerySub: (n: number) => `${n} sesi · cari foto, QR, cetak lagi`,
     run: {
       title: "Timer acara",
@@ -415,6 +429,11 @@ export const copy = {
       resultSecSub: "Mulai lagi tiap tamu menyentuh",
       retake: "Jatah ulang per foto",
       retakeSub: "Tamu boleh mengulang foto ini",
+      eventMode: "Mode Event",
+      eventModeOn: "Tablet di tiang, dipegang crew",
+      eventModeOff: "Mati = Mingle, fotografer keliling",
+      maxPrints: "Maks. cetak",
+      maxPrintsSub: "Per sesi, di layar hasil",
       autoPrint: "Cetak otomatis",
       autoPrintSub: "Semua sesi langsung antre cetak",
       mirror: "Ngaca dulu",
@@ -559,5 +578,11 @@ export const copy = {
     tapHint: "Ketuk foto di cetakan untuk membuka",
     done: "Selesai",
     back: (s: number) => `Kembali ke kamera dalam ${s} detik`,
+    // Mode Event (crew di tiang): kata sama dengan layar hasil mode Event booth desktop (Jakob).
+    howMany: "Mau cetak berapa?",
+    printDone: "Cetak & selesai",
+    noPrint: "Selesai tanpa cetak",
+    less: "Kurangi",
+    more: "Tambah",
   },
 };

@@ -5,6 +5,27 @@ import { copy } from "./copy";
 /** Kanvas desain Mingle (Pad 6, satuan CSS), diskalakan ke layar tablet lain oleh Stage booth-core. */
 export const MINGLE_CANVAS = { long: 1280, short: 800 };
 
+/** Baterai tablet (Battery Status API di WebView Android); tidak tersedia = null. */
+export function useBattery() {
+  const [st, setSt] = useState<{ pct: number; charging: boolean } | null>(null);
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      getBattery?: () => Promise<{
+        level: number;
+        charging: boolean;
+        addEventListener(e: string, f: () => void): void;
+      }>;
+    };
+    void nav.getBattery?.().then((bat) => {
+      const on = () => setSt({ pct: Math.round(bat.level * 100), charging: bat.charging });
+      on();
+      bat.addEventListener("levelchange", on);
+      bat.addEventListener("chargingchange", on);
+    });
+  }, []);
+  return st;
+}
+
 const PORTRAIT = "(orientation: portrait)";
 /**
  * Layar sedang tegak (mode portrait #353): Stage booth-core otomatis jadi 800×1280. Untuk hitungan JS (kanvas live

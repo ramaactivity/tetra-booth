@@ -1,9 +1,9 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { ServiceUnavailable } from "./camera-client";
-import { checkHub, createHubClient, findHubs, startPrintHub } from "./print-share";
+import { checkHub, createHubClient, findHubs, safeName, startPrintHub } from "./print-share";
 
 const FIND_PORT = 47_991;
 const until = async (ok: () => boolean) => {
@@ -18,6 +18,7 @@ describe("printer bersama (#261)", async () => {
     key: "1234",
     name: () => "Operator",
     inbox: join(dir, "inbox"),
+    backup: join(dir, "backup"),
     has: (id) => printed.some((p) => p.jobId === id),
     print: async (j) => {
       printed.push({ jobId: j.jobId, copies: j.copies, paper: j.paper, from: j.from });
@@ -43,6 +44,41 @@ describe("printer bersama (#261)", async () => {
   const url = `http://127.0.0.1:${hub.port()}`;
   const sheet = join(dir, "strip.jpg");
   await writeFile(sheet, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]));
+
+  const backup = (h: Record<string, string>, body: Buffer<ArrayBuffer>) =>
+    fetch(`${url}/backup`, {
+      method: "POST",
+      headers: { "x-tetra-key": "1234", "content-type": "image/jpeg", ...h },
+      body,
+    });
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9, 9]);
+
+  it("tablet Mingle: salinan soft file masuk folder acara / nomor ambil, kirim ulang menimpa tanpa sisa", async () => {
+    const h = {
+      "x-tetra-folder": encodeURIComponent("2026-12-19 Nikah: Ana & Budi"),
+      "x-tetra-sub": "M1-7",
+      "x-tetra-file": "foto-1.jpg",
+    };
+    expect((await backup(h, jpeg)).status).toBe(200);
+    expect((await backup(h, jpeg)).status).toBe(200);
+    const folder = join(dir, "backup", "2026-12-19 Nikah Ana & Budi", "M1-7");
+    expect(await readdir(folder)).toEqual(["foto-1.jpg"]);
+    expect(await readFile(join(folder, "foto-1.jpg"))).toEqual(jpeg);
+  });
+
+  it("salinan: nama file aneh, folder kosong, bukan JPEG, kode salah ditolak", async () => {
+    const ok = { "x-tetra-folder": "Acara", "x-tetra-sub": "M1-8", "x-tetra-file": "foto-1.jpg" };
+    expect((await backup({ ...ok, "x-tetra-file": "../x.jpg" }, jpeg)).status).toBe(400);
+    expect((await backup({ ...ok, "x-tetra-folder": ".." }, jpeg)).status).toBe(400);
+    expect((await backup(ok, Buffer.from("halo"))).status).toBe(400);
+    expect((await backup({ ...ok, "x-tetra-key": "9999" }, jpeg)).status).toBe(403);
+  });
+
+  it("nama folder aman untuk Windows", () => {
+    expect(safeName(encodeURIComponent("a/../b"))).toBe("a .. b");
+    expect(safeName(" ..rahasia. ")).toBe("rahasia");
+    expect(safeName("%E0%A4%A")).toBe("");
+  });
 
   it("booth menemukan laptop printer lewat siaran UDP", async () => {
     const found = await findHubs(400, ["127.0.0.1"], FIND_PORT);

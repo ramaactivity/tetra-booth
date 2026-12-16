@@ -9,7 +9,15 @@ import {
   HubStatus,
 } from "@tetra/shared";
 import { z } from "zod";
-import { held, listAllSessions, printJobs, type SessionManifest } from "./sessions";
+import {
+  held,
+  jobCopies,
+  listAllSessions,
+  originalPath,
+  piecePath,
+  printJobs,
+  type SessionManifest,
+} from "./sessions";
 
 /**
  * Meja cetak (MG5): tablet mengirim hasil cetak ke laptop printer Tetra Booth lewat WiFi lokal, memakai protokol
@@ -27,14 +35,41 @@ export type DeskTarget = z.infer<typeof DeskTarget>;
 export type FoundDesk = { id: string; name: string; url: string };
 /** Status terakhir: objek = tersambung, "badkey" = kode salah, null = tidak terjangkau. */
 export type DeskCheck = HubStatus | "badkey" | null;
-export type DeskState = { target: DeskTarget | null; check: DeskCheck; pending: number };
+/** Salinan soft file ke laptop printer: `left` sesi acara ini belum tersalin; ok=false = Tetra Booth laptop versi lama. */
+export type DeskBackup = { left: number; ok: boolean };
+export type DeskState = {
+  target: DeskTarget | null;
+  check: DeskCheck;
+  pending: number;
+  backup: DeskBackup | null;
+};
+/** Acara yang sedang dibuka di tablet: hanya sesinya yang disalin (bukan riwayat acara lama di tablet). */
+export type DeskEvent = { id: string; name: string; date: string };
 
 const KEY = "desk";
 // ponytail: satu kunci kv per sesi tercetak (ratusan per acara); pindah ke satu berkas per acara kalau Preferences melambat.
 const sentKey = (id: string) => `desk-sent:${id}`;
 /** Hasil akhir job dari laptop printer (`GET /jobs`): {status, error}; ditulis sekali saat final. */
 const doneKey = (id: string) => `desk-done:${id}`;
+/** Semua file sesi sudah tersalin ke laptop printer. */
+const backupKey = (id: string) => `desk-backup:${id}`;
 const FINAL = new Set(["done", "reprinted", "failed", "dismissed"]);
+
+/**
+ * Salinan memori kunci status cetak (hanya modul ini yang menulisnya): antrean membaca status tiap job tiap 5 dtk, dan
+ * tiap baca kv = satu panggilan native. Kunci yang belum ada ikut diingat sebagai null.
+ */
+const mem = new Map<string, string | null>();
+async function kget(k: string) {
+  if (mem.has(k)) return mem.get(k) ?? null;
+  const v = await kv.get(k);
+  mem.set(k, v);
+  return v;
+}
+async function kset(k: string, v: string) {
+  await kv.set(k, v);
+  mem.set(k, v);
+}
 
 /** Status cetak satu job untuk mode crew (M07). */
 export type PrintState =
@@ -45,14 +80,14 @@ export type PrintState =
   | { kind: "failed"; error: string | null };
 
 export async function printState(jobId: string): Promise<PrintState> {
-  const done = await kv.get(doneKey(jobId));
+  const done = await kget(doneKey(jobId));
   if (done) {
     const d = JSON.parse(done) as { status: string; error: string | null };
     return d.status === "failed" || d.status === "dismissed"
       ? { kind: "failed", error: d.error }
       : { kind: "done" };
   }
-  return (await kv.get(sentKey(jobId))) ? { kind: "sent" } : { kind: "waiting" };
+  return (await kget(sentKey(jobId))) ? { kind: "sent" } : { kind: "waiting" };
 }
 
 /** Status cetak sesi = job terakhirnya (Cetak lagi menggantikan hasil sebelumnya). */
@@ -64,7 +99,7 @@ export async function sessionPrint(m: SessionManifest): Promise<PrintState> {
 /** Tanyakan hasil job yang sudah terkirim tapi belum final (maks 100 per panggilan). */
 async function pollResults(d: DeskTarget, from: string, ids: string[]) {
   const open: string[] = [];
-  for (const id of ids) if (!(await kv.get(doneKey(id)))) open.push(id);
+  for (const id of ids) if (!(await kget(doneKey(id)))) open.push(id);
   if (!open.length) return;
   try {
     const r = await call(`${d.url}/jobs?ids=${open.slice(0, 100).join(",")}`, {
@@ -73,7 +108,7 @@ async function pollResults(d: DeskTarget, from: string, ids: string[]) {
     if (!r.ok) return;
     const st = HubJobStates.parse(await r.json());
     for (const [id, s] of Object.entries(st))
-      if (FINAL.has(s.status)) await kv.set(doneKey(id), JSON.stringify(s));
+      if (FINAL.has(s.status)) await kset(doneKey(id), JSON.stringify(s));
   } catch {
     // Laptop printer tidak terjangkau: dicoba lagi di putaran berikutnya.
   }
@@ -115,13 +150,13 @@ export const deskUrl = (addr: string) =>
     .replace(/\/+$/, "")}${/:\d+$/.test(addr.trim()) ? "" : `:${HUB_PORT}`}`;
 
 /** fetch dengan batas waktu sendiri: fetch versi CapacitorHttp tidak selalu menghormati AbortSignal. */
-async function call(url: string, init: RequestInit): Promise<Response> {
+async function call(url: string, init: RequestInit, ms = TIMEOUT_MS * (init.body ? 5 : 1)) {
   let t: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       fetch(url, init),
       new Promise<never>((_, no) => {
-        t = setTimeout(() => no(new Error("timeout")), TIMEOUT_MS * (init.body ? 5 : 1));
+        t = setTimeout(() => no(new Error("timeout")), ms);
       }),
     ]);
   } finally {
@@ -166,7 +201,7 @@ async function send(
         ...headers(d.key, from),
         "content-type": "image/jpeg",
         "x-tetra-job": jobId,
-        "x-tetra-copies": "1",
+        "x-tetra-copies": String(jobCopies(m, jobId)),
         "x-tetra-paper": m.paper,
         "x-tetra-label": m.pickupCode,
       },
@@ -180,18 +215,77 @@ async function send(
   return r.ok;
 }
 
+/** Folder acara di laptop: tanggal acara (atau tanggal sesi WIB) + nama acara. */
+const folderOf = (ev: DeskEvent, m: SessionManifest) =>
+  `${/^\d{4}-\d{2}-\d{2}/.test(ev.date) ? ev.date.slice(0, 10) : new Date(m.createdAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" })} ${ev.name}`;
+
+/**
+ * Salin satu sesi ke laptop printer: foto asli resolusi penuh dari kamera + desain + lembar cetak. Dikirim ulang utuh
+ * kalau terputus (laptop menimpa file yang sama). 404 = Tetra Booth laptop belum punya fitur salinan.
+ */
+async function backupOne(
+  d: DeskTarget,
+  from: string,
+  ev: DeskEvent,
+  m: SessionManifest,
+): Promise<boolean | "unsupported"> {
+  const parts: [string, string][] = [
+    ...Array.from({ length: m.shots }, (_, i): [string, string] => [
+      originalPath(m.id, i),
+      `foto-${i + 1}.jpg`,
+    ]),
+    [await piecePath(m.id), "desain.jpg"],
+    [`sessions/${m.id}/strip.jpg`, "cetak.jpg"],
+  ];
+  for (const [path, name] of parts) {
+    const data = await files.read(path).catch(() => null);
+    if (!data) continue;
+    let r: Response;
+    try {
+      r = await call(
+        `${d.url}/backup`,
+        {
+          method: "POST",
+          headers: {
+            ...headers(d.key, from),
+            "content-type": "image/jpeg",
+            "x-tetra-folder": encodeURIComponent(folderOf(ev, m)),
+            "x-tetra-sub": encodeURIComponent(m.pickupCode),
+            "x-tetra-file": name,
+          },
+          body: new File([data], name, { type: "image/jpeg" }),
+        },
+        // Foto asli DSLR bisa 10–25 MB: batas waktu lebih longgar dari lembar cetak.
+        60_000,
+      );
+    } catch {
+      return false;
+    }
+    if (r.status === 404) return "unsupported";
+    if (!r.ok) return false;
+  }
+  return true;
+}
+
 /**
  * Antrean cetak di belakang layar, terpisah dari antrean unggah: cetak tidak pernah menunggu internet. Status
  * "terkirim" disimpan di kv per sesi (bukan di manifest) supaya tidak menimpa tulisan antrean unggah.
  */
-export function startDesk(from: () => string, onState: (s: DeskState) => void) {
+export function startDesk(
+  from: () => string,
+  onState: (s: DeskState) => void,
+  current: () => DeskEvent | null = () => null,
+) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running = false;
   let stopped = false;
+  /** Cetak baru ditekan saat putaran berjalan: salinan berhenti di file berikutnya, putaran baru langsung mulai. */
+  let kicked = false;
 
   const run = async () => {
     if (running || stopped) return;
     running = true;
+    kicked = false;
     clearTimeout(timer);
     try {
       // Sesi yang tamunya masih di layar hasil (boleh Ulang foto) belum dicetak, termasuk cetak otomatis.
@@ -200,10 +294,10 @@ export function startDesk(from: () => string, onState: (s: DeskState) => void) {
       const sent: string[] = [];
       for (const m of all)
         for (const job of printJobs(m))
-          if (await kv.get(sentKey(job))) sent.push(job);
+          if (await kget(sentKey(job))) sent.push(job);
           else todo.push({ m, job });
       let target = await loadDesk();
-      if (!target) return onState({ target, check: null, pending: todo.length });
+      if (!target) return onState({ target, check: null, pending: todo.length, backup: null });
       let check = await checkDesk(target.url, target.key, from());
       if (check === null) {
         // IP laptop printer bisa berubah (router restart): cari lagi lewat id.
@@ -220,21 +314,51 @@ export function startDesk(from: () => string, onState: (s: DeskState) => void) {
           const ok = await send(target, from(), m, job);
           if (ok === "badkey") check = "badkey";
           if (ok !== true) break;
-          await kv.set(sentKey(job), "1");
+          await kset(sentKey(job), "1");
           sent.push(job);
           left--;
         }
       // Hasil cetak (selesai/gagal) untuk riwayat mode crew; yang terbaru dulu.
       if (check && check !== "badkey") await pollResults(target, from(), sent.reverse());
-      onState({ target, check, pending: left });
+      // Salinan soft file sesudah cetak: tidak pernah mendahului cetakan, berhenti begitu ada Cetak baru.
+      let backup: DeskBackup | null = null;
+      const ev = current();
+      if (check && check !== "badkey" && left === 0 && ev) {
+        const due: SessionManifest[] = [];
+        for (const m of all)
+          if (m.eventId === ev.id && !m.test && !(await kget(backupKey(m.id)))) due.push(m);
+        // Cek dulu tanpa file: Tetra Booth laptop versi lama menjawab 404 (jangan kirim foto 10 MB tiap 5 dtk ke sana).
+        const probe =
+          due.length > 0
+            ? await call(`${target.url}/backup`, {
+                method: "POST",
+                headers: headers(target.key, from()),
+              }).catch(() => null)
+            : null;
+        backup = { left: due.length, ok: probe?.status !== 404 };
+        if (due.length > 0 && (!probe || !backup.ok)) due.length = 0;
+        for (const m of due) {
+          if (kicked || stopped) break;
+          const r = await backupOne(target, from(), ev, m);
+          if (r === "unsupported") backup.ok = false;
+          if (r !== true) break;
+          await kset(backupKey(m.id), "1");
+          backup.left--;
+          onState({ target, check, pending: left, backup: { ...backup } });
+        }
+      }
+      onState({ target, check, pending: left, backup });
     } finally {
       running = false;
-      if (!stopped) timer = setTimeout(run, POLL_MS);
+      if (!stopped) timer = setTimeout(run, kicked ? 0 : POLL_MS);
     }
   };
   void run();
   return {
-    kick: () => void run(),
+    kick: () => {
+      kicked = true;
+      void run();
+    },
     stop: () => {
       stopped = true;
       clearTimeout(timer);

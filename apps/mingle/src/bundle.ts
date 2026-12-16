@@ -76,6 +76,8 @@ export type MingleEvent = {
   settings: MingleSettings;
   /** Jatah Ulang per foto di layar hasil (setelan acara `retakeMax`, #351). */
   retakeMax: number;
+  /** Batas lembar sekali cetak di mode Event (setelan acara `maxPrints`, sama dengan booth desktop). */
+  maxPrints: number;
   /** Galeri semua foto acara `/l/{slug}` bila galeri publik aktif (#199); null = belum aktif. */
   publicUrl: string | null;
   /** Jadwal & paket dari Tetra Ops (rekap: lebih/kurang dari paket). */
@@ -103,6 +105,7 @@ export async function loadMingleEvent(id: string): Promise<MingleEvent> {
     layout: bundle.mingleLayout ?? bundle.stageLayout ?? bundle.layout,
     settings: bundle.settings.mingle,
     retakeMax: bundle.settings.retakeMax,
+    maxPrints: bundle.settings.maxPrints,
     schedule: {
       start: bundle.info?.scheduledStart,
       end: bundle.info?.scheduledEnd,

@@ -1,6 +1,16 @@
 import type { LayoutSpec } from "@tetra/shared";
 import { QrCode } from "@tetra/ui";
-import { ArrowLeft, ArrowRight, Camera, Check, Hand, Printer, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  Check,
+  Hand,
+  Minus,
+  Plus,
+  Printer,
+  RotateCcw,
+} from "lucide-react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
 import { usePortrait } from "../ui";
@@ -31,6 +41,7 @@ export function Result({
   onPrint,
   onRetake,
   onDone,
+  event,
   panel,
 }: {
   sessionId: string;
@@ -55,6 +66,11 @@ export function Result({
   /** Tanpa `onRetake` = tanpa tombol Ulang (galeri). */
   onRetake?: (index: number) => void;
   onDone?: () => void;
+  /**
+   * Mode Event (tablet di tiang, dioperasikan crew): panel kanan sama dengan layar hasil mode Event booth desktop —
+   * Mau cetak berapa? − n + → Cetak & selesai, atau Selesai tanpa cetak (diam = tidak cetak). `onDone` = tanpa cetak.
+   */
+  event?: { max: number; onFinish: (prints: number) => void } | undefined;
   /** Panel kanan pengganti (detail galeri); kotak foto & baris bawah tetap sama dengan layar hasil. */
   panel?: ReactNode;
 }) {
@@ -240,7 +256,17 @@ export function Result({
       </div>
 
       {panel ??
-        (portrait ? (
+        (event && print !== "off" ? (
+          <EventPanel
+            sessionId={sessionId}
+            portrait={portrait}
+            max={event.max}
+            left={left}
+            seconds={seconds}
+            onFinish={event.onFinish}
+            onSkip={onDone}
+          />
+        ) : portrait ? (
           // M19c: panel mendatar di bawah — QR, Cetak, Selesai sejangkauan jempol.
           <div className="absolute right-8 bottom-8 left-8 flex h-[188px] items-center gap-5 rounded-[32px] bg-surface py-[18px] pr-[18px] pl-[22px] shadow-soft">
             <QrCode url={`${GUEST_BASE}${sessionId}`} size={150} />
@@ -329,28 +355,167 @@ function DoneButton({
       className={`flex h-24 flex-none items-center justify-between gap-5 rounded-full bg-graphite pr-3 pl-[30px] text-[28px] font-semibold text-[#f6f7f3] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] ${wide ? "w-full" : ""}`}
     >
       {t.done}
-      <span
-        role="timer"
-        aria-label={t.back(left)}
-        className="relative grid size-[72px] place-items-center rounded-full bg-sage text-[28px] text-graphite"
-      >
-        <svg viewBox="0 0 36 36" className="absolute inset-[5px] -rotate-90" aria-hidden>
-          <circle cx="18" cy="18" r={R} fill="none" stroke="#C3DACB" strokeWidth="1.6" />
-          <circle
-            cx="18"
-            cy="18"
-            r={R}
-            fill="none"
-            stroke="var(--sage-deep)"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeDasharray={RING}
-            strokeDashoffset={RING * (1 - left / (seconds || 1))}
-            className="transition-[stroke-dashoffset] duration-1000 ease-linear"
-          />
-        </svg>
-        {left}
-      </span>
+      <TimerRing left={left} seconds={seconds} />
     </button>
+  );
+}
+
+/** Cincin sisa waktu layar hasil (tombol Selesai / Selesai tanpa cetak). */
+function TimerRing({
+  left,
+  seconds,
+  small,
+}: {
+  left: number;
+  seconds: number | undefined;
+  small?: boolean;
+}) {
+  return (
+    <span
+      role="timer"
+      aria-label={t.back(left)}
+      className={`relative grid flex-none place-items-center rounded-full bg-sage text-graphite ${
+        small ? "size-[48px] text-xl" : "size-[72px] text-[28px]"
+      }`}
+    >
+      <svg viewBox="0 0 36 36" className="absolute inset-[5px] -rotate-90" aria-hidden>
+        <circle cx="18" cy="18" r={R} fill="none" stroke="#C3DACB" strokeWidth="1.6" />
+        <circle
+          cx="18"
+          cy="18"
+          r={R}
+          fill="none"
+          stroke="var(--sage-deep)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeDasharray={RING}
+          strokeDashoffset={RING * (1 - left / (seconds || 1))}
+          className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+        />
+      </svg>
+      {left}
+    </span>
+  );
+}
+
+/** − n + jumlah lembar (pola Stepper booth desktop, ukuran kanvas Mingle). */
+function Stepper({
+  value,
+  max,
+  onChange,
+}: {
+  value: number;
+  max: number;
+  onChange: (v: number) => void;
+}) {
+  const btn =
+    "grid size-16 place-items-center rounded-full bg-press text-graphite transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] disabled:opacity-35";
+  return (
+    <div className="flex items-center gap-4">
+      <button
+        type="button"
+        aria-label={t.less}
+        disabled={value <= 1}
+        onClick={() => onChange(value - 1)}
+        className={btn}
+      >
+        <Minus size={28} strokeWidth={2} />
+      </button>
+      <span
+        data-testid="result-copies"
+        className="w-14 text-center text-[56px] leading-none font-semibold tracking-[-0.035em] normal-nums"
+      >
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label={t.more}
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+        className={btn}
+      >
+        <Plus size={28} strokeWidth={2} />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Panel mode Event (crew di tiang): QR → Mau cetak berapa? − n + → Cetak & selesai (ajakan utama, paling besar) →
+ * Selesai tanpa cetak + sisa waktu (diam = tidak cetak, sama dengan booth desktop). Batas 1 lembar = tanpa − n +.
+ */
+function EventPanel({
+  sessionId,
+  portrait,
+  max,
+  left,
+  seconds,
+  onFinish,
+  onSkip,
+}: {
+  sessionId: string;
+  portrait: boolean;
+  max: number;
+  left: number;
+  seconds: number | undefined;
+  onFinish: (prints: number) => void;
+  onSkip: (() => void) | undefined;
+}) {
+  const [n, setN] = useState(1);
+  const ask = max > 1 && (
+    <>
+      <p className="text-xl font-semibold">{t.howMany}</p>
+      <Stepper value={n} max={max} onChange={setN} />
+    </>
+  );
+  const printBtn = (
+    <button
+      type="button"
+      onClick={() => onFinish(n)}
+      data-testid="result-print-done"
+      className={`flex w-full items-center justify-center gap-3 rounded-full bg-graphite font-semibold text-[#f6f7f3] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97] ${
+        portrait ? "h-[72px] text-[21px]" : "h-[80px] text-[22px]"
+      }`}
+    >
+      <Printer size={22} />
+      {t.printDone}
+    </button>
+  );
+  const skipBtn = (
+    <button
+      type="button"
+      onClick={onSkip}
+      data-testid="result-no-print"
+      className="flex h-[64px] w-full items-center justify-between gap-2 rounded-full bg-surface pr-2 pl-5 text-base font-semibold whitespace-nowrap text-graphite shadow-[inset_0_0_0_2px_var(--hairline)] transition-transform duration-150 ease-[var(--ease-soft)] active:scale-[0.97]"
+    >
+      {t.noPrint}
+      <TimerRing left={left} seconds={seconds} small />
+    </button>
+  );
+  if (portrait)
+    return (
+      <div className="absolute right-8 bottom-8 left-8 flex h-[188px] items-center gap-5 rounded-[32px] bg-surface py-[18px] pr-[18px] pl-[22px] shadow-soft">
+        <QrCode url={`${GUEST_BASE}${sessionId}`} size={150} />
+        <div className="grid flex-none justify-items-center gap-3">{ask}</div>
+        <div className="grid min-w-0 flex-1 content-center gap-2.5">
+          {printBtn}
+          {skipBtn}
+        </div>
+      </div>
+    );
+  return (
+    <div className="absolute top-8 right-8 bottom-8 left-[968px] flex flex-col items-center rounded-[32px] bg-surface px-6 pt-[26px] pb-6 text-center shadow-soft">
+      <h1 className="text-xl leading-[1.25] font-semibold tracking-[-0.025em]">{t.scan}</h1>
+      <div className="mt-4">
+        <QrCode url={`${GUEST_BASE}${sessionId}`} size={168} />
+      </div>
+      <span className="my-5 h-px w-full bg-hairline" />
+      <div className="grid justify-items-center gap-3">{ask}</div>
+      <span className="flex-1" />
+      <div className="grid w-full gap-3">
+        {printBtn}
+        {skipBtn}
+      </div>
+    </div>
   );
 }

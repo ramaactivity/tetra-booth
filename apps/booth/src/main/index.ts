@@ -194,6 +194,8 @@ const share = setupPrintShare({
   alerts,
   name: boothName,
   inbox: join(app.getPath("userData"), "sessions", "lan-prints"),
+  // Salinan soft file tablet Mingle: folder Gambar yang gampang dicari crew (bukan AppData tersembunyi).
+  backup: join(app.getPath("pictures"), "Tetra Mingle"),
   sendPrint,
   log: (m) => console.info(m),
 });

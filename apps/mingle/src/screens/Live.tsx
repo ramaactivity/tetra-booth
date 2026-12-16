@@ -2,6 +2,7 @@ import {
   ArrowUp,
   Camera as CameraIcon,
   Check,
+  CircleAlert,
   RotateCcw,
   SwitchCamera,
   UserCog,
@@ -43,6 +44,7 @@ export function Live({
   quiet,
   rotate,
   onFlip,
+  alert,
 }: {
   camera: MingleCamera;
   event: MingleEvent;
@@ -73,6 +75,11 @@ export function Live({
   rotate: 0 | 90 | 270;
   /** Kamera tablet (#363): tukar depan ↔ belakang seperti aplikasi kamera bawaan; tanpa = DSLR. */
   onFlip?: (() => void) | undefined;
+  /**
+   * Masalah yang harus dibereskan crew (baterai tablet tipis, laptop printer tak terjangkau padahal ada cetakan
+   * menunggu). Menggantikan "Lihat ke kamera" saat tidak ada sesi: satu pesan, kebaca dari meja cetak (audit 16 Des).
+   */
+  alert?: string | null | undefined;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const portrait = usePortrait();
@@ -243,9 +250,21 @@ export function Live({
           {t.endTest}
         </button>
       )}
+      {alert && !shot && !test && !phase && (
+        <div
+          role="alert"
+          data-testid="live-alert"
+          className="absolute top-[18px] left-1/2 z-10 flex h-[60px] -translate-x-1/2 items-center gap-3 rounded-full bg-surface pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-graphite shadow-over"
+        >
+          <span className="grid size-11 place-items-center rounded-full bg-blush-soft text-blush-deep">
+            <CircleAlert size={22} strokeWidth={2.4} />
+          </span>
+          {alert}
+        </div>
+      )}
       <div
         data-testid="live-pill"
-        hidden={(test && !shot) || !!phase}
+        hidden={(test && !shot) || !!phase || (!!alert && !shot)}
         className="absolute top-[18px] left-1/2 flex h-[60px] -translate-x-1/2 items-center gap-3.5 rounded-full bg-[#23272b]/35 pr-[26px] pl-2 text-[21px] font-semibold tracking-[-0.02em] whitespace-nowrap text-[#fcfcfa] [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]"
       >
         <span className="grid size-11 place-items-center rounded-full bg-surface/90 text-graphite">

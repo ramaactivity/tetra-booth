@@ -98,10 +98,10 @@ sudah terunggah, belum ada peringatan penyimpanan hampir penuh.
 
 | # | Perbaikan | Butuh rilis | Status |
 |---|---|---|---|
-| P1 | Jumlah lembar per sesi (Stepper seperti mode Event, batas per acara) | APK | menunggu keputusan Rama |
-| P2 | Peringatan di layar foto hanya saat masalah: baterai tablet < 20 %, meja cetak tak terjangkau dengan cetakan menunggu | APK | — |
-| P3 | Antrean ringan: daftar sesi disimpan di memori, file hanya dibaca saat berubah | APK | — |
-| P4 | Salinan soft file ke laptop lewat Wi-Fi (foto asli resolusi penuh + desain, folder per acara), antre setelah cetak | APK + rilis booth | menunggu keputusan Rama |
+| P1 | Mode Event per tablet (crew di tiang) + jumlah lembar − n + seperti booth desktop | APK | ✅ dikode 16 Des (#395) |
+| P2 | Peringatan di layar foto hanya saat masalah: baterai tablet < 20 %, meja cetak tak terjangkau dengan cetakan menunggu | APK | ✅ dikode 16 Des |
+| P3 | Antrean ringan: daftar sesi disimpan di memori, file hanya dibaca saat berubah | APK | ✅ dikode 16 Des |
+| P4 | Salinan soft file ke laptop lewat Wi-Fi (foto asli resolusi penuh + desain, folder per acara), antre setelah cetak | APK + rilis booth | ✅ dikode 16 Des (Gambar › Tetra Mingle) |
 | P5 | Uji jalur asli: Pad 6 + 60D + laptop + DNP RX1HS, sesi cepat beruntun, cetak 3–4 lembar, cabut Wi-Fi, DNP dibuat error, baterai 1 jam | Rama + Claude | — |
 
 Bawa ke acara (Rama): router sendiri (5 GHz), daya kamera tanpa baterai (dummy battery + adaptor, mis. Canon ACK-E6

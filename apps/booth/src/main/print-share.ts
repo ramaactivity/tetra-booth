@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { createSocket } from "node:dgram";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
@@ -41,6 +41,21 @@ export type FoundHub = { id: string; name: string; url: string };
 const JobStates = HubJobStates;
 export type JobStates = HubJobStates;
 
+/** Nama folder dari tablet → aman untuk Windows (tanpa <>:"/\\|?* dan karakter kontrol, tanpa titik/spasi di ujung). */
+export const safeName = (raw: unknown) => {
+  let v = "";
+  try {
+    v = decodeURIComponent(String(raw ?? ""));
+  } catch {}
+  return v
+    .replace(/[<>:"/\\|?*\p{Cc}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[.\s]+|[.\s]+$/g, "")
+    .slice(0, 80);
+};
+const BackupFile = z.string().regex(/^[\w-]{1,40}\.jpg$/);
+
 const fromHeader = (req: IncomingMessage) => {
   try {
     return decodeURIComponent(String(req.headers["x-tetra-from"] ?? "")).slice(0, 60);
@@ -63,6 +78,11 @@ export function startPrintHub(o: {
   jobs: (ids: string[]) => JobStates;
   status: () => Omit<HubStatus, "id" | "name">;
   log: (m: string) => void;
+  /**
+   * Salinan soft file tablet Mingle (`POST /backup`): foto asli resolusi penuh + desain + lembar cetak per sesi, di
+   * `{backup}/{acara}/{nomor ambil}/`. Tanpa = endpoint 404 (tablet berhenti mencoba).
+   */
+  backup?: string;
   port?: number;
   findPort?: number;
 }): { port: () => number | null; peers: () => { name: string; at: number }[]; close: () => void } {
@@ -93,6 +113,32 @@ export function startPrintHub(o: {
           200,
           Object.fromEntries(Object.entries(st).map(([k, v]) => [k.replace(/^lan-/, ""), v])),
         );
+      }
+      if (req.method === "POST" && path === "/backup" && o.backup) {
+        const folder = safeName(req.headers["x-tetra-folder"]);
+        const sub = safeName(req.headers["x-tetra-sub"]);
+        const name = BackupFile.safeParse(req.headers["x-tetra-file"]);
+        if (!folder || !sub || !name.success) {
+          req.resume();
+          return send(400, { error: "salinan tidak valid" });
+        }
+        const chunks: Buffer[] = [];
+        let n = 0;
+        for await (const c of req as AsyncIterable<Buffer>) {
+          n += c.length;
+          if (n > MAX_BYTES) return send(413, { error: "file terlalu besar" });
+          chunks.push(c);
+        }
+        const body = Buffer.concat(chunks);
+        if (body[0] !== 0xff || body[1] !== 0xd8) return send(400, { error: "bukan JPEG" });
+        const dir = join(o.backup, folder, sub);
+        await mkdir(dir, { recursive: true });
+        // Tulis ke file sementara lalu ganti nama: kiriman yang putus di tengah tidak meninggalkan JPEG setengah jadi.
+        const file = join(dir, name.data);
+        const tmp = `${file}.${randomUUID().slice(0, 8)}.part`;
+        await writeFile(tmp, body);
+        await rename(tmp, file);
+        return send(200, { ok: true });
       }
       if (req.method !== "POST" || path !== "/print") return send(404, { error: "not found" });
       const h = Job.safeParse({
@@ -365,6 +411,8 @@ export function setupPrintShare(o: {
   alerts: Alerts;
   name: () => string;
   inbox: string;
+  /** Folder salinan soft file tablet Mingle (mode pusat), mis. Pictures\Tetra Mingle. */
+  backup?: string;
   sendPrint: (j: PrintPayload & { sessionId: string }) => Promise<void>;
   log: (m: string) => void;
 }): { info: () => PrintShareInfo; tone: (local: unknown) => unknown } {
@@ -401,6 +449,7 @@ export function setupPrintShare(o: {
       jobs: (ids) => o.db.printStates(ids),
       status: () => ({ printer: o.alerts.printer(), paper: o.alerts.paper(), tone: tone() }),
       log: o.log,
+      ...(o.backup ? { backup: o.backup } : {}),
     });
     return {
       info: () => {

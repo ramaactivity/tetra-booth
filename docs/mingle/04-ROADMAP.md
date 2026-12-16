@@ -60,6 +60,13 @@ App uji minimal (boleh jelek, tidak dirilis) di `packages/capacitor-ptp-camera` 
 - [x] **Kamera bawaan tablet (#363, M20):** sumber foto DSLR / tablet belakang / depan, pilih di layar sambung kamera & Backstage, tombol tukar kamera di live view. _(1 Des 2026: diuji emulator; belum di Pad 6.)_
 - [x] Teks layout lebih lebar dari kotaknya tergambar meleset ke atas di WebView Android. _(1 Des 2026: penyebabnya `fillText(..., maxWidth)` di WebView; template-engine kini mengukur lalu memadatkan mendatar sendiri. Teks yang muat tetap dengan panggilan yang sama. Diuji: tes baru gagal di kode lama dan lulus di kode baru; emulator menampilkan nama acara uji di bawah foto.)_
 
+## MG5c — Mode Event di tiang + salinan ke laptop (audit 08, DECISIONS #395)
+- [x] Mode Event per tablet (Backstage → Acara → Cara pakai): layar hasil sama dengan mode Event booth desktop (Mau cetak berapa? − n +, Cetak & selesai, Selesai tanpa cetak), jumlah lembar sampai ke laptop printer. _(16 Des 2026: dikode, uji browser)_
+- [x] Peringatan crew di layar foto saat laptop printer hilang dengan cetakan menunggu / baterai tablet < 20%; antrean cetak & unggah tidak lagi membaca ulang semua sesi tiap 5 dtk. _(16 Des 2026)_
+- [x] Salinan soft file ke laptop printer: Gambar › Tetra Mingle › acara › nomor ambil (foto asli resolusi penuh, desain, cetakan), jalan setelah cetak. _(16 Des 2026: endpoint laptop diuji otomatis; butuh rilis booth + APK)_
+- [ ] Uji jalur asli sebelum Sabtu 19 Des: Pad 6 + 60D + laptop printer + DNP RX1HS — sesi cepat beruntun, cetak 3–4 lembar, cabut Wi-Fi, DNP dibuat error, folder salinan di laptop, baterai 1 jam.
+- [ ] Setelah Sabtu: jalankan `SessionRunner` booth-core penuh di tablet (apps/booth-mobile) supaya Mode Event tablet = booth desktop persis.
+
 ## MG6 — Uji semua kamera Rama & acara percontohan
 - [ ] Jalankan matriks `05-KAMERA.md` untuk delapan kamera; ubah statusnya jadi "Teruji Tetra" satu per satu.
 - [ ] Uji baterai: acara simulasi 3 jam (layar terang + live view) di Pad 6; uji hub USB-C yang bisa ngecas sambil OTG.

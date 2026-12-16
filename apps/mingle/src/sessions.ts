@@ -15,6 +15,8 @@ export const SessionManifest = z.object({
   createdAt: z.string(),
   /** Fotografer menekan Cetak (atau cetak otomatis acara); dikirim ke meja cetak oleh `desk.ts` (MG5). */
   print: z.enum(["no", "queued"]).default("no"),
+  /** Lembar cetakan pertama (mode Event: dipilih crew − n +, sama dengan booth desktop). Cetak lagi tetap 1 lembar. */
+  copies: z.number().int().min(1).max(10).default(1),
   /** Cetak lagi dari mode crew (M07): tiap kali = job baru `{id}-r{n}` (laptop printer menolak id yang sama). */
   reprints: z.number().int().min(0).default(0),
   /** Kertas cetak dari layout acara (dikirim ke laptop printer). */
@@ -62,6 +64,7 @@ export const newManifest = (
   pickupCode,
   createdAt: new Date().toISOString(),
   print: o.autoPrint ? "queued" : "no",
+  copies: 1,
   reprints: 0,
   paper: o.paper,
   shots: o.shots,
@@ -92,8 +95,17 @@ export async function saveSession(m: SessionManifest, originals: Blob[], piece: 
   await writeManifest(m);
 }
 
-export const writeManifest = (m: SessionManifest) =>
-  files.write(`${dir(m.id)}/session.json`, new TextEncoder().encode(JSON.stringify(m)));
+/**
+ * Manifest per sesi di memori. Antrean cetak & unggah membaca daftar sesi tiap 5–15 dtk; tanpa ini tiap putaran membaca
+ * ulang `session.json` semua sesi di tablet (ratusan per acara, menumpuk antar acara) lewat jembatan native. Semua
+ * tulisan manifest lewat `writeManifest` di aplikasi yang sama, jadi isi memori selalu sama dengan disk.
+ */
+const cache = new Map<string, SessionManifest>();
+
+export async function writeManifest(m: SessionManifest) {
+  await files.write(`${dir(m.id)}/session.json`, new TextEncoder().encode(JSON.stringify(m)));
+  cache.set(m.id, m);
+}
 
 /**
  * Ubah sebagian manifest dari isi terbaru di disk, bukan salinan lama di memori: antrean unggah dan tombol Cetak
@@ -120,8 +132,18 @@ export const printJobs = (m: SessionManifest) => [
   ...Array.from({ length: m.reprints }, (_, i) => `${m.id}-r${i + 1}`),
 ];
 
+/** Lembar per job: cetakan pertama = pilihan crew, Cetak lagi = 1. */
+export const jobCopies = (m: SessionManifest, job: string) => (job === m.id ? m.copies : 1);
+
+/** Lembar yang diminta sesi ini (statistik cloud); API menolak > 20, jadi dibatasi supaya unggah tidak macet. */
+export const sheetCount = (m: SessionManifest) =>
+  Math.min(20, (m.print === "queued" ? m.copies : 0) + m.reprints);
+
 /** Buang jepretan (mata tertutup dsb.). MG4: sesi yang sudah terunggah tidak dibuang dari sini. */
-export const discardSession = (id: string) => files.remove(dir(id));
+export async function discardSession(id: string) {
+  cache.delete(id);
+  await files.remove(dir(id));
+}
 
 /** Desain tegak untuk layar & galeri. Sesi sebelum 30 Nov hanya punya strip.jpg. */
 export const piecePath = async (id: string) =>
@@ -155,11 +177,21 @@ export const stripUrl = async (id: string) =>
 /** Semua sesi lengkap di tablet (semua acara), terbaru dulu. Folder tanpa manifest (terputus) diabaikan. */
 export async function listAllSessions(): Promise<SessionManifest[]> {
   const out: SessionManifest[] = [];
-  for (const id of await files.list("sessions")) {
+  const ids = await files.list("sessions");
+  const there = new Set(ids);
+  for (const id of cache.keys()) if (!there.has(id)) cache.delete(id);
+  for (const id of ids) {
+    const hit = cache.get(id);
+    if (hit) {
+      out.push(hit);
+      continue;
+    }
     const raw = await files.read(`${dir(id)}/session.json`).catch(() => null);
     if (!raw) continue;
     const m = SessionManifest.safeParse(JSON.parse(new TextDecoder().decode(raw)));
-    if (m.success) out.push(m.data);
+    if (!m.success) continue;
+    cache.set(id, m.data);
+    out.push(m.data);
   }
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

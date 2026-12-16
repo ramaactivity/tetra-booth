@@ -60,6 +60,14 @@ export function finish(r: Run, at: string): Run {
  * Setelan acara yang diubah crew di tablet ini (Backstage → Acara, pola event-override booth). Kosong = ikut dashboard.
  */
 export const Overrides = z.object({
+  /**
+   * Cara pakai tablet di acara ini: `mingle` = fotografer keliling (bawaan), `event` = tablet diam di tiang dan
+   * dioperasikan crew, alur sama dengan mode Event Tetra Booth desktop (pilih lembar − n +, Cetak & selesai). Cetak
+   * tetap lewat laptop printer: tablet tidak bisa langsung ke DNP.
+   */
+  mode: z.enum(["mingle", "event"]).optional(),
+  /** Mode Event: batas lembar sekali cetak (dashboard `maxPrints`, sama dengan booth). */
+  maxPrints: z.number().int().min(1).max(10).optional(),
   resultSec: z.number().int().min(10).max(120).optional(),
   retakeMax: z.number().int().min(0).max(5).optional(),
   print: z.boolean().optional(),

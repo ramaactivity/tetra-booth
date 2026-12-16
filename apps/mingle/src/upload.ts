@@ -8,6 +8,7 @@ import {
   originalPath,
   piecePath,
   type SessionManifest,
+  sheetCount,
   updateManifest,
 } from "./sessions";
 
@@ -57,7 +58,7 @@ async function uploadOne(token: string, m: SessionManifest) {
     completedAt: m.createdAt,
     photoCount: m.shots,
     retakeCount: m.retakes,
-    printCount: m.print === "queued" ? 1 : 0,
+    printCount: sheetCount(m),
     assetCount: assets.length,
     source: "mingle",
     pickupCode: m.pickupCode,

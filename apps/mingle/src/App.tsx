@@ -5,6 +5,7 @@ import { PairResponse, printPaper } from "@tetra/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadMingleEvent, type MingleEvent, renderStrip, uprightPortrait } from "./bundle";
 import { type CameraInfo, type CameraSource, createCameraFor } from "./camera";
+import { copy } from "./copy";
 import { type DeskState, startDesk } from "./desk";
 import { setPortrait } from "./kiosk";
 import {
@@ -38,7 +39,7 @@ import {
   updateManifest,
 } from "./sessions";
 import { Look } from "./sticker";
-import { MINGLE_CANVAS } from "./ui";
+import { MINGLE_CANVAS, useBattery } from "./ui";
 import { startUploader, type UploadState } from "./upload";
 
 /** Satu jepretan: file asli dari kamera + object URL untuk galeri layar hasil. */
@@ -133,6 +134,8 @@ export function App() {
   const eff = (e: MingleEvent) => ({
     resultSec: ov.resultSec ?? e.settings.resultSec,
     retakeMax: ov.retakeMax ?? e.retakeMax,
+    mode: ov.mode ?? "mingle",
+    maxPrints: ov.maxPrints ?? e.maxPrints,
     print: ov.print ?? e.settings.print,
     autoPrint: ov.autoPrint ?? e.settings.autoPrint,
     mirrorSec: ov.mirrorSec ?? e.settings.mirrorSec,
@@ -144,11 +147,32 @@ export function App() {
   });
   const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
   const uploader = useRef<ReturnType<typeof startUploader> | null>(null);
-  const [desk, setDesk] = useState<DeskState>({ target: null, check: null, pending: 0 });
+  const [desk, setDesk] = useState<DeskState>({
+    target: null,
+    check: null,
+    pending: 0,
+    backup: null,
+  });
   /** Kembali dari layar meja cetak ke Backstage: buka halaman Meja cetak lagi (sekali pakai). */
   const crewPage = useRef<"desk" | null>(null);
   const printer = useRef<ReturnType<typeof startDesk> | null>(null);
   const deviceName = "device" in screen ? screen.device.name : null;
+  /** Acara terakhir yang dibuka: salinan ke laptop tetap jalan saat crew membuka layar meja cetak / pilih acara. */
+  const lastEvent = useRef<MingleEvent | null>(null);
+  if ("event" in screen) lastEvent.current = screen.event;
+  const battery = useBattery();
+  /** Satu masalah untuk crew di layar foto; cetakan menunggu lebih penting dari baterai yang masih bisa dicas. */
+  const alert = (() => {
+    const n = desk.pending;
+    if (n > 0 && (!desk.check || desk.check === "badkey"))
+      return !desk.target
+        ? copy.live.deskNone(n)
+        : desk.check === "badkey"
+          ? copy.live.deskKey(n)
+          : copy.live.deskAway(n);
+    if (battery && !battery.charging && battery.pct < 20) return copy.live.lowBattery(battery.pct);
+    return null;
+  })();
   // Antrean unggah jalan sejak tablet terpasang, terpisah dari layar (MG4, TSD §4.2).
   const token = "device" in screen ? screen.device.token : null;
   useEffect(() => {
@@ -164,7 +188,14 @@ export function App() {
   // Antrean meja cetak (MG5) juga jalan sejak tablet terpasang, terpisah dari unggah: cetak tidak menunggu internet.
   useEffect(() => {
     if (!deviceName) return;
-    const d = startDesk(() => deviceName, setDesk);
+    const d = startDesk(
+      () => deviceName,
+      setDesk,
+      () => {
+        const e = lastEvent.current;
+        return e ? { id: e.id, name: e.name, date: e.date } : null;
+      },
+    );
     printer.current = d;
     return () => {
       d.stop();
@@ -211,11 +242,16 @@ export function App() {
   /** Simpan sesi terakhir: Selesai menunggu ini supaya manifest sudah ada di disk. */
   const saving = useRef<Promise<void>>(Promise.resolve());
 
-  /** Tamu selesai di layar hasil: sesi boleh diunggah & dicetak. */
-  const finish = useCallback((session: SessionManifest, shots: Shot[]) => {
+  /**
+   * Tamu selesai di layar hasil: sesi boleh diunggah & dicetak. `prints` (mode Event, Cetak & selesai) ditulis dalam
+   * tulisan manifest yang sama: dua tulisan terpisah bisa saling menimpa.
+   */
+  const finish = useCallback((session: SessionManifest, shots: Shot[], prints = 0) => {
     for (const s of shots) URL.revokeObjectURL(s.url);
+    const patch: Partial<SessionManifest> = { open: false };
+    if (prints > 0) Object.assign(patch, { print: "queued", copies: prints });
     void saving.current
-      .then(() => updateManifest(session.id, { open: false }))
+      .then(() => updateManifest(session.id, patch))
       .then(() => {
         uploader.current?.kick();
         printer.current?.kick();
@@ -278,7 +314,9 @@ export function App() {
         : newManifest(live.event.id, pickupCode, {
             // Cetak otomatis (setelan acara): antre ke meja cetak setelah tamu selesai (`held`).
             // Paket tanpa cetak (soft file) tidak pernah dicetak otomatis, walau sakelarnya pernah dinyalakan.
+            // Mode Event: crew memilih lembar di layar hasil; diam = tidak cetak (sama dengan booth desktop).
             autoPrint:
+              ovRef.current.mode !== "event" &&
               (ovRef.current.print ?? live.event.settings.print) &&
               (ovRef.current.autoPrint ?? live.event.settings.autoPrint),
             paper: printPaper(live.event.layout.paper),
@@ -368,13 +406,16 @@ export function App() {
   }, [camera, shoot]);
 
   /** Selesai (tombol / waktu habis): sesi dilepas ke unggah & cetak, kembali ke live view. */
-  const done = useCallback(() => {
-    const s = screenRef.current;
-    if (s.name !== "result") return;
-    finish(s.session, s.shots);
-    const { session: _s, url: _u, shots: _sh, used: _us, index: _i, ...base } = s;
-    setScreen({ ...base, name: "live" });
-  }, [finish]);
+  const done = useCallback(
+    (prints = 0) => {
+      const s = screenRef.current;
+      if (s.name !== "result") return;
+      finish(s.session, s.shots, prints);
+      const { session: _s, url: _u, shots: _sh, used: _us, index: _i, ...base } = s;
+      setScreen({ ...base, name: "live" });
+    },
+    [finish],
+  );
   const onReady = useCallback(
     (info: CameraInfo) =>
       setScreen((s) => (s.name === "camera" ? { ...s, name: "live", info } : s)),
@@ -455,6 +496,7 @@ export function App() {
       )}
       {screen.name === "live" && (
         <Live
+          alert={alert}
           camera={camera}
           event={screen.event}
           recent={recent.map((x) => x.url)}
@@ -616,7 +658,12 @@ export function App() {
             const { session, url, shots, used, index: _i, ...base } = screen;
             setScreen({ ...base, name: "live", retake: { session, shots, used, index, url } });
           }}
-          onDone={done}
+          onDone={() => done()}
+          event={
+            eff(screen.event).mode === "event"
+              ? { max: eff(screen.event).maxPrints, onFinish: done }
+              : undefined
+          }
         />
       )}
     </Stage>

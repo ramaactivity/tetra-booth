@@ -58,7 +58,18 @@ import {
   type StickerCat,
   stickerStyle,
 } from "../sticker";
-import { Alert, Btn, KEY, KEY_RING, keyOk, Pad, screenSize, TopBar, usePortrait } from "../ui";
+import {
+  Alert,
+  Btn,
+  KEY,
+  KEY_RING,
+  keyOk,
+  Pad,
+  screenSize,
+  TopBar,
+  usePortrait,
+  useBattery as useTabletBattery,
+} from "../ui";
 import {
   allowInstall,
   checkUpdate,
@@ -87,24 +98,8 @@ const dur = (ms: number) => {
   return h ? `${h} jam${m % 60 ? ` ${m % 60} menit` : ""}` : `${m} menit`;
 };
 
-/** Persen baterai tablet (Battery Status API di WebView Android); tidak tersedia = null. */
-function useBattery() {
-  const [pct, setPct] = useState<number | null>(null);
-  useEffect(() => {
-    const nav = navigator as Navigator & {
-      getBattery?: () => Promise<{
-        level: number;
-        addEventListener(e: string, f: () => void): void;
-      }>;
-    };
-    void nav.getBattery?.().then((bat) => {
-      const on = () => setPct(Math.round(bat.level * 100));
-      on();
-      bat.addEventListener("levelchange", on);
-    });
-  }, []);
-  return pct;
-}
+/** Persen baterai tablet; tidak tersedia = null. */
+const useBattery = () => useTabletBattery()?.pct ?? null;
 
 function Toggle({
   on,
@@ -295,6 +290,8 @@ export function Crew({
   settings: {
     resultSec: number;
     retakeMax: number;
+    mode: "mingle" | "event";
+    maxPrints: number;
     print: boolean;
     autoPrint: boolean;
     mirrorSec: number;
@@ -457,6 +454,22 @@ export function Crew({
               sub={deskSub}
               action={<Act onClick={onDesk}>{desk.target ? t.desk.change : t.desk.connect}</Act>}
             />
+            {desk.target && (
+              <Item
+                icon={<Download size={22} />}
+                warn={desk.backup?.ok === false}
+                title={b.backup.title}
+                sub={
+                  !desk.backup
+                    ? b.backup.wait
+                    : !desk.backup.ok
+                      ? b.backup.old
+                      : desk.backup.left > 0
+                        ? b.backup.left(desk.backup.left)
+                        : b.backup.done
+                }
+              />
+            )}
           </Group>
           {failed.length > 0 && (
             <Group title={b.groups.failed}>
@@ -572,6 +585,23 @@ export function Crew({
               </Group>
             </div>
             <div className="grid content-start gap-4">
+              <Group title={b.groups.mode}>
+                <Item
+                  icon={<Tablet size={22} />}
+                  title={b.set.eventMode}
+                  sub={settings.mode === "event" ? b.set.eventModeOn : b.set.eventModeOff}
+                  action={
+                    <span className="flex items-center gap-3">
+                      {dot("mode")}
+                      <Toggle
+                        on={settings.mode === "event"}
+                        label={b.set.eventMode}
+                        onChange={(v) => set({ ...overrides, mode: v ? "event" : "mingle" })}
+                      />
+                    </span>
+                  }
+                />
+              </Group>
               <Group title={b.groups.result}>
                 <Item
                   icon={<Clock size={22} />}
@@ -630,7 +660,29 @@ export function Crew({
                     </span>
                   }
                 />
-                {settings.print && (
+                {settings.print && settings.mode === "event" && (
+                  <Item
+                    icon={<Printer size={22} />}
+                    title={b.set.maxPrints}
+                    sub={b.set.maxPrintsSub}
+                    action={
+                      <span className="flex items-center">
+                        {dot("maxPrints")}
+                        <span className="ml-3">
+                          <Stepper
+                            value={settings.maxPrints}
+                            label={`${settings.maxPrints} lembar`}
+                            min={1}
+                            max={10}
+                            step={1}
+                            onChange={(v) => set({ ...overrides, maxPrints: v })}
+                          />
+                        </span>
+                      </span>
+                    }
+                  />
+                )}
+                {settings.print && settings.mode !== "event" && (
                   <Item
                     icon={<Printer size={22} />}
                     title={b.set.autoPrint}
