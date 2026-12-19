@@ -919,6 +919,34 @@ export const copy = {
       promote: (v: string) => `Rilis v${v} ke semua booth`,
       promoteSure: (v: string) => `Yakin? Semua booth bisa update ke v${v}`,
       promoted: (v: string) => `v${v} sekarang untuk semua booth`,
+      /** Laporan jarak jauh (#410): perangkat menyimpan log sendiri, dikirim saat diminta atau ada error serius. */
+      report: {
+        ask: "Minta laporan",
+        waiting: "Menunggu perangkat…",
+        waitingHint: "Masuk dalam 1 menit kalau perangkat online",
+        waitingOffline: "Perangkat offline · laporan masuk begitu tersambung internet",
+        last: (when: string) => `Laporan terakhir ${when}`,
+        never: "Belum ada laporan",
+        errors: (n: number) => `${n} error terkirim sendiri · 24 jam`,
+        view: "Lihat log",
+        failed: "Gagal meminta laporan, coba lagi",
+      },
+      log: {
+        back: "Booth",
+        title: (name: string) => `Log ${name}`,
+        sub: "Laporan dan error dari perangkat, disimpan 7 hari. Jam dalam WIB.",
+        now: "Masalah sekarang",
+        kind: { report: "Laporan diminta", error: "Error terkirim sendiri" } as Record<
+          string,
+          string
+        >,
+        lines: (n: number) => `${n} baris`,
+        emptyLines: "Log perangkat kosong",
+        empty:
+          "Belum ada log. Tekan Minta laporan: perangkat mengirim status dan log terakhir di kabar berikutnya.",
+        copy: "Salin",
+        copied: "Tersalin",
+      },
       forgotPinTitle: (n: string) => `Kode darurat PIN · ${n}`,
       forgotPinBody: (n: string) => [
         "Di booth: tahan logo 2 detik (atau Ctrl+Shift+M), lalu ketik kode ini di layar PIN.",

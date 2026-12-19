@@ -12,6 +12,7 @@ import {
   type PairResult,
   pairStatus,
   promoteRelease,
+  requestReport,
   revokeDevice,
   setPilot,
 } from "./actions";
@@ -583,4 +584,59 @@ export function AutoRefresh({ seconds }: { seconds: number }) {
     return () => clearInterval(t);
   }, [router, seconds]);
   return null;
+}
+
+/**
+ * Minta laporan (#410): menandai perangkat; jawabannya datang di heartbeat berikutnya. `waiting` dari server
+ * (report_requested_at), jadi tetap "Menunggu" setelah halaman dimuat ulang sampai laporan masuk.
+ */
+export function ReportButton({ id, waiting }: { id: string; waiting: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button"
+        disabled={busy || waiting}
+        className={`${btn} h-9 bg-white px-3.5 text-[13px]`}
+        onClick={async () => {
+          setBusy(true);
+          setErr(await requestReport(id));
+          setBusy(false);
+          router.refresh();
+        }}
+      >
+        {waiting ? t.report.waiting : t.report.ask}
+      </button>
+      {err && (
+        <span role="alert" className="text-xs font-bold text-coral-strong">
+          {err}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Salin isi satu kiriman log (untuk diteruskan ke tim / AI). */
+export function CopyLog({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`${btn} h-8 bg-white px-3 text-xs`}
+      onClick={async () => {
+        await navigator.clipboard.writeText(text);
+        setDone(true);
+        setTimeout(() => setDone(false), 1500);
+      }}
+    >
+      {done ? (
+        <Check aria-hidden className="size-3.5" />
+      ) : (
+        <Copy aria-hidden className="size-3.5" />
+      )}
+      {done ? t.log.copied : t.log.copy}
+    </button>
+  );
 }

@@ -34,7 +34,18 @@ export const BoothStatus = z.object({
   activeEventName: tolerant(z.string().max(120)),
   camera: tolerant(
     z.object({
-      kind: z.enum(["webcam", "simulated", "hotfolder", "canon", "sony", "lumix", "nikon"]),
+      // fuji & tablet: tablet Tetra Mingle (DSLR Fujifilm lewat PTP, atau kamera tablet sendiri).
+      kind: z.enum([
+        "webcam",
+        "simulated",
+        "hotfolder",
+        "canon",
+        "sony",
+        "lumix",
+        "nikon",
+        "fuji",
+        "tablet",
+      ]),
       /** null = tidak dipantau main (webcam dikelola renderer). */
       connected: z.boolean().nullable(),
       model: z.string().max(80).nullable(),
@@ -59,15 +70,92 @@ export const BoothStatus = z.object({
   ),
   lastError: tolerant(z.string().max(300).nullable()),
   diskFreeGb: tolerant(z.number().nonnegative()),
+  /** Tablet Mingle: baterai tablet. */
+  battery: tolerant(z.object({ pct: z.number().int().min(0).max(100), charging: z.boolean() })),
+  /**
+   * Tablet Mingle: meja cetak (laptop printer lewat WiFi). `reason` = sebab terakhir tidak tersambung, apa adanya
+   * (mis. jawaban laptop tidak terbaca), supaya error tidak lagi ditelan jadi "tidak menjawab" (#410).
+   */
+  desk: tolerant(
+    z.object({
+      name: z.string().max(80).nullable(),
+      url: z.string().max(120).nullable(),
+      state: z.enum(["ok", "badkey", "unreachable", "none"]),
+      pending: count,
+      reason: z.string().max(300).nullable(),
+    }),
+  ),
 });
 export type BoothStatus = z.infer<typeof BoothStatus>;
+
+/** Batas satu kiriman log perangkat (#410): cukup untuk menelusuri ±1 jam terakhir, tetap ringan. */
+export const LOG_MAX_LINES = 400;
+export const LOG_MAX_CHARS = 400;
+/** Error yang dikirim sendiri tanpa diminta, per heartbeat (sisanya digabung "×n" di perangkat). */
+export const LOG_MAX_ERRORS = 20;
+
+/** Rahasia yang mungkin tercetak di log (token device, kunci URL bertanda tangan) disamarkan sebelum disimpan. */
+export const redactLog = (s: string) =>
+  s
+    .replace(/Bearer\s+\S+/gi, "Bearer ***")
+    .replace(/\b(token|key|secret|password|signature|x-amz-[a-z-]+)=[^&\s"']+/gi, "$1=***");
+
+/**
+ * Log perangkat menumpang heartbeat (#410): `report` = jawaban atas "Minta laporan" admin (log terakhir lengkap),
+ * `error` = error serius yang dikirim sendiri. Baris kepanjangan dipotong, bukan ditolak (Postel).
+ */
+export const DeviceLog = z.object({
+  kind: z.enum(["report", "error"]),
+  lines: z
+    .array(z.string().transform((s) => redactLog(s).slice(0, LOG_MAX_CHARS)))
+    .max(LOG_MAX_LINES)
+    .transform((a) => a.filter(Boolean)),
+});
+export type DeviceLog = z.infer<typeof DeviceLog>;
+
+/**
+ * Error serius yang menunggu dikirim (#410), dipakai laptop booth & tablet Mingle. Pesan yang sama digabung ("×n"),
+ * jumlah pesan berbeda dibatasi supaya error beruntun tidak membanjiri server. `peek()` mengambil yang tertua;
+ * `ack()` baru membuangnya setelah server menerima (offline = tetap menunggu).
+ */
+export function createErrorBuffer(max = 100) {
+  const pending = new Map<string, { at: string; n: number }>();
+  let dropped = 0;
+  return {
+    add(msg: string, at = new Date()) {
+      const p = pending.get(msg);
+      if (p) p.n++;
+      else if (pending.size < max) pending.set(msg, { at: at.toISOString(), n: 1 });
+      else dropped++;
+    },
+    peek() {
+      const batch = [...pending].slice(0, LOG_MAX_ERRORS);
+      const lines = batch.map(([m, p]) => `${p.at} ${m}${p.n > 1 ? ` (×${p.n})` : ""}`);
+      const last = batch.length === pending.size;
+      if (last && dropped) lines.push(`${dropped} error lain tidak dicatat (terlalu banyak)`);
+      return {
+        lines,
+        ack() {
+          for (const [m] of batch) pending.delete(m);
+          if (last) dropped = 0;
+        },
+      };
+    },
+  };
+}
 
 export const HeartbeatRequest = z.object({
   appVersion: z.string().max(40),
   screen: z.object({ width: z.number().int(), height: z.number().int() }).optional(),
   status: BoothStatus.catch({}).default({}),
+  /** Log rusak tidak boleh membuat heartbeat ditolak (perangkat tampak offline): dibuang saja. */
+  logs: DeviceLog.optional().catch(undefined),
 });
 export type HeartbeatRequest = z.infer<typeof HeartbeatRequest>;
+
+/** Jawaban heartbeat. `report` = admin meminta laporan: kirim status + log terakhir sekarang. Server lama: tanpa `report`. */
+export const HeartbeatResponse = z.object({ ok: z.boolean(), report: z.boolean().optional() });
+export type HeartbeatResponse = z.infer<typeof HeartbeatResponse>;
 
 /** Kode error API booth (body `{ error }`). */
 export type BoothApiError =

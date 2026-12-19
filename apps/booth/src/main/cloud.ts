@@ -13,6 +13,7 @@ import {
   GalleryLinkResponse,
   GuestPrintClaim,
   type HeartbeatRequest,
+  HeartbeatResponse,
   type LocalStorage,
   PairResponse,
   type PaymentCreateRequest,
@@ -102,11 +103,18 @@ async function statusSnapshot(db: BoothDb, alerts: Alerts): Promise<BoothStatus>
   };
 }
 
+/** Log lokal untuk laporan jarak jauh (#410): error yang menunggu dikirim + ekor log harian. */
+export type CloudLogs = {
+  errors: { peek(): { lines: string[]; ack(): void } };
+  tail: () => string[];
+};
+
 export function createCloud(
   db: BoothDb,
   alerts: Alerts,
   baseUrl: string,
   log: (m: string) => void,
+  logs?: CloudLogs,
 ) {
   // Token ditolak server (401, booth dicabut/dihapus di admin): ditampilkan di mode crew, bukan "Online" (W-Win 7 Okt).
   let revoked = false;
@@ -122,14 +130,24 @@ export function createCloud(
     return v ? safeStorage.decryptString(Buffer.from(v, "base64")) : null;
   };
 
-  const heartbeat = async () => {
+  /**
+   * Heartbeat 60 dtk. Error serius yang menunggu ikut terkirim (dibuang setelah server menerima); jawaban
+   * `report: true` (admin menekan Minta laporan, #410) → kirim sekali lagi berisi ekor log harian.
+   */
+  const heartbeat = async (report = false) => {
     const t = token();
     if (!t) return;
     const { width, height } = screen.getPrimaryDisplay().size;
+    const errs = report ? null : (logs?.errors.peek() ?? null);
     const body: HeartbeatRequest = {
       appVersion: app.getVersion(),
       screen: { width, height },
       status: await statusSnapshot(db, alerts),
+      ...(report && logs
+        ? { logs: { kind: "report", lines: logs.tail() } }
+        : errs?.lines.length
+          ? { logs: { kind: "error", lines: errs.lines } }
+          : {}),
     };
     try {
       const res = await fetch(`${baseUrl}/api/booth/heartbeat`, {
@@ -143,6 +161,13 @@ export function createCloud(
       if (revoked) log("[cloud] token ditolak server (dicabut?), pasangkan ulang dari mode crew");
       else if (rejected) log("[cloud] heartbeat 401, dicoba lagi sebelum dianggap dicabut");
       else if (!res.ok) log(`[cloud] heartbeat gagal ${res.status}`);
+      if (!res.ok) return;
+      errs?.ack();
+      const r = HeartbeatResponse.safeParse(await res.json().catch(() => null));
+      if (!report && logs && r.success && r.data.report) {
+        log("[cloud] admin meminta laporan, log terakhir dikirim");
+        await heartbeat(true);
+      }
     } catch {
       // offline: diam, coba lagi di putaran berikutnya
     }

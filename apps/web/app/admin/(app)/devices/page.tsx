@@ -1,7 +1,10 @@
 import { BoothStatus, DeviceKind, newerVersion } from "@tetra/shared";
-import { Laptop, Tablet, TriangleAlert } from "lucide-react";
+import { Laptop, ScrollText, Tablet, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import {
+  BATTERY_LOW,
   CAMERA_KIND,
+  DESK_TEXT,
   DISK_LOW_GB,
   PAPER_LOW,
   type Pill,
@@ -11,10 +14,17 @@ import {
 } from "@/lib/booth-health";
 import { copy } from "@/lib/copy";
 import { ago, isOnline } from "@/lib/format";
-import { boothReleases } from "@/lib/r2";
+import { boothReleases, mingleRelease } from "@/lib/r2";
 import { requireMember } from "@/lib/supabase/server";
 import { unitLabels } from "@/lib/tetra-ops";
-import { AddDevice, AutoRefresh, DeviceActions, PilotToggle, PromoteRelease } from "./PairPanel";
+import {
+  AddDevice,
+  AutoRefresh,
+  DeviceActions,
+  PilotToggle,
+  PromoteRelease,
+  ReportButton,
+} from "./PairPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -26,21 +36,41 @@ export default async function DevicesPage() {
   const { db, orgId, role } = await requireMember();
   const canManage = role !== "crew";
   const t = copy.admin.devices;
-  const [{ data: devices }, rel] = await Promise.all([
+  const now = Date.now();
+  const [{ data: devices }, rel, mingleRel, { data: logs }] = await Promise.all([
     db
       .from("devices")
-      .select("id, name, short_code, app_version, last_seen_at, status, token_hash, pilot, kind")
+      .select(
+        "id, name, short_code, app_version, last_seen_at, status, token_hash, pilot, kind, report_requested_at",
+      )
       .eq("organization_id", orgId)
       .is("revoked_at", null),
     boothReleases().catch(() => null),
+    mingleRelease().catch(() => null),
+    // Ringkasan laporan jarak jauh (#410): laporan terakhir & jumlah error kiriman sendiri 24 jam per perangkat.
+    db
+      .from("device_logs")
+      .select("device_id, kind, created_at")
+      .eq("organization_id", orgId)
+      .gte("created_at", new Date(now - 7 * 86_400_000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(500),
   ]);
-  const now = Date.now();
+  const lastReport = new Map<string, string>();
+  const errors24h = new Map<string, number>();
+  for (const l of logs ?? []) {
+    if (l.kind === "report" && !lastReport.has(l.device_id))
+      lastReport.set(l.device_id, l.created_at);
+    if (l.kind === "error" && now - Date.parse(l.created_at) < 86_400_000)
+      errors24h.set(l.device_id, (errors24h.get(l.device_id) ?? 0) + 1);
+  }
   const rows = (devices ?? []).map((d) => {
     const st = BoothStatus.catch({}).parse(d.status);
     const online = isOnline(d.last_seen_at, now);
     const paired = !!d.token_hash;
-    // Versi yang seharusnya didapat booth ini: pilot = rilis terbaru, lainnya = versi semua booth.
-    const target = d.pilot ? rel?.latest : rel?.general;
+    // Versi yang seharusnya didapat booth ini: pilot = rilis terbaru, lainnya = versi semua booth. Tablet Mingle
+    // punya nomor versi sendiri (APK, 0.1.x): dibandingkan dengan rilis APK, bukan installer laptop.
+    const target = d.kind === "mingle" ? mingleRel : d.pilot ? rel?.latest : rel?.general;
     const outdated =
       target && d.app_version && /^\d+\.\d+\.\d+$/.test(d.app_version)
         ? newerVersion(target.version, d.app_version)
@@ -163,6 +193,40 @@ export default async function DevicesPage() {
                   tone: pr.status === "ready" ? "ok" : "bad",
                 };
           const paperLow = !!st.paper && st.paper.remaining <= PAPER_LOW;
+          const desk: Pill = !st.desk
+            ? { text: "—", tone: "off" }
+            : {
+                detail: st.desk.name,
+                text: DESK_TEXT[st.desk.state],
+                tone: st.desk.state === "ok" ? "ok" : st.desk.pending ? "bad" : "off",
+              };
+          const bat = st.battery;
+          const battery: string | Pill = !bat
+            ? "—"
+            : {
+                text: `${bat.pct}%${bat.charging ? " · dicas" : ""}`,
+                tone: !bat.charging && bat.pct < BATTERY_LOW ? "bad" : "ok",
+              };
+          // Tablet Mingle mencetak lewat laptop printer: baris printer/kertas diganti meja cetak & baterai.
+          const kindRows: [string, string | Pill][] =
+            d.kind === "mingle"
+              ? [
+                  ["Meja cetak", desk],
+                  ["Antrean cetak", st.desk ? `${st.desk.pending} lembar` : "—"],
+                  ["Baterai", battery],
+                ]
+              : [
+                  ["Printer", printer],
+                  [
+                    "Kertas",
+                    st.paper
+                      ? `${st.paper.remaining} / ${st.paper.capacity}${paperLow ? " · menipis" : ""}`
+                      : "—",
+                  ],
+                  ["Cetak gagal", st.failedPrints === undefined ? "—" : String(st.failedPrints)],
+                ];
+          const reported = lastReport.get(d.id);
+          const errs = errors24h.get(d.id) ?? 0;
           return (
             <article
               key={d.id}
@@ -214,17 +278,12 @@ export default async function DevicesPage() {
                 {(
                   [
                     ["Kamera", camera],
-                    ["Printer", printer],
-                    [
-                      "Kertas",
-                      st.paper
-                        ? `${st.paper.remaining} / ${st.paper.capacity}${paperLow ? " · menipis" : ""}`
-                        : "—",
-                    ],
-                    ["Cetak gagal", st.failedPrints === undefined ? "—" : String(st.failedPrints)],
+                    ...kindRows,
                     [
                       "Upload tertunda",
-                      st.uploadPending === undefined ? "—" : `${st.uploadPending} file`,
+                      st.uploadPending === undefined
+                        ? "—"
+                        : `${st.uploadPending} ${d.kind === "mingle" ? "sesi" : "file"}`,
                     ],
                     ["Disk kosong", st.diskFreeGb === undefined ? "—" : `${st.diskFreeGb} GB`],
                     ["Terakhir terlihat", ago(d.last_seen_at, now)],
@@ -270,6 +329,37 @@ export default async function DevicesPage() {
                     </li>
                   ))}
                 </ul>
+              )}
+              {paired && (
+                <div
+                  data-testid="device-report"
+                  className="mx-[18px] mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[11px] border-[1.5px] border-dashed border-ink px-3 py-2 text-[13px]"
+                >
+                  <span className="min-w-0">
+                    <Link
+                      href={`/admin/devices/${d.id}/log`}
+                      className="inline-flex items-center gap-1.5 font-extrabold underline-offset-2 hover:underline"
+                    >
+                      <ScrollText aria-hidden className="size-4" strokeWidth={2} />
+                      {t.report.view}
+                    </Link>
+                    <span className="block text-xs text-text-2">
+                      {d.report_requested_at
+                        ? online
+                          ? t.report.waitingHint
+                          : t.report.waitingOffline
+                        : reported
+                          ? t.report.last(ago(reported, now))
+                          : t.report.never}
+                    </span>
+                    {errs > 0 && (
+                      <span className="block text-xs font-bold text-coral-strong">
+                        {t.report.errors(errs)}
+                      </span>
+                    )}
+                  </span>
+                  {canManage && <ReportButton id={d.id} waiting={!!d.report_requested_at} />}
+                </div>
               )}
               {canManage && (
                 <div className="mx-[18px] mb-3 flex items-center justify-between gap-3 rounded-[11px] border-[1.5px] border-dashed border-ink px-3 py-2 text-[13px]">

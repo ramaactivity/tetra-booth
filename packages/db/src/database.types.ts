@@ -182,6 +182,51 @@ export type Database = {
           },
         ]
       }
+      device_logs: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          device_id: string
+          id: number
+          kind: string
+          lines: string[]
+          organization_id: string
+        }
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          device_id: string
+          id?: never
+          kind: string
+          lines: string[]
+          organization_id: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          device_id?: string
+          id?: never
+          kind?: string
+          lines?: string[]
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_logs_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "device_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       devices: {
         Row: {
           app_version: string | null
@@ -194,6 +239,7 @@ export type Database = {
           pairing_code: string | null
           pairing_expires_at: string | null
           pilot: boolean
+          report_requested_at: string | null
           revoked_at: string | null
           screen_height: number | null
           screen_width: number | null
@@ -212,6 +258,7 @@ export type Database = {
           pairing_code?: string | null
           pairing_expires_at?: string | null
           pilot?: boolean
+          report_requested_at?: string | null
           revoked_at?: string | null
           screen_height?: number | null
           screen_width?: number | null
@@ -230,6 +277,7 @@ export type Database = {
           pairing_code?: string | null
           pairing_expires_at?: string | null
           pilot?: boolean
+          report_requested_at?: string | null
           revoked_at?: string | null
           screen_height?: number | null
           screen_width?: number | null
@@ -1271,6 +1319,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      drive_ada_kerjaan: { Args: Record<PropertyKey, never>; Returns: boolean }
       event_cloud_storage: {
         Args: { ev: string; org: string }
         Returns: {

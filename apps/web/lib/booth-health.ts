@@ -21,7 +21,19 @@ export const CAMERA_KIND: Record<string, string> = {
   sony: "Sony",
   lumix: "Lumix",
   nikon: "Nikon",
+  fuji: "Fujifilm",
+  tablet: "Kamera tablet",
 };
+
+/** Meja cetak tablet Mingle (#410): pill & teks masalah. */
+export const DESK_TEXT = {
+  ok: "Tersambung",
+  badkey: "Kode salah",
+  unreachable: "Tidak tersambung",
+  none: "Belum dipasang",
+} as const;
+/** Baterai tablet di bawah ini & tidak dicas = masalah (sama dengan peringatan crew di tablet). */
+export const BATTERY_LOW = 20;
 
 /** Status perangkat: `detail` (model/nama) teks biasa, `text` di pill berwarna + teks. */
 export type Pill = { detail?: string | null | undefined; text: string; tone: "ok" | "bad" | "off" };
@@ -48,6 +60,12 @@ export function problems(
     p.push(`Kertas tinggal ${st.paper.remaining} lembar`);
   if (st.failedPrints) p.push(`${st.failedPrints} cetak gagal`);
   if (st.uploadPending && st.lastError) p.push(`Upload tersendat: ${st.lastError}`);
+  if (st.desk && st.desk.pending > 0 && st.desk.state !== "ok")
+    p.push(
+      `${st.desk.pending} cetakan tertahan · ${DESK_TEXT[st.desk.state].toLowerCase()}${st.desk.reason ? `: ${st.desk.reason}` : ""}`,
+    );
+  if (st.battery && !st.battery.charging && st.battery.pct < BATTERY_LOW)
+    p.push(`Baterai tablet ${st.battery.pct}%`);
   if (st.diskFreeGb !== undefined && st.diskFreeGb < DISK_LOW_GB)
     p.push(`Disk tinggal ${st.diskFreeGb} GB`);
   if (outdated) p.push("Versi aplikasi lama");

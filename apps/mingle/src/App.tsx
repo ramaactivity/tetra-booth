@@ -1,15 +1,17 @@
 import { KeepAwake } from "@capacitor-community/keep-awake";
 import { Stage } from "@tetra/booth-core";
 import { kv } from "@tetra/platform-capacitor";
-import { PairResponse, printPaper } from "@tetra/shared";
+import { type BoothStatus, PairResponse, printPaper } from "@tetra/shared";
 import { Printer } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadMingleEvent, type MingleEvent, renderStrip, uprightPortrait } from "./bundle";
 import { type CameraInfo, type CameraSource, createCameraFor } from "./camera";
 import { copy } from "./copy";
-import { type DeskState, startDesk } from "./desk";
+import { type DeskState, deskReason, startDesk } from "./desk";
 import { gb, LOW_SPACE, startPublish, useSpace } from "./folder";
+import { startHeartbeat } from "./heartbeat";
 import { setPortrait } from "./kiosk";
+import { logLine } from "./log";
 import {
   loadOverrides,
   loadRun,
@@ -224,6 +226,54 @@ export function App() {
       uploader.current = null;
     };
   }, [token]);
+
+  // Kabar ke admin tiap 60 dtk + laporan jarak jauh (#410). Status dibaca dari ref supaya selalu yang terbaru.
+  const lastInfo = useRef<CameraInfo | null>(null);
+  if ("info" in screen) lastInfo.current = screen.info;
+  const status = useRef<() => BoothStatus>(() => ({}));
+  status.current = (): BoothStatus => {
+    const e = lastEvent.current;
+    // Kamera dari layar yang terbuka (tanpa menyalakan pencarian kamera): layar foto = siap, layar sambung = belum.
+    const info = lastInfo.current;
+    const ready = "info" in screen && !camErr;
+    const camera =
+      info && (ready || screen.name === "camera" || camErr)
+        ? { kind: info.brand, connected: ready, model: info.model.slice(0, 80) }
+        : undefined;
+    return {
+      ...(e ? { activeEvent: e.id, activeEventName: e.name.slice(0, 120) } : {}),
+      ...(camera ? { camera } : {}),
+      uploadPending: upload.pending,
+      lastError: upload.error?.slice(0, 300) ?? null,
+      ...(space ? { diskFreeGb: Math.round(space.free / 1e8) / 10 } : {}),
+      ...(battery ? { battery } : {}),
+      desk: {
+        name: desk.target?.name.slice(0, 80) ?? null,
+        url: desk.target?.url.slice(0, 120) ?? null,
+        state: !desk.target
+          ? "none"
+          : desk.check === "badkey"
+            ? "badkey"
+            : desk.check
+              ? "ok"
+              : "unreachable",
+        pending: desk.pending,
+        reason:
+          desk.check && desk.check !== "badkey" ? null : (deskReason()?.slice(0, 300) ?? null),
+      },
+    };
+  };
+  useEffect(() => {
+    if (!token) return;
+    return startHeartbeat(token, () => status.current());
+  }, [token]);
+  // Kamera putus/sambung dan pindah layar tercatat di log tablet (bahan "Minta laporan").
+  useEffect(() => {
+    logLine("INFO", `[layar] ${screen.name}`);
+  }, [screen.name]);
+  useEffect(() => {
+    if (camErr) logLine("WARN", "[kamera] tidak menjawab");
+  }, [camErr]);
 
   // Antrean meja cetak (MG5) juga jalan sejak tablet terpasang, terpisah dari unggah: cetak tidak menunggu internet.
   useEffect(() => {

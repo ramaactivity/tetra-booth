@@ -149,3 +149,23 @@ export async function promoteRelease(): Promise<string | null> {
   revalidatePath("/admin/devices");
   return null;
 }
+
+/**
+ * Minta laporan dari jauh (#410): perangkat menjawab di heartbeat berikutnya (≤ 60 dtk) dengan status + log terakhir.
+ * Tidak ada panggilan ke perangkat: server hanya menandai, perangkat yang bertanya. Owner/admin, sama dengan tombol
+ * device lain (RLS devices: crew tidak boleh menulis).
+ */
+export async function requestReport(deviceId: string): Promise<string | null> {
+  const { db, orgId } = await requireMember(["owner", "admin"]);
+  if (!DeviceId.safeParse(deviceId).success) return "Perangkat tidak ditemukan";
+  const { data, error } = await db
+    .from("devices")
+    .update({ report_requested_at: new Date().toISOString() })
+    .eq("id", deviceId)
+    .eq("organization_id", orgId)
+    .select("id");
+  if (error || !data?.length) return "Gagal meminta laporan, coba lagi";
+  revalidatePath("/admin/devices");
+  revalidatePath(`/admin/devices/${deviceId}/log`);
+  return null;
+}

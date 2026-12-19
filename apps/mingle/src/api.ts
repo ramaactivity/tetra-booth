@@ -3,6 +3,8 @@ import {
   AssetsResponse,
   BoothEventsResponse,
   BundleManifest,
+  type HeartbeatRequest,
+  HeartbeatResponse,
   MingleUpdateResponse,
   PairResponse,
   type SessionUpsert,
@@ -58,6 +60,9 @@ export const api = {
     BoothEventsResponse.parse(await call("/api/booth/events", auth(token))),
   bundle: async (token: string, id: string) =>
     BundleManifest.parse(await call(`/api/booth/events/${id}/bundle`, auth(token))),
+  /** Kabar 60 dtk + log (#410). */
+  heartbeat: async (token: string, body: HeartbeatRequest) =>
+    HeartbeatResponse.parse(await call("/api/booth/heartbeat", post(token, body))),
   upsertSession: (token: string, s: SessionUpsert) => call("/api/booth/sessions", post(token, s)),
   sign: async (token: string, sessionId: string, assets: { kind: string; idx: number }[]) =>
     SignResponse.parse(await call("/api/booth/uploads/sign", post(token, { sessionId, assets }))),

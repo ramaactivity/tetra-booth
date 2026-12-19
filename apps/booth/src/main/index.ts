@@ -37,7 +37,7 @@ import { createFrameWatch } from "./frame-watch";
 import { createGpuWatch } from "./gpu-watch";
 import { registerIpc, revealFolder } from "./ipc";
 import { APP_ID, allowQuit, applyKiosk } from "./kiosk";
-import { setupLogging } from "./log";
+import { recentErrors, setupLogging, tailLog } from "./log";
 import { startMetrics } from "./metrics";
 import { checkHub, findHubs, setupPrintShare } from "./print-share";
 import { findStages, pingStage, startStageLan } from "./stage-lan";
@@ -67,7 +67,8 @@ app.setPath("userData", userDir);
 // Bumper (#105) diputar dengan suaranya saat booth dibuka, sebelum ada sentuhan tamu.
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
-const logToFile = setupLogging(join(app.getPath("userData"), "logs"));
+const LOG_DIR = join(app.getPath("userData"), "logs");
+const logToFile = setupLogging(LOG_DIR);
 for (const w of flagWarnings) console.warn(w);
 const db = openDb(join(app.getPath("userData"), "db.sqlite"));
 console.info(
@@ -157,7 +158,10 @@ const createWindow = () => {
 };
 
 // Cloud (Fase 2): server = app web yang sama dengan halaman tamu.
-const cloud = createCloud(db, alerts, config.guestUrl, (m) => console.info(m));
+const cloud = createCloud(db, alerts, config.guestUrl, (m) => console.info(m), {
+  errors: recentErrors,
+  tail: () => tailLog(LOG_DIR),
+});
 // Pairing baru di laptop Canon yang belum punya DLL (booth dicabut lalu dipasangkan ulang, laporan 7 Okt):
 // unduh DLL lalu buka ulang booth supaya Camera Service memuatnya, tanpa crew menutup aplikasi manual.
 // DLL kamera dari cloud (#112): Canon EDSDK, Lumix (#214), atau Nikon klasik + Z v2 (#216); bukan untuk `fake`.

@@ -297,6 +297,7 @@ test("cloud: pairing, heartbeat, sync bundle event, sesi terunggah", async () =>
   const TOKEN = "t".repeat(54);
   const beats: string[] = [];
   const beatBodies: HeartbeatRequest[] = [];
+  let askedReport = false;
   const sessions: { id: string; eventId: string; assetCount: number; isTest?: boolean }[] = [];
   const puts: string[] = [];
   const recorded: string[] = [];
@@ -458,7 +459,10 @@ test("cloud: pairing, heartbeat, sync bundle event, sesi terunggah", async () =>
         beats.push(req.headers.authorization ?? "");
         if (req.url === "/api/booth/heartbeat")
           beatBodies.push(HeartbeatRequest.parse(JSON.parse(body)));
-        res.end(JSON.stringify({ ok: true }));
+        // Laporan jarak jauh (#410): heartbeat pertama dijawab "admin minta laporan" → booth langsung kirim log.
+        const report = req.url === "/api/booth/heartbeat" && !askedReport;
+        if (report) askedReport = true;
+        res.end(JSON.stringify(report ? { ok: true, report: true } : { ok: true }));
       }
     });
   });
@@ -516,6 +520,13 @@ test("cloud: pairing, heartbeat, sync bundle event, sesi terunggah", async () =>
   await w.getByRole("button", { name: "Kembali ke Backstage" }).click();
   await w.getByTestId("crew-nav-home").click();
   await expect.poll(() => beats).toContain(`Bearer ${TOKEN}`);
+  // Diminta laporan → heartbeat berikutnya membawa ekor log harian booth (#410).
+  await expect
+    .poll(() => beatBodies.find((b) => b.logs?.kind === "report")?.logs?.lines.length ?? 0)
+    .toBeGreaterThan(0);
+  expect(beatBodies.find((b) => b.logs?.kind === "report")?.logs?.lines.join("\n")).toContain(
+    "admin meminta laporan",
+  );
   // Snapshot status untuk pantauan admin (kontrak BoothStatus, field hasil zod tidak dibuang).
   const st = beatBodies[0]?.status;
   expect(st?.camera?.kind).toBeTruthy();

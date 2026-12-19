@@ -9,6 +9,7 @@ import {
   HubStatus,
 } from "@tetra/shared";
 import { z } from "zod";
+import { logLine } from "./log";
 import {
   held,
   jobCopies,
@@ -169,14 +170,47 @@ const headers = (key: string, from: string) => ({
   "x-tetra-from": encodeURIComponent(from),
 });
 
+/**
+ * Sebab terakhir meja cetak tidak tersambung, apa adanya (#410). Dulu semua kegagalan ditelan jadi "tidak menjawab":
+ * di acara Sentul 19 Des laptop sebenarnya menjawab, tapi jawabannya ditolak skema (printer.message null), dan
+ * itu baru ketahuan setelah 40 menit foto layar bolak-balik. Sekarang dicatat di log dan ikut kabar ke admin.
+ */
+let reason: string | null = null;
+export const deskReason = () => reason;
+function note(url: string, r: string | null) {
+  if (r === reason) return;
+  reason = r;
+  logLine(r ? "WARN" : "INFO", `[meja cetak] ${url}: ${r ?? "tersambung"}`);
+}
+const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 export async function checkDesk(url: string, key: string, from: string): Promise<DeskCheck> {
+  let r: Response;
   try {
-    const r = await call(`${url}/status`, { headers: headers(key, from) });
-    if (r.status === 403) return "badkey";
-    return r.ok ? HubStatus.parse(await r.json()) : null;
-  } catch {
+    r = await call(`${url}/status`, { headers: headers(key, from) });
+  } catch (e) {
+    note(url, `tidak terjangkau (${why(e)})`);
     return null;
   }
+  if (r.status === 403) {
+    note(url, "kode printer salah");
+    return "badkey";
+  }
+  if (!r.ok) {
+    note(url, `laptop menjawab ${r.status}`);
+    return null;
+  }
+  const st = HubStatus.safeParse(await r.json().catch(() => undefined));
+  if (!st.success) {
+    const i = st.error.issues[0];
+    note(
+      url,
+      `jawaban laptop tidak terbaca (${i ? `${i.path.join(".")}: ${i.message}` : "bukan JSON"})`,
+    );
+    return null;
+  }
+  note(url, null);
+  return st.data;
 }
 
 export const loadDesk = async () => {
@@ -208,10 +242,12 @@ async function send(
       // File, bukan Uint8Array: CapacitorHttp merusak body Uint8Array (DECISIONS #335).
       body: new File([data], "strip.jpg", { type: "image/jpeg" }),
     });
-  } catch {
+  } catch (e) {
+    note(d.url, `kirim cetakan gagal (${why(e)})`);
     return false;
   }
   if (r.status === 403) return "badkey";
+  if (!r.ok) note(d.url, `laptop menolak cetakan ${r.status}`);
   return r.ok;
 }
 
@@ -326,6 +362,8 @@ export function startDesk(
   let stopped = false;
   /** Cetak baru ditekan saat putaran berjalan: salinan berhenti di file berikutnya, putaran baru langsung mulai. */
   let kicked = false;
+  /** Ada cetakan tertahan di putaran sebelumnya: alarm log hanya saat berubah. */
+  let wasStuck = false;
 
   const run = async () => {
     if (running || stopped) return;
@@ -342,7 +380,15 @@ export function startDesk(
           if (await kget(sentKey(job))) sent.push(job);
           else todo.push({ m, job });
       let target = await loadDesk();
-      if (!target) return onState({ target, check: null, pending: todo.length, backup: null });
+      if (!target) {
+        if (todo.length && !wasStuck)
+          logLine(
+            "ERROR",
+            `[meja cetak] ${todo.length} cetakan tertahan: meja cetak belum dipasang`,
+          );
+        wasStuck = todo.length > 0;
+        return onState({ target, check: null, pending: todo.length, backup: null });
+      }
       let check = await checkDesk(target.url, target.key, from());
       if (check === null) {
         // IP laptop printer bisa berubah (router restart): cari lagi lewat id.
@@ -394,6 +440,15 @@ export function startDesk(
           onState({ target, check, pending: left, backup: { ...backup } });
         }
       }
+      // Cetakan tertahan = error serius: tercatat sekali per kejadian, ikut kabar ke admin tanpa diminta (#410).
+      const stuck = left > 0 && (!check || check === "badkey");
+      if (stuck && !wasStuck)
+        logLine(
+          "ERROR",
+          `[meja cetak] ${left} cetakan tertahan · ${target.name} (${target.url}): ${reason ?? "?"}`,
+        );
+      else if (!stuck && wasStuck) logLine("INFO", "[meja cetak] cetakan jalan lagi");
+      wasStuck = stuck;
       onState({ target, check, pending: left, backup });
     } finally {
       running = false;
