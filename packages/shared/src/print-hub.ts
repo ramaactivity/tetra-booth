@@ -13,7 +13,8 @@ export const HUB_HELLO = "tetra-print?";
 export const HubStatus = z.object({
   id: z.string(),
   name: z.string(),
-  printer: z.object({ status: z.string(), message: z.string().optional() }),
+  // nullish: Camera Service mengirim message null saat printer sehat; optional() menolaknya → tablet/booth mengira laptop "tidak menjawab" (acara Sentul 19 Des).
+  printer: z.object({ status: z.string(), message: z.string().nullish() }),
   paper: z.object({ remaining: z.number(), capacity: z.number() }),
   tone: z.unknown(),
 });

@@ -13,7 +13,7 @@ export type HubLink = "ok" | "unreachable" | "badkey";
  * Disiarkan ke renderer setiap berubah.
  */
 export function createAlerts(db: BoothDb) {
-  let printer: { status: string; message?: string | undefined } = { status: "unknown" };
+  let printer: { status: string; message?: string | null | undefined } = { status: "unknown" };
   let lastFailure: string | null = null;
   let current: PrinterAlert = null;
   /** Printer bersama (#261): booth ini mencetak lewat laptop printer; status & kertas dari sana. */
@@ -65,7 +65,7 @@ export function createAlerts(db: BoothDb) {
       publish();
     },
     /** Hasil cek laptop printer tiap 5 dtk; `printer` = status printer di sana (hanya kalau terhubung). */
-    onHubStatus(link: HubLink, p?: { status: string; message?: string | undefined }) {
+    onHubStatus(link: HubLink, p?: { status: string; message?: string | null | undefined }) {
       hubLink = link;
       printer = p ?? { status: "unknown" };
       publish();
