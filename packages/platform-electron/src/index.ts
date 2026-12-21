@@ -194,6 +194,7 @@ export const createElectronPlatform = (bridge: TetraBridge, cfg: BoothConfig): B
       onPrinterAlert: (cb) => bridge.onPrinterAlert(cb),
       onPrintUpdated: (cb) => bridge.onPrintUpdated(cb),
       printShare: () => bridge.crewPrintShare(),
+      allowFirewall: () => bridge.crewAllowFirewall(),
       findHubs: () => bridge.crewFindHubs(),
       checkHub: (url, key) => bridge.crewCheckHub(url, key),
     },

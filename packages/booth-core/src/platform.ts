@@ -199,6 +199,7 @@ export type PrintQueueJob = {
   error: string | null;
   created_at: string;
 };
+export type FirewallState = "ok" | "blocked";
 /** Keadaan printer bersama di laptop ini (halaman Printer mode crew). */
 export type PrintShareInfo =
   | { mode: "local" }
@@ -211,6 +212,8 @@ export type PrintShareInfo =
       jobs: PrintQueueJob[];
       /** Folder salinan foto tablet Mingle di laptop ini (Gambar › Tetra Mingle). */
       backup?: string;
+      /** Firewall Windows (#412): "blocked" = tertutup untuk WiFi Public (venue, hotspot HP). Kosong = bukan Windows/belum dicek. */
+      firewall?: FirewallState;
     }
   | {
       mode: "remote";
@@ -382,6 +385,8 @@ export interface BoothCrew {
   printShare(): Promise<PrintShareInfo>;
   findHubs(): Promise<FoundHub[]>;
   checkHub(url: string, key: string): Promise<HubCheck>;
+  /** Buka firewall Windows untuk perangkat di WiFi yang sama (izin admin lewat UAC). Balas keadaan sesudahnya. */
+  allowFirewall(): Promise<FirewallState | null>;
 }
 
 /** Satu sesi selesai: `path` = potongan kecil (layar awal), `full` = potongan paling tajam (galeri). */

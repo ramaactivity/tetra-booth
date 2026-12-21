@@ -54,6 +54,7 @@ const bridge: TetraBridge = {
   crewPrintShare: () => ipcRenderer.invoke("crewPrintShare"),
   crewFindHubs: () => ipcRenderer.invoke("crewFindHubs"),
   crewCheckHub: (url, key) => ipcRenderer.invoke("crewCheckHub", url, key),
+  crewAllowFirewall: () => ipcRenderer.invoke("crewAllowFirewall"),
   printShareTone: (t) => ipcRenderer.invoke("printShareTone", t),
   crewCameraProps: () => ipcRenderer.invoke("crewCameraProps"),
   crewSetCameraProp: (n, v) => ipcRenderer.invoke("crewSetCameraProp", n, v),

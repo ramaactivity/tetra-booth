@@ -96,6 +96,7 @@ export type TetraBridge = {
   crewPrintShare: BoothCrew["printShare"];
   crewFindHubs: BoothCrew["findHubs"];
   crewCheckHub: BoothCrew["checkHub"];
+  crewAllowFirewall: BoothCrew["allowFirewall"];
   printShareTone: NonNullable<BoothPlatform["printShareTone"]>;
   crewCameraProps: BoothCrew["cameraProps"];
   crewSetCameraProp: BoothCrew["setCameraProp"];

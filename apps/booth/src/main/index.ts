@@ -33,10 +33,11 @@ import {
 } from "./config";
 import { openDb } from "./db";
 import { ensureEdsdk, releaseCameraForEdsdk } from "./edsdk";
+import { allowFirewall, type FirewallState, firewallState } from "./firewall";
 import { createFrameWatch } from "./frame-watch";
 import { createGpuWatch } from "./gpu-watch";
 import { registerIpc, revealFolder } from "./ipc";
-import { APP_ID, allowQuit, applyKiosk } from "./kiosk";
+import { APP_ID, allowQuit, applyKiosk, setKioskOn } from "./kiosk";
 import { recentErrors, setupLogging, tailLog } from "./log";
 import { startMetrics } from "./metrics";
 import { checkHub, findHubs, setupPrintShare } from "./print-share";
@@ -208,9 +209,39 @@ const share = setupPrintShare({
   sendPrint,
   log: (m) => console.info(m),
 });
+// Firewall Windows (#412): dicek sekali saat laptop jadi pusat printer, hasilnya ikut halaman Printer Backstage.
+let firewall: FirewallState | null = null;
+const checkFirewall = () =>
+  firewallState().then(
+    (s) => {
+      firewall = s;
+      if (s === "blocked")
+        console.warn(
+          "[firewall] Tetra Booth tertutup untuk WiFi Public: tablet/booth lain tidak bisa mencetak",
+        );
+    },
+    (e: unknown) =>
+      console.error(`[firewall] tidak bisa dicek: ${e instanceof Error ? e.message : e}`),
+  );
+if (printShare === "hub") void checkFirewall();
 ipcMain.handle("crewPrintShare", () => {
   crewOnly();
-  return share.info();
+  const i = share.info();
+  return i.mode === "hub" && firewall ? { ...i, firewall } : i;
+});
+ipcMain.handle("crewAllowFirewall", async (e) => {
+  crewOnly();
+  // Jendela UAC bisa tertutup jendela kiosk kalau desktop aman dimatikan: kiosk dilepas selama izin diminta.
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const kiosk = win?.isKiosk() ?? false;
+  if (win && kiosk) setKioskOn(win, false);
+  try {
+    firewall = await allowFirewall();
+    console.info(`[firewall] sesudah izin admin: ${firewall ?? "bukan Windows"}`);
+    return firewall;
+  } finally {
+    if (win && kiosk && !win.isDestroyed()) setKioskOn(win, true);
+  }
 });
 // Backstage → Printer bersama: buka folder salinan tablet Mingle (Rama 16 Des: crew tidak tahu letaknya).
 ipcMain.handle("crewOpenBackupFolder", async (e) => {

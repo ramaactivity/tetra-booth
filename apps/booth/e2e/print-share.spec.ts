@@ -20,7 +20,7 @@ const appDir = join(__dirname, "..");
 const electronPath = createRequire(__filename)("electron") as unknown as string;
 const env: NodeJS.ProcessEnv = { ...process.env, TETRA_NO_SHELL_OPEN: "1" };
 delete env.ELECTRON_RUN_AS_NODE;
-const launch = (data: string) =>
+const launch = (data: string, extra: Record<string, string> = {}) =>
   electron.launch({
     executablePath: electronPath,
     args: [
@@ -31,7 +31,7 @@ const launch = (data: string) =>
       "--use-mock-keychain",
       "--size=1920x1080",
     ],
-    env: env as Record<string, string>,
+    env: { ...env, ...extra } as Record<string, string>,
   });
 const typePin = async (w: Page, pin: string) => {
   for (const d of pin) await w.getByRole("button", { name: d, exact: true }).click();
@@ -61,12 +61,18 @@ test("booth mencetak lewat laptop printer di WiFi yang sama, antre saat putus", 
   mkdirSync(hubData, { recursive: true });
   writeFileSync(join(hubData, "device.json"), JSON.stringify({ printShare: "hub" }));
 
-  let hub = await launch(hubData);
+  // Firewall Windows menutup WiFi Public (#412): laptop printer menampilkan peringatan + Izinkan.
+  let hub = await launch(hubData, { TETRA_FAKE_FIREWALL: "blocked" });
   let booth: ElectronApplication | null = null;
   try {
     const hw = await crewPrinter(hub, true);
     const key = (await hw.getByTestId("share-key").textContent())?.trim() ?? "";
     expect(key).toMatch(/^\d{4}$/);
+    await expect(hw.getByTestId("share-firewall")).toBeVisible();
+    await hw.screenshot({ path: "test-results/print-share-firewall.png" });
+    await hw.getByTestId("share-firewall").getByRole("button", { name: "Izinkan" }).click();
+    await expect(hw.getByTestId("share-firewall")).toBeHidden();
+    await expect(hw.getByText("Firewall terbuka untuk WiFi venue")).toBeVisible();
     // Laptop printer menunjukkan folder salinan tablet Mingle + tombol Buka (tidak diklik: membuka Explorer sungguhan).
     await expect(hw.getByTestId("share-backup")).toContainText("Tetra Mingle");
     await hw.screenshot({ path: "test-results/print-share-hub.png" });

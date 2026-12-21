@@ -1146,6 +1146,14 @@ export const copy = {
         backupHint: (dir: string) =>
           `${dir} · satu folder per acara, isinya foto asli, desain, dan lembar cetak. Folder muncul setelah tablet mengirim salinan pertama.`,
         openBackup: "Buka folder",
+        /** Firewall Windows (#412): hanya tampil saat tertutup untuk WiFi Public. */
+        firewall: "Firewall Windows menutup WiFi venue",
+        firewallHint:
+          "Tablet dan booth lain tidak bisa mengirim cetakan lewat WiFi venue atau hotspot HP. Ketuk Izinkan, lalu pilih Yes di jendela Windows. Yang diizinkan hanya perangkat di WiFi yang sama.",
+        allowFirewall: "Izinkan",
+        firewallOk: "Firewall terbuka untuk WiFi venue dan hotspot HP.",
+        firewallStill:
+          "Firewall masih tertutup. Ketuk Izinkan lagi dan pilih Yes, atau minta pemilik laptop.",
         ago: (s: number) =>
           s < 15 ? "baru saja" : s < 90 ? `${s} detik lalu` : `${Math.round(s / 60)} menit lalu`,
         stale: "tidak terdengar, cek WiFi booth itu",

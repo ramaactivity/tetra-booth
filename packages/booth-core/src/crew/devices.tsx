@@ -7,6 +7,7 @@ import { usePlatform } from "../PlatformContext";
 import type {
   DeviceInfo,
   DeviceSettings,
+  FirewallState,
   FoundHub,
   PrintQueueJob,
   PrintShareInfo,
@@ -482,6 +483,20 @@ export function PrintSharePanel({
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [finder, setFinder] = useState(false);
+  const [fw, setFw] = useState<FirewallState | null>();
+  const allow = () => {
+    setBusy(true);
+    p.crew
+      .allowFirewall()
+      .then(
+        (s) => {
+          setFw(s);
+          onNote(s === "blocked" ? sh.firewallStill : sh.firewallOk);
+        },
+        (e: unknown) => onNote(crewText(e)),
+      )
+      .finally(() => setBusy(false));
+  };
   const find = useCallback(() => {
     setBusy(true);
     setHubs(null);
@@ -543,6 +558,17 @@ export function PrintSharePanel({
       {mode === "hub" &&
         (saved === "hub" && info?.mode === "hub" ? (
           <div className="flex flex-col gap-4" data-testid="share-hub">
+            {(fw ?? info.firewall) === "blocked" && (
+              <Row
+                testId="share-firewall"
+                label={<Pill tone="coral">{sh.firewall}</Pill>}
+                hint={sh.firewallHint}
+              >
+                <Button className={btn} disabled={busy} onClick={allow}>
+                  {sh.allowFirewall}
+                </Button>
+              </Row>
+            )}
             <div className="flex items-center gap-6 rounded-[20px] border-2 border-hairline bg-cream px-6 py-5">
               <div className="flex flex-col">
                 <span className="text-lg font-bold text-graphite-2">{sh.code}</span>
