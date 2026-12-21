@@ -55,6 +55,7 @@ import {
   parseOverride,
   storeOverride,
 } from "./event-override";
+import { lastFirewall } from "./firewall";
 import { allowQuit, autoStart, minimizeBooth, setAutoStart, setKioskOn } from "./kiosk";
 import { submitPrint } from "./print-share";
 import { orderPrinters, queryPrinterQueues } from "./printers";
@@ -1069,6 +1070,7 @@ export function registerIpc(
       camera,
       lanUrls: stageLanUrls(),
       helperKey: stageHelperKey(),
+      ...(lastFirewall() ? { firewall: lastFirewall() } : {}),
       ...db.stageUploads(list),
     };
   });

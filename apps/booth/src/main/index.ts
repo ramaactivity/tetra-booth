@@ -33,7 +33,7 @@ import {
 } from "./config";
 import { openDb } from "./db";
 import { ensureEdsdk, releaseCameraForEdsdk } from "./edsdk";
-import { allowFirewall, type FirewallState, firewallState } from "./firewall";
+import { allowFirewall, checkFirewall, lastFirewall } from "./firewall";
 import { createFrameWatch } from "./frame-watch";
 import { createGpuWatch } from "./gpu-watch";
 import { registerIpc, revealFolder } from "./ipc";
@@ -209,40 +209,34 @@ const share = setupPrintShare({
   sendPrint,
   log: (m) => console.info(m),
 });
-// Firewall Windows (#412): dicek sekali saat laptop jadi pusat printer, hasilnya ikut halaman Printer Backstage.
-let firewall: FirewallState | null = null;
-const checkFirewall = () =>
-  firewallState().then(
-    (s) => {
-      firewall = s;
-      if (s === "blocked")
-        console.warn(
-          "[firewall] Tetra Booth tertutup untuk WiFi Public: tablet/booth lain tidak bisa mencetak",
-        );
-    },
-    (e: unknown) =>
-      console.error(`[firewall] tidak bisa dicek: ${e instanceof Error ? e.message : e}`),
-  );
-if (printShare === "hub") void checkFirewall();
+// Firewall Windows (#412): dicek sekali saat laptop jadi pusat printer / laptop stage; hasilnya ikut halaman Printer
+// Backstage dan setup Photo Stage (stageStatus).
+if (printShare === "hub" || config.role === "stage") void checkFirewall();
 ipcMain.handle("crewPrintShare", () => {
   crewOnly();
   const i = share.info();
+  const firewall = lastFirewall();
   return i.mode === "hub" && firewall ? { ...i, firewall } : i;
 });
-ipcMain.handle("crewAllowFirewall", async (e) => {
-  crewOnly();
+const allowFw = async (e: Electron.IpcMainInvokeEvent) => {
   // Jendela UAC bisa tertutup jendela kiosk kalau desktop aman dimatikan: kiosk dilepas selama izin diminta.
   const win = BrowserWindow.fromWebContents(e.sender);
   const kiosk = win?.isKiosk() ?? false;
   if (win && kiosk) setKioskOn(win, false);
   try {
-    firewall = await allowFirewall();
-    console.info(`[firewall] sesudah izin admin: ${firewall ?? "bukan Windows"}`);
-    return firewall;
+    const s = await allowFirewall();
+    console.info(`[firewall] sesudah izin admin: ${s ?? "bukan Windows"}`);
+    return s;
   } finally {
     if (win && kiosk && !win.isDestroyed()) setKioskOn(win, true);
   }
+};
+ipcMain.handle("crewAllowFirewall", (e) => {
+  crewOnly();
+  return allowFw(e);
 });
+// Layar operator Photo Stage tanpa crew (seperti stageStatus); tetap butuh "Yes" admin di jendela Windows.
+ipcMain.handle("stageAllowFirewall", (e) => allowFw(e));
 // Backstage → Printer bersama: buka folder salinan tablet Mingle (Rama 16 Des: crew tidak tahu letaknya).
 ipcMain.handle("crewOpenBackupFolder", async (e) => {
   crewOnly();

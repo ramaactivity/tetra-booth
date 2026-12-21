@@ -52,7 +52,8 @@ test("stage: jepretan fotografer → rombongan → sesi tersimpan", async () => 
   test.setTimeout(90_000);
   const data = mkdtempSync(join(tmpdir(), "tb-stage-"));
   const hot = join(data, "hot");
-  const env = { ...process.env };
+  // Firewall Windows menutup WiFi venue (#412): langkah TV menampilkan peringatan + Izinkan.
+  const env: NodeJS.ProcessEnv = { ...process.env, TETRA_FAKE_FIREWALL: "blocked" };
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({
     executablePath: electronPath,
@@ -106,6 +107,11 @@ test("stage: jepretan fotografer → rombongan → sesi tersimpan", async () => 
   // Mode layar (#274): Perluas/Duplikat/Hanya laptop/Hanya TV + Pengaturan layar OS.
   await expect(setup.getByTestId("stage-display").getByRole("button")).toHaveCount(5);
   await w.screenshot({ path: "test-results/stage-setup-3.png" });
+  const fw = setup.getByTestId("stage-firewall");
+  await expect(fw).toBeVisible();
+  await fw.getByRole("button", { name: "Izinkan" }).click();
+  await expect(fw).toBeHidden({ timeout: 10_000 });
+  await expect(setup.getByText("centang Private dan Public")).toBeVisible();
   await setup.getByRole("button", { name: "Lanjut ke Warna" }).click();
   await setup.getByRole("button", { name: "Pakai untuk semua foto" }).click();
   // Langkah Cetak (#274): desain cetak + printer + tes cetak foto tes (file `out/test_*`).

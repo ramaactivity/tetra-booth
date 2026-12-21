@@ -1426,6 +1426,8 @@ export function StageRunner({
           shooting={shooting}
           lanUrls={status?.lanUrls ?? []}
           lanKey={status?.helperKey}
+          firewall={status?.firewall}
+          onAllowFirewall={stage?.allowFirewall}
           displayMode={stage?.tv.displayMode}
           print={{
             choice: printChoice,

@@ -83,6 +83,7 @@ const bridge: TetraBridge = {
   stageListen: (on) => ipcRenderer.invoke("stageListen", on),
   stageRename: (id, name) => ipcRenderer.invoke("stageRename", id, name),
   stageStatus: (ids) => ipcRenderer.invoke("stageStatus", ids),
+  stageAllowFirewall: () => ipcRenderer.invoke("stageAllowFirewall"),
   stageHide: (id, idx) => ipcRenderer.invoke("stageHide", id, idx),
   stageAppend: (id, photoCount, assets) =>
     ipcRenderer.invoke("stageAppend", id, photoCount, assets),

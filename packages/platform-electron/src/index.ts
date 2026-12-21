@@ -237,6 +237,7 @@ export const createElectronPlatform = (bridge: TetraBridge, cfg: BoothConfig): B
             onRemote: (cb: Parameters<TetraBridge["onStageRemote"]>[0]) => bridge.onStageRemote(cb),
             rename: (id: string, name: string | null) => bridge.stageRename(id, name),
             status: (ids: string[]) => bridge.stageStatus(ids),
+            allowFirewall: () => bridge.stageAllowFirewall(),
             hide: (id: string, idx: number[]) => bridge.stageHide(id, idx),
             append: (id: string, photoCount: number, assets: SessionAsset[]) =>
               bridge.stageAppend(id, photoCount, assets),

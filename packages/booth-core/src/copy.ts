@@ -405,7 +405,14 @@ export const copy = {
       lanTitle: "Buka di HP atau laptop lain",
       lanBody: "Laptop/tablet/HP di WiFi atau hotspot yang sama buka alamat ini di browser:",
       lanNone: "Sambungkan laptop ke WiFi/hotspot dulu supaya alamatnya muncul.",
-      lanFirewall: "Kalau Windows bertanya, izinkan Tetra Booth di jaringan Private.",
+      // Dulu "izinkan di jaringan Private": justru itu yang menutup WiFi venue & hotspot HP (Public), #412.
+      lanFirewall: "Kalau Windows bertanya izin jaringan, centang Private dan Public.",
+      fwTitle: "Firewall Windows menutup WiFi venue",
+      fwBody:
+        "HP crew dan layar galeri tidak bisa membuka alamat ini lewat WiFi venue atau hotspot HP. Ketuk Izinkan, lalu pilih Yes di jendela Windows. Yang diizinkan hanya perangkat di WiFi yang sama.",
+      fwAllow: "Izinkan",
+      fwStill:
+        "Firewall masih tertutup. Ketuk Izinkan lagi dan pilih Yes, atau minta pemilik laptop.",
       lanKey: "Kode layar galeri",
       tvTestScreen: "Uji tampilan TV",
       tvTestScreenSub:

@@ -45,10 +45,29 @@ export async function firewallState(exe = process.execPath): Promise<FirewallSta
   return judge(JSON.parse(out.trim() || "[]") as FirewallRule[]);
 }
 
+/** Keadaan terakhir (halaman Printer Backstage & setup Photo Stage); null = bukan Windows / belum dicek. */
+let last: FirewallState | null = null;
+export const lastFirewall = () => last;
+
+/** Cek & ingat saat laptop jadi pusat printer atau laptop stage. Gagal = dicatat, tidak ada peringatan. */
+export const checkFirewall = () =>
+  firewallState().then(
+    (s) => {
+      last = s;
+      if (s === "blocked")
+        console.warn(
+          "[firewall] Tetra Booth tertutup untuk WiFi Public: tablet/HP/booth lain tidak bisa tersambung",
+        );
+    },
+    (e: unknown) =>
+      console.error(`[firewall] tidak bisa dicek: ${e instanceof Error ? e.message : e}`),
+  );
+
 /** Perbaiki dengan izin admin (jendela UAC "Yes"). Balas keadaan sesudahnya; batal/gagal = tetap "blocked". */
 export async function allowFirewall(exe = process.execPath): Promise<FirewallState | null> {
   if (fake) {
     fake = "ok";
+    last = fake;
     return fake;
   }
   if (process.platform !== "win32") return null;
@@ -64,5 +83,6 @@ export async function allowFirewall(exe = process.execPath): Promise<FirewallSta
     `$p = Start-Process -FilePath powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile -ExecutionPolicy Bypass -EncodedCommand ${b64}'; exit $p.ExitCode`,
     120_000,
   ).catch(() => {}); // UAC ditolak / skrip gagal: keadaan sesudahnya yang dilaporkan.
-  return firewallState(exe);
+  last = await firewallState(exe);
+  return last;
 }

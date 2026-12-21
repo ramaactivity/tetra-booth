@@ -5,6 +5,7 @@ import type {
   BoothEvents,
   BoothPayments,
   BoothPlatform,
+  BoothStage,
   SessionAsset,
   StageDisplayMode,
   StageRemote,
@@ -129,6 +130,7 @@ export type TetraBridge = {
   onStageRemote(cb: (m: StageRemote) => void): () => void;
   stageRename(sessionId: string, name: string | null): Promise<void>;
   stageStatus(ids: string[]): Promise<StageStatus>;
+  stageAllowFirewall: NonNullable<BoothStage["allowFirewall"]>;
   stageHide(sessionId: string, idx: number[]): Promise<void>;
   stageAppend(sessionId: string, photoCount: number, assets: SessionAsset[]): Promise<void>;
   stageTvPublish(state: unknown): Promise<void>;

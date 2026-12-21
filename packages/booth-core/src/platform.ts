@@ -453,6 +453,8 @@ export type StageStatus = {
   lanUrls?: string[];
   /** Kode 4 digit HP helper (#206), dipasang di alamat `#helper=<kode>`. */
   helperKey?: string;
+  /** Firewall Windows (#412): "blocked" = HP/laptop lain di WiFi venue tidak bisa membuka alamat di atas. */
+  firewall?: FirewallState;
 };
 /** Mode layar laptop + TV (#274): Perluas / Duplikat / Hanya laptop / Hanya TV, atau buka Pengaturan layar OS. */
 export type StageDisplayMode = "extend" | "clone" | "internal" | "external" | "settings";
@@ -466,6 +468,8 @@ export interface BoothStage {
   /** Ganti nama grup rombongan; tersinkron ke cloud walau fotonya sudah terunggah. */
   rename(sessionId: string, name: string | null): Promise<void>;
   status(ids: string[]): Promise<StageStatus>;
+  /** Buka firewall Windows untuk WiFi venue (#412, izin admin lewat UAC); tidak ada = platform tanpa firewall. */
+  allowFirewall?(): Promise<FirewallState | null>;
   /** Riwayat (#195): sembunyikan foto rombongan per idx (sisanya tampil); tersinkron ke cloud. */
   hide(sessionId: string, idx: number[]): Promise<void>;
   /** Riwayat (#195): tambah foto yang sudah diproses ke rombongan yang sudah selesai (Gabung). */

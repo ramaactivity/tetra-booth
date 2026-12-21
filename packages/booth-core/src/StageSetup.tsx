@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { copy } from "./copy";
 import type { BoothEvent } from "./event";
-import type { PrinterAlert, StageDisplayMode } from "./platform";
+import type { FirewallState, PrinterAlert, StageDisplayMode } from "./platform";
 import { DesignThumb } from "./screens/DesignThumb";
 import { type StagePrintChoice, type StageShot, stageDesigns, stagePrintLayout } from "./stage";
 
@@ -66,6 +66,8 @@ export function StageSetup({
   shooting = false,
   lanUrls = [],
   lanKey,
+  firewall,
+  onAllowFirewall,
   displayMode,
   print,
   startStep = 1,
@@ -91,6 +93,9 @@ export function StageSetup({
   lanUrls?: string[];
   /** Kode untuk laptop Layar galeri (#281). */
   lanKey?: string | undefined;
+  /** Firewall Windows (#412): "blocked" = alamat di atas tidak bisa dibuka dari WiFi venue / hotspot HP. */
+  firewall?: FirewallState | undefined;
+  onAllowFirewall?: (() => Promise<FirewallState | null>) | undefined;
   /** Mode layar laptop + TV (#274); tidak ada = platform tanpa jendela TV. */
   displayMode?: ((m: StageDisplayMode) => Promise<"switched" | "settings">) | undefined;
   /** Langkah Cetak (#274): desain cetak + status printer/pusat + tes cetak foto tes. */
@@ -124,6 +129,8 @@ export function StageSetup({
   // biome-ignore lint/correctness/useExhaustiveDependencies: sekali saat wizard dibuka
   useEffect(() => refresh(true), []);
   const [displayNote, setDisplayNote] = useState<string | null>(null);
+  const [fwBusy, setFwBusy] = useState(false);
+  const [fwNote, setFwNote] = useState<string | null>(null);
   const setDisplay = (m: StageDisplayMode) =>
     displayMode?.(m).then(
       (r) =>
@@ -412,6 +419,36 @@ export function StageSetup({
             </div>
             {/* Dua kelompok terpisah (#394): sambung TV dulu (tugas langkah ini), lalu layar lain lewat WiFi. */}
             <div className="flex min-h-0 flex-col gap-4 overflow-y-auto rounded-[28px] border-2 border-hairline bg-press p-5">
+              {/* Masalah dulu (#412): kalau tertutup, HP crew & layar galeri tidak tersambung sama sekali. */}
+              {firewall === "blocked" && onAllowFirewall && (
+                <div
+                  className="flex flex-none items-center gap-5 rounded-[22px] border-2 border-hairline bg-blush px-6 py-5"
+                  data-testid="stage-firewall"
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="text-lg font-bold">{t.fwTitle}</span>
+                    <span className="text-base leading-[1.45] text-graphite-2">
+                      {fwNote ?? t.fwBody}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={fwBusy}
+                    onClick={() => {
+                      setFwBusy(true);
+                      onAllowFirewall()
+                        .then(
+                          (s) => setFwNote(s === "blocked" ? t.fwStill : null),
+                          () => setFwNote(t.fwStill),
+                        )
+                        .finally(() => setFwBusy(false));
+                    }}
+                    className="pressable h-14 whitespace-nowrap rounded-full bg-graphite px-7 text-lg font-bold text-white disabled:opacity-60"
+                  >
+                    {t.fwAllow}
+                  </button>
+                </div>
+              )}
               <div className="flex flex-col gap-2 rounded-[22px] border-2 border-hairline bg-surface px-6 py-5">
                 <span className="text-2xl font-semibold">{t.tvHowTitle}</span>
                 <span className="text-lg leading-[1.45] text-graphite-2">{t.tvHowBody}</span>
@@ -448,7 +485,7 @@ export function StageSetup({
                     </span>
                   </span>
                 )}
-                {!!lanUrls.length && (
+                {!!lanUrls.length && firewall !== "blocked" && (
                   <span className="text-base text-graphite-2">{t.lanFirewall}</span>
                 )}
               </div>
