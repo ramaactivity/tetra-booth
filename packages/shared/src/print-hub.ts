@@ -26,7 +26,57 @@ export const HubFound = z.object({
   id: z.string().max(64),
   name: z.string().max(80),
   port: z.number().int(),
+  // Semua IPv4 laptop (#411): laptop dengan dua jaringan (WiFi venue + tethering HP) bisa menjawab lewat alamat
+  // yang tidak terjangkau penanya. Opsional: laptop versi lama tidak mengirimnya; isi rusak diabaikan.
+  addrs: z.array(z.string().max(45)).max(16).optional().catch(undefined),
 });
+
+export type FoundHub = { id: string; name: string; url: string };
+
+/**
+ * Jawaban pencarian → satu laptop per id. Calon alamat: alamat pengirim jawaban dulu, lalu IPv4 yang dilaporkan
+ * laptop. Kalau calonnya lebih dari satu, dipakai yang pertama menjawab HTTP apa pun (`probe` gagal = buntu;
+ * 403 tanpa kode = terjangkau), supaya tablet/booth tidak menyimpan alamat jalur yang buntu (acara Sentul 19 Des).
+ */
+export async function pickHubs(
+  replies: { address: string; data: string }[],
+  t: string,
+  probe: (url: string) => Promise<unknown>,
+): Promise<FoundHub[]> {
+  const found = new Map<string, { id: string; name: string; urls: string[] }>();
+  for (const r of replies) {
+    let x: ReturnType<typeof HubFound.safeParse>;
+    try {
+      x = HubFound.safeParse(JSON.parse(r.data));
+    } catch {
+      continue;
+    }
+    if (!x.success || x.data.t !== t) continue;
+    const h = found.get(x.data.id) ?? { id: x.data.id, name: x.data.name, urls: [] };
+    for (const a of [r.address, ...(x.data.addrs ?? [])]) {
+      const u = `http://${a}:${x.data.port}`;
+      if (!h.urls.includes(u)) h.urls.push(u);
+    }
+    found.set(x.data.id, h);
+  }
+  const ok = (u: string) =>
+    probe(u).then(
+      () => true,
+      () => false,
+    );
+  return Promise.all(
+    [...found.values()].map(async ({ id, name, urls }) => {
+      let url = urls[0] ?? "";
+      if (urls.length > 1)
+        for (const u of urls)
+          if (await ok(u)) {
+            url = u;
+            break;
+          }
+      return { id, name, url };
+    }),
+  );
+}
 
 /** Jawaban `GET /jobs`: status job kiriman di laptop printer (id tanpa awalan `lan-`). */
 export const HubJobStates = z.record(

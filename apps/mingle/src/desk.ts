@@ -1,12 +1,13 @@
 import { registerPlugin } from "@capacitor/core";
 import { files, kv } from "@tetra/platform-capacitor";
 import {
+  type FoundHub,
   HUB_FIND_PORT,
   HUB_HELLO,
   HUB_PORT,
-  HubFound,
   HubJobStates,
   HubStatus,
+  pickHubs,
 } from "@tetra/shared";
 import { z } from "zod";
 import { logLine } from "./log";
@@ -33,7 +34,7 @@ export const DeskTarget = z.object({
   url: z.string(),
 });
 export type DeskTarget = z.infer<typeof DeskTarget>;
-export type FoundDesk = { id: string; name: string; url: string };
+export type FoundDesk = FoundHub;
 /** Status terakhir: objek = tersambung, "badkey" = kode salah, null = tidak terjangkau. */
 export type DeskCheck = HubStatus | "badkey" | null;
 /** Salinan soft file ke laptop printer: `left` sesi acara ini belum tersalin; ok=false = Tetra Booth laptop versi lama. */
@@ -127,17 +128,7 @@ const PrintFinder = registerPlugin<{
 export async function findDesks(ms = 1500): Promise<FoundDesk[]> {
   try {
     const { replies } = await PrintFinder.find({ ms, port: HUB_FIND_PORT, hello: HUB_HELLO });
-    const out = new Map<string, FoundDesk>();
-    for (const r of replies) {
-      const x = HubFound.safeParse(JSON.parse(r.data));
-      if (x.success && x.data.t === "tetra-print")
-        out.set(x.data.id, {
-          id: x.data.id,
-          name: x.data.name,
-          url: `http://${r.address}:${x.data.port}`,
-        });
-    }
-    return [...out.values()];
+    return await pickHubs(replies, "tetra-print", (u) => call(`${u}/status`, {}, 1500));
   } catch {
     return [];
   }

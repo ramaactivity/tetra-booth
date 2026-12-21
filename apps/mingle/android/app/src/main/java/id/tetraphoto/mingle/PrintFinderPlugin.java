@@ -65,8 +65,11 @@ public class PrintFinderPlugin extends Plugin {
     }
 
     /**
-     * Siaran umum + alamat siaran tiap jaringan IPv4 yang menyala (WiFi, hotspot), lalu tiap alamat di /24 yang
+     * Siaran umum + alamat siaran tiap jaringan IPv4 yang menyala (WiFi, hotspot), lalu tiap alamat di jaringan yang
      * sama satu per satu: router rumah Rama tidak meneruskan siaran antar perangkat, sapaan langsung dijawab (uji 30 Nov).
+     * Jaringan disapa selebar netmask-nya (WiFi venue sering /16–/22, mis. laptop 172.16.1.x dan tablet 172.16.0.x), dibatasi
+     * 512 alamat di sekitar tablet (#411): tiap sapaan ke alamat kosong mengisi tabel ARP Android (batas ±1024 entri).
+     * ponytail: jaringan lebih lebar dari /23 tetap hanya blok 512 itu; sisanya lewat siaran atau ketik alamat.
      */
     private static Set<InetAddress> targets() throws Exception {
         Set<InetAddress> out = new LinkedHashSet<>();
@@ -77,10 +80,16 @@ public class PrintFinderPlugin extends Plugin {
             for (InterfaceAddress a : n.getInterfaceAddresses()) {
                 if (a.getBroadcast() == null) continue; // hanya IPv4
                 out.add(a.getBroadcast());
-                byte[] ip = a.getAddress().getAddress();
-                for (int h = 1; h < 255; h++) {
-                    ip[3] = (byte) h;
-                    hosts.add(InetAddress.getByAddress(ip.clone()));
+                byte[] b = a.getAddress().getAddress();
+                int ip = ((b[0] & 255) << 24) | ((b[1] & 255) << 16) | ((b[2] & 255) << 8) | (b[3] & 255);
+                int bits = Math.min(32 - a.getNetworkPrefixLength(), 9);
+                if (bits < 2) continue; // /31–/32: tidak ada tetangga
+                int base = ip & (-1 << bits);
+                for (int h = 1; h < (1 << bits) - 1; h++) {
+                    int x = base + h;
+                    if (x == ip) continue;
+                    hosts.add(InetAddress.getByAddress(new byte[] {
+                        (byte) (x >>> 24), (byte) (x >>> 16), (byte) (x >>> 8), (byte) x }));
                 }
             }
         }

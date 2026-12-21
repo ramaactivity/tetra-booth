@@ -5,14 +5,15 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import {
+  type FoundHub,
   HUB_FIND_PORT,
   HUB_HELLO,
   HUB_PORT,
-  HubFound,
   HubJobStates,
   HubLabel,
   HubStatus,
   PaperSchema,
+  pickHubs,
 } from "@tetra/shared";
 import { z } from "zod";
 import type { Alerts } from "./alerts";
@@ -37,7 +38,9 @@ const Job = z.object({
   copies: z.number().int().min(1).max(10),
   paper: PaperSchema,
 });
-export type FoundHub = { id: string; name: string; url: string };
+
+export type { FoundHub };
+
 const JobStates = HubJobStates;
 export type JobStates = HubJobStates;
 
@@ -196,7 +199,13 @@ export function startPrintHub(o: {
   const udp = createSocket({ type: "udp4", reuseAddr: true });
   udp.on("message", (m, r) => {
     if (m.toString() !== HUB_HELLO || !port) return;
-    const reply = JSON.stringify({ t: "tetra-print", id: o.id, name: o.name(), port });
+    const reply = JSON.stringify({
+      t: "tetra-print",
+      id: o.id,
+      name: o.name(),
+      port,
+      addrs: lanIps().slice(0, 16),
+    });
     udp.send(reply, r.port, r.address);
   });
   udp.on("error", (e) => o.log(`[print-share] pencarian UDP tidak aktif: ${e.message}`));
@@ -237,15 +246,9 @@ export function findLan(
   targets = broadcastAddresses(),
 ): Promise<FoundHub[]> {
   return new Promise((resolve) => {
-    const out = new Map<string, FoundHub>();
+    const replies: { address: string; data: string }[] = [];
     const s = createSocket("udp4");
-    s.on("message", (m, r) => {
-      try {
-        const x = HubFound.parse(JSON.parse(m.toString()));
-        if (x.t === t)
-          out.set(x.id, { id: x.id, name: x.name, url: `http://${r.address}:${x.port}` });
-      } catch {}
-    });
+    s.on("message", (m, r) => replies.push({ address: r.address, data: m.toString() }));
     s.on("error", () => {});
     s.bind(0, () => {
       s.setBroadcast(true);
@@ -253,7 +256,7 @@ export function findLan(
     });
     setTimeout(() => {
       s.close();
-      resolve([...out.values()]);
+      resolve(pickHubs(replies, t, (u) => fetch(u, { signal: AbortSignal.timeout(1500) })));
     }, ms);
   });
 }

@@ -1,6 +1,8 @@
+import { createSocket } from "node:dgram";
 import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
+import { HUB_HELLO, HubFound } from "@tetra/shared";
 import { afterAll, describe, expect, it } from "vitest";
 import { ServiceUnavailable } from "./camera-client";
 import { checkHub, createHubClient, findHubs, safeName, startPrintHub } from "./print-share";
@@ -83,6 +85,21 @@ describe("printer bersama (#261)", async () => {
   it("booth menemukan laptop printer lewat siaran UDP", async () => {
     const found = await findHubs(400, ["127.0.0.1"], FIND_PORT);
     expect(found).toEqual([{ id: "hub1", name: "Operator", url }]);
+  });
+
+  it("jawaban pencarian ikut membawa semua IPv4 laptop (#411)", async () => {
+    const s = createSocket("udp4");
+    const reply = new Promise<string>((ok) => s.on("message", (m) => ok(m.toString())));
+    s.bind(0, () => s.send(HUB_HELLO, FIND_PORT, "127.0.0.1"));
+    const x = HubFound.parse(JSON.parse(await reply));
+    s.close();
+    expect(x.addrs).toEqual(
+      Object.values(networkInterfaces())
+        .flat()
+        .filter((a) => a?.family === "IPv4" && !a.internal)
+        .map((a) => a?.address)
+        .slice(0, 16),
+    );
   });
 
   it("kode salah ditolak, kode benar membalas status", async () => {
